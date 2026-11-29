@@ -381,6 +381,17 @@ class Editor : CodeEditor {
     }
 
     companion object {
+        /**
+         * Longest URI candidate that is worth hit-testing on tap. Longer candidates are not tappable links, and
+         * matching them would risk a `StackOverflowError` in the regex engine (it recurses once per character).
+         */
+        private const val MAX_URI_CANDIDATE_LENGTH = 1024
+
+        /**
+         * Longest selection still considered a URL by [isUrlSelected].
+         */
+        private const val MAX_URL_LENGTH = 4096
+
         private val uriRegex =
             Regex(
                 "([a-z0-9+.-]+):(?:\\/\\/(?:((?:[a-z0-9-._~!\$&'()*+,;=:]|%[0-9A-F]{2})*)@)?((?:[a-z0-9-._~!\$&'()*+,;=]|%[0-9A-F]{2})*)(?::(\\d*))?(\\/(?:[a-z0-9-._~!\$&'()*+,;=:@/]|%[0-9A-F]{2})*)?|(\\/?(?:[a-z0-9-._~!\$&'()*+,;=:@]|%[0-9A-F]{2})+(?:[a-z0-9-._~!\$&'()*+,;=:@/]|%[0-9A-F]{2})*)?)(?:\\?((?:[a-z0-9-._~!\$&'()*+,;=:/?@]|%[0-9A-F]{2})*))?(?:#((?:[a-z0-9-._~!\$&'()*+,;=:/?@]|%[0-9A-F]{2})*))?"
@@ -394,15 +405,88 @@ class Editor : CodeEditor {
     /**
      * Overrides the default word range detection to prioritize identifying URIs at the given position before falling
      * back to standard word boundaries.
+     *
+     * This runs on the UI thread for every long-press and double-tap, so it must stay cheap: see [findUriBounds].
      */
     override fun getWordRange(line: Int, column: Int, useIcu: Boolean): TextRange? {
-        val urls = uriRegex.findAll(text.getLine(line))
-        val foundUrl = urls.find { column in it.range.first..it.range.last }
-        if (foundUrl != null) {
-            return TextRange(CharPosition(line, foundUrl.range.first), CharPosition(line, foundUrl.range.last + 1))
+        val bounds = findUriBounds(text.getLine(line), column)
+        if (bounds != null) {
+            return TextRange(CharPosition(line, bounds[0]), CharPosition(line, bounds[1]))
         }
 
         return super.getWordRange(line, column, useIcu)
+    }
+
+    /**
+     * Returns the `[start, end)` bounds of the first URI containing [column], or `null` if there is none.
+     *
+     * This finds exactly what `uriRegex.findAll(line).find { column in it.range }` used to find, but it only runs the
+     * regex when it is anchored at the start of a candidate scheme and never over a candidate longer than
+     * [MAX_URI_CANDIDATE_LENGTH]:
+     *
+     * - `Regex.findAll` retried a failed match at *every* offset, so a single line cost O(n²). A 40.000 character
+     *   line took ~4 seconds, far past the 5 second input dispatch timeout, and showed up as
+     *   "Input dispatching timed out" ANRs coming from long-press/double-tap word selection.
+     * - A long unbroken run of URI characters made the regex engine recurse once per character and throw
+     *   `StackOverflowError`, which crashed the app. Candidates are bounded here so that can no longer happen.
+     */
+    private fun findUriBounds(line: CharSequence, column: Int): IntArray? {
+        val length = line.length
+        val matcher = uriRegex.toPattern().matcher(line)
+        var searchFrom = 0
+        while (searchFrom < length) {
+            // A match always contains a ':', and consists only of [isUriChar] characters.
+            var colon = searchFrom
+            while (colon < length && line[colon] != ':') colon++
+            if (colon == length) return null
+
+            // Walk back over the scheme characters: the match can only start at the start of that run.
+            var start = colon
+            while (start > searchFrom && isSchemeChar(line[start - 1])) start--
+
+            if (start < colon) {
+                var candidateEnd = colon + 1
+                while (candidateEnd < length && candidateEnd - start < MAX_URI_CANDIDATE_LENGTH &&
+                    isUriChar(line[candidateEnd])
+                ) {
+                    candidateEnd++
+                }
+                // Skip candidates that are still going at the limit: they are not tappable links and a
+                // match that large would risk a StackOverflowError in the regex engine.
+                val tooLong = candidateEnd < length && candidateEnd - start >= MAX_URI_CANDIDATE_LENGTH &&
+                    isUriChar(line[candidateEnd])
+                if (!tooLong) {
+                    val matched = try {
+                        matcher.region(start, candidateEnd)
+                        matcher.lookingAt()
+                    } catch (_: StackOverflowError) {
+                        // Deeply ambiguous input can still exhaust the engine's stack. Treat it as "no URI".
+                        false
+                    }
+                    if (matched) {
+                        val end = matcher.end()
+                        if (column >= start && column < end) return intArrayOf(start, end)
+                        // Continue after the match, exactly like Matcher.find() would.
+                        searchFrom = end
+                        continue
+                    }
+                }
+            }
+            searchFrom = colon + 1
+        }
+        return null
+    }
+
+    private fun isSchemeChar(ch: Char) =
+        ch in 'a'..'z' || ch in '0'..'9' || ch == '+' || ch == '.' || ch == '-'
+
+    /**
+     * Whether [ch] is allowed inside a [uriRegex] match. Intentionally conservative: it must never reject a character
+     * that the pattern accepts, so only characters that can never appear in a match are excluded.
+     */
+    private fun isUriChar(ch: Char) = when (ch) {
+        '"', '<', '>', '\\', '^', '`', '|', '{', '}', '[', ']' -> false
+        else -> !ch.isWhitespace() && !ch.isISOControl()
     }
 
     /**
@@ -411,6 +495,11 @@ class Editor : CodeEditor {
      * @return True if a valid URL is selected, false otherwise.
      */
     fun isUrlSelected(): Boolean {
+        if (!isTextSelected) return false
+        // Checked before getSelectedText() copies the selection: this runs when the text action window is
+        // shown, and copying a huge selection (select all of a large file) on the main thread is expensive
+        // for a check that can never succeed anyway.
+        if (cursorRange.endIndex - cursorRange.startIndex > MAX_URL_LENGTH) return false
         val text = getSelectedText() ?: return false
         return urlRegex.matches(text)
     }
