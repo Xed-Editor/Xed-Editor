@@ -387,9 +387,7 @@ class Editor : CodeEditor {
          */
         private const val MAX_URI_CANDIDATE_LENGTH = 1024
 
-        /**
-         * Longest selection still considered a URL by [isUrlSelected].
-         */
+        /** Longest selection still considered a URL by [isUrlSelected]. */
         private const val MAX_URL_LENGTH = 4096
 
         private val uriRegex =
@@ -424,9 +422,9 @@ class Editor : CodeEditor {
      * regex when it is anchored at the start of a candidate scheme and never over a candidate longer than
      * [MAX_URI_CANDIDATE_LENGTH]:
      *
-     * - `Regex.findAll` retried a failed match at *every* offset, so a single line cost O(n²). A 40.000 character
-     *   line took ~4 seconds, far past the 5 second input dispatch timeout, and showed up as
-     *   "Input dispatching timed out" ANRs coming from long-press/double-tap word selection.
+     * - `Regex.findAll` retried a failed match at *every* offset, so a single line cost O(n²). A 40.000 character line
+     *   took ~4 seconds, far past the 5 second input dispatch timeout, and showed up as "Input dispatching timed out"
+     *   ANRs coming from long-press/double-tap word selection.
      * - A long unbroken run of URI characters made the regex engine recurse once per character and throw
      *   `StackOverflowError`, which crashed the app. Candidates are bounded here so that can no longer happen.
      */
@@ -446,23 +444,28 @@ class Editor : CodeEditor {
 
             if (start < colon) {
                 var candidateEnd = colon + 1
-                while (candidateEnd < length && candidateEnd - start < MAX_URI_CANDIDATE_LENGTH &&
-                    isUriChar(line[candidateEnd])
+                while (
+                    candidateEnd < length &&
+                        candidateEnd - start < MAX_URI_CANDIDATE_LENGTH &&
+                        isUriChar(line[candidateEnd])
                 ) {
                     candidateEnd++
                 }
                 // Skip candidates that are still going at the limit: they are not tappable links and a
                 // match that large would risk a StackOverflowError in the regex engine.
-                val tooLong = candidateEnd < length && candidateEnd - start >= MAX_URI_CANDIDATE_LENGTH &&
-                    isUriChar(line[candidateEnd])
+                val tooLong =
+                    candidateEnd < length &&
+                        candidateEnd - start >= MAX_URI_CANDIDATE_LENGTH &&
+                        isUriChar(line[candidateEnd])
                 if (!tooLong) {
-                    val matched = try {
-                        matcher.region(start, candidateEnd)
-                        matcher.lookingAt()
-                    } catch (_: StackOverflowError) {
-                        // Deeply ambiguous input can still exhaust the engine's stack. Treat it as "no URI".
-                        false
-                    }
+                    val matched =
+                        try {
+                            matcher.region(start, candidateEnd)
+                            matcher.lookingAt()
+                        } catch (_: StackOverflowError) {
+                            // Deeply ambiguous input can still exhaust the engine's stack. Treat it as "no URI".
+                            false
+                        }
                     if (matched) {
                         val end = matcher.end()
                         if (column >= start && column < end) return intArrayOf(start, end)
@@ -477,17 +480,27 @@ class Editor : CodeEditor {
         return null
     }
 
-    private fun isSchemeChar(ch: Char) =
-        ch in 'a'..'z' || ch in '0'..'9' || ch == '+' || ch == '.' || ch == '-'
+    private fun isSchemeChar(ch: Char) = ch in 'a'..'z' || ch in '0'..'9' || ch == '+' || ch == '.' || ch == '-'
 
     /**
      * Whether [ch] is allowed inside a [uriRegex] match. Intentionally conservative: it must never reject a character
      * that the pattern accepts, so only characters that can never appear in a match are excluded.
      */
-    private fun isUriChar(ch: Char) = when (ch) {
-        '"', '<', '>', '\\', '^', '`', '|', '{', '}', '[', ']' -> false
-        else -> !ch.isWhitespace() && !ch.isISOControl()
-    }
+    private fun isUriChar(ch: Char) =
+        when (ch) {
+            '"',
+            '<',
+            '>',
+            '\\',
+            '^',
+            '`',
+            '|',
+            '{',
+            '}',
+            '[',
+            ']' -> false
+            else -> !ch.isWhitespace() && !ch.isISOControl()
+        }
 
     /**
      * Returns whether a URL is selected in the editor.
