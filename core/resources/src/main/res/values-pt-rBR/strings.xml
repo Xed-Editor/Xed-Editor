@@ -1009,4 +1009,22 @@
     <string name="ai_provider_base_url_invalid">Insira uma URL que comece com http:// ou https://</string>
     <string name="ai_provider_models">Modelos</string>
     <string name="ai_provider_requires_key">Requer chave de API</string>
+    <string name="account_sign_in_button">Fazer login com xed-editor.app</string>
+    <string name="account_sign_in_hint">O login abre no seu navegador. Você será redirecionado automaticamente de volta ao aplicativo.</string>
+    <string name="account_waiting_browser_desc">Conclua o login na página que acabou de abrir e, em seguida, volte para o aplicativo.</string>
+    <string name="account_sign_in_failed">Falha ao fazer login</string>
+    <string name="account_signed_in_as">Conectado como %s</string>
+    <string name="account_details">Detalhes da conta</string>
+    <string name="account_signed_in_since">Conectado desde</string>
+    <string name="account_manage_desc">Abra o painel do xed-editor.app no navegador</string>
+    <string name="account_no_email">Não há e-mail cadastrado</string>
+    <string name="account_sign_out">Sair</string>
+    <string name="account_sign_out_confirm_title">Sair do Xed-Editor?</string>
+    <string name="account_sign_out_confirm_message">Este dispositivo será desconectado da sua conta do xed-editor.app. Você pode fazer login novamente a qualquer momento.</string>
+    <string name="account_sign_out_success">Logout efetuado</string>
+    <string name="ai_add_provider_description">Qualquer endpoint compatível com a OpenAI</string>
+    <string name="ai_provider_dialog_hint">Direcione o Xed AI para qualquer servidor que utilize o protocolo de preenchimento de chat da OpenAI. O caminho do chat é anexado à URL base.</string>
+    <string name="ai_provider_path">Caminho do chat</string>
+    <string name="ai_provider_path_hint">Deixe como está, a menos que seu servidor utilize um caminho diferente.</string>
+    <string name="ai_provider_models_hint">IDs dos modelos, separados por vírgulas. Você também pode digitar qualquer ID no seletor de modelos.</string>
 </resources>
