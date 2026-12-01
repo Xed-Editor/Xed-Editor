@@ -1003,4 +1003,22 @@
     <string name="account_signed_in_since">登录发生于</string>
     <string name="account_no_email">没有关联邮箱</string>
     <string name="file_changed_on_disk_desc">自从你打开或最后一次保存“%s”，它在外部被修改了。\n\n你可以用当前版本的文件覆盖它，来替换掉在磁盘上发生的变化，也可以放弃未保存的变更并重新加载保存在磁盘上的最新版。</string>
+    <string name="store_desc_no_extensions">下载主题和图标包</string>
+    <string name="ai_no_model">没有为 %s 选择模型。请在 AI 设置中选择一个。</string>
+    <string name="ai_custom_providers">自定义提供者</string>
+    <string name="ai_add_provider">添加提供者</string>
+    <string name="ai_add_provider_description">任何与 OpenAI 兼容的终结点</string>
+    <string name="ai_edit_provider">编辑提供者</string>
+    <string name="ai_delete_provider">删除提供者</string>
+    <string name="ai_delete_provider_message">是否删除 %s？它的 API 密钥和模型选择项会从这个设备中移除。</string>
+    <string name="ai_provider_dialog_hint">将 Xed AI 指向任何使用与 OpenAI 聊天完成兼容的协议的服务器。聊天路径被追加到基础 URL 后。</string>
+    <string name="ai_provider_name">名称</string>
+    <string name="ai_provider_name_required">输入一个名称</string>
+    <string name="ai_provider_base_url">基础 URL</string>
+    <string name="ai_provider_base_url_invalid">输入一个以 http:// 或 https:// 开头的 URL</string>
+    <string name="ai_provider_path">聊天路径</string>
+    <string name="ai_provider_path_hint">除非你的服务器使用不同的路径，否则请保持目前显示的那样。</string>
+    <string name="ai_provider_models">模型</string>
+    <string name="ai_provider_models_hint">一些以英文逗号分隔的模型标识符。你也可以在模型选择器中输入任何标识符。</string>
+    <string name="ai_provider_requires_key">需要 API 密钥</string>
 </resources>
