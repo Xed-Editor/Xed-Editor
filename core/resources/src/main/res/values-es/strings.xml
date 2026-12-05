@@ -739,7 +739,7 @@
     <string name="gpg_key_input_label">Clave privada GPG (protegida con ASCII)</string>
     <string name="gpg_passphrase_input_label">Contraseña clave (opcional)</string>
     <string name="gpg_key_missing">La firma GPG está habilitada, pero no se ha configurado ninguna clave GPG en los ajustes.</string>
-    <string name="theme_not_found_desc">Esta página no está disponible. Esto puede ocurrir si se ha desinstalado un tema local o si el propietario de un tema de la tienda lo ha retirado del registro.</string>
+    <string name="theme_not_found_desc">Esta página no está disponible. Esto puede ocurrir si se ha desinstalado un tema local o si el propietario de una plantilla de tienda la ha eliminado del registro.</string>
     <string name="icon_pack_not_found_desc">Esta página no está disponible. Esto puede ocurrir si se ha desinstalado un paquete de iconos local o si el propietario de un paquete de iconos de la tienda lo ha retirado del registro.</string>
     <string name="app_log_limit">Límite de bitácora de la Apl</string>
     <string name="project_runner">Ejecutante de proyectos</string>
