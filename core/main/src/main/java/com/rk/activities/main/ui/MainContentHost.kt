@@ -2,7 +2,6 @@ package com.rk.activities.main.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +34,6 @@ import com.rk.components.DialogRegistry
 import com.rk.components.GlobalDialogHost
 import com.rk.components.ResponsiveDrawer
 import com.rk.drawer.DrawerContent
-import com.rk.drawer.DrawerPersistence
 import com.rk.filetree.FileTreeViewModel
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -193,20 +191,11 @@ fun MainActivity.MainContentHost(
                 }
             }
 
-            val sheetContent: @Composable ColumnScope.() -> Unit = {
-                LaunchedEffect(Unit) {
-                    drawerViewModel.setLoading(true)
-                    DrawerPersistence.restoreState(drawerViewModel)
-                    drawerViewModel.setLoading(false)
-                }
-                DrawerContent(Settings.fullscreen)
-            }
-
             ResponsiveDrawer(
                 drawerState = drawerState,
                 fullscreen = Settings.fullscreen,
                 mainContent = mainContent,
-                sheetContent = sheetContent,
+                sheetContent = { DrawerContent(Settings.fullscreen) },
             )
 
             GlobalDialogHost(viewModel, drawerViewModel)

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,7 +33,6 @@ import com.rk.drawer.DrawerViewModel
 import com.rk.filetree.FileTreeTab
 import com.rk.filetree.getAppropriateName
 import com.rk.icons.XedIcon
-import com.rk.resources.drawables
 
 @Composable
 fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
@@ -50,13 +47,6 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp).widthIn(max = 520.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                painter = painterResource(drawables.xed_editor),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(64.dp).padding(bottom = 16.dp),
-            )
-
             currentProject?.let { project ->
                 Text(
                     text = project.getAppropriateName(),

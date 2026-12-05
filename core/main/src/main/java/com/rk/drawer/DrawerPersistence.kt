@@ -79,13 +79,13 @@ object DrawerPersistence {
                         .get()
                         ?.setExpandedNodes(expandedNodeFile.readObject() as Map<FileObject, Set<FileObject>>)
                 }
-
-                stateRestored = true
             }
                 .onFailure {
                     logError(it)
                     toast(strings.project_restore_failed)
                 }
+
+            stateRestored = true
         }
     }
 }
