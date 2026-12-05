@@ -387,7 +387,7 @@
     <string name="extra_key_bg_desc">顯示額外按鍵的背景</string>
     <string name="actions">動作</string>
     <string name="enjoying_xed">喜歡 Xed-Editor 嗎？</string>
-    <string name="support_message">你已使用 Xed 儲存 %s 個檔案，並執行程式碼 %s 次。\n\nXed 是一款開源、重視隱私的應用程式，由社群貢獻者共同協力打造。如果 Xed 讓你的寫程式更輕鬆，是否願意支持它的開發呢？\n\n你的支持能幫助我：\n• 更快開發新功能\n• 讓 Xed 永遠不含廣告\n• 更快回應與修復錯誤</string>
+    <string name="support_message">你已使用 Xed 儲存 %s 個檔案，並執行程式碼 %s 次。\n\nXed 是一款開源、重視隱私的應用程式，由社群貢獻者共同協力打造。如果 Xed 讓你的寫程式更輕鬆，是否願意支持它的開發呢？\n\n你的支持能幫助我們：\n• 更快開發新功能\n• 讓 Xed 永遠不含廣告\n• 更快回應與修復錯誤</string>
     <string name="yes_support">好，我願意支持！❤️</string>
     <string name="not_for_me">不用了，謝謝</string>
     <string name="sponsor_desc">成為贊助者，一起塑造這個專案的未來</string>
@@ -957,4 +957,9 @@
     <string name="storage_distribution_desc">查看應用程式的儲存空間使用情況</string>
     <string name="total_storage_usage">應用程式總使用量</string>
     <string name="calculating">計算中…</string>
+    <string name="store_desc_no_extensions">下載主題和圖示包</string>
+    <string name="security_scan">安全掃描</string>
+    <string name="security_scan_clean">未發現問題。</string>
+    <string name="retry">重試</string>
+    <string name="account_waiting_browser">等待瀏覽器…</string>
 </resources>
