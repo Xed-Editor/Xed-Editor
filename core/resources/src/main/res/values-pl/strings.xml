@@ -751,4 +751,14 @@
     <string name="show_color_previews_desc">Pokaż podgląd kolorów w edytorze gdy serwer językowy nie jest połączony</string>
     <string name="browse_icon_packs">Przeglądaj paczki ikon</string>
     <string name="browse_themes">Przeglądaj motywy</string>
+    <string name="scoped_tabs_close_current_project">Czy na pewno chcesz zamknąć projekt \'%s\'? Spowoduje to również zamknięcie wszystkich kart w tym obszarze roboczym, także tych z niezapisanymi zmianami.</string>
+    <string name="scroll_to_bottom">Przewiń w dół</string>
+    <string name="store_desc_no_extensions">Pobierz motywy i pakiety ikon</string>
+    <string name="security_scan">Skanowanie zabezpieczeń</string>
+    <string name="security_scan_desc">%1$s został przeskanowany przed instalacją. Zapoznaj się z wynikami poniżej.</string>
+    <string name="security_scan_clean">Nie wykryto żadnych problemów.</string>
+    <string name="security_scan_suspicious">Podejrzana aktywność</string>
+    <string name="security_scan_blocked">To rozszerzenie korzysta z ograniczonych interfejsów API i nie można go zainstalować.</string>
+    <string name="playstore_arm64_only">Kompilacja przeznaczona do publikacji w Sklepie Play obsługuje wyłącznie urządzenia z 64-bitową architekturą ARM (arm64-v8a).</string>
+    <string name="suggest_keywords">Zaproponuj słowa kluczowe</string>
 </resources>
