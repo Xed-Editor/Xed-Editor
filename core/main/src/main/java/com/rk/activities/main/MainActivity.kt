@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleSignInRedirect(uri: Uri): Boolean {
         if (!AccountManager.isSignInRedirect(uri)) return false
-        setIntent(Intent())
+        intent = Intent()
         return true
     }
 
@@ -200,6 +200,12 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val db = DocumentStateDatabase.getDatabase(applicationContext)
             db.documentStateDao().deleteOldestRecords(1000)
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            drawerViewModel.setLoading(true)
+            DrawerPersistence.restoreState(drawerViewModel)
+            drawerViewModel.setLoading(false)
         }
 
         enableEdgeToEdge()

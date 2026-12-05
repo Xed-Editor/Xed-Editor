@@ -5,6 +5,10 @@ import com.rk.icons.Icon
 import java.io.Serializable
 
 abstract class DrawerTab : Serializable {
+    companion object {
+        @JvmStatic private val serialVersionUID = 1L
+    }
+
     @Composable abstract fun Content()
 
     abstract fun getName(): String
