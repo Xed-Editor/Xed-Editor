@@ -1018,4 +1018,14 @@
     <string name="ai_edit_provider">Modifica fornitore</string>
     <string name="ai_delete_provider">Elimina fornitore</string>
     <string name="ai_delete_provider_message">Eliminare %s? Le sue chiavi API e la selezione del modello vengono rimosse dal dispositivo.</string>
+    <string name="ai_provider_dialog_hint">Punta Xed AI verso qualsiasi server che interpreta il protocollo di chat-completions di OpenAI. Il percorso della chat è allegato ALL\'URL base.</string>
+    <string name="ai_provider_name">Nome</string>
+    <string name="ai_provider_name_required">Inserisci un nome</string>
+    <string name="ai_provider_base_url">URL base</string>
+    <string name="ai_provider_base_url_invalid">Inserisci un URL che inizia con http:// o https://</string>
+    <string name="ai_provider_path">Percorso chat</string>
+    <string name="ai_provider_path_hint">Mantieni come mostrato a meno che il tuo server non utilizzi un percorso diverso.</string>
+    <string name="ai_provider_models">Modelli</string>
+    <string name="ai_provider_models_hint">ID del modello, separati da virgola. Puoi scrivere qualsiasi ID nel selettore del modello.</string>
+    <string name="ai_provider_requires_key">Richiede chiave API</string>
 </resources>
