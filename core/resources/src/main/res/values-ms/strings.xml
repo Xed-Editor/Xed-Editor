@@ -29,4 +29,10 @@
         <item quantity="other">%d saat lalu</item>
     </plurals>
     <string name="theme_id_missing">Fail JSON tidak memberikan ID tema yang sah. Sila tambah satu dan cuba lagi.</string>
+    <string name="unsupported_content">Isi tidak disokong</string>
+    <string name="close">Tutup</string>
+    <string name="cancel">Batal</string>
+    <string name="exit">Keluar</string>
+    <string name="oled">Tema hitam</string>
+    <string name="word_wrap">Balut kata</string>
 </resources>
