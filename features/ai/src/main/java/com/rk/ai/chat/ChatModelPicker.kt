@@ -1,6 +1,7 @@
 package com.rk.ai.chat
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,40 +67,42 @@ internal fun ChatModelPicker(controller: AiChatController) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            val missingKeys = providers.filter { it.requiresApiKey && AiSettings.apiKey(it.id).isBlank() }
-            providers.sortedBy { it in missingKeys }.forEach { provider ->
+            providers.forEach { provider ->
+                if (provider.requiresApiKey && AiSettings.apiKey(provider.id).isBlank()) return@forEach
+
                 HorizontalDivider()
                 val models = remember(provider, extensions) { AiModelCatalog.modelsFor(provider.id) }
                 val choices = models.withSavedModel(provider.id, AiSettings.modelId(provider.id))
-                val missingKey = provider in missingKeys
-                Text(
-                    text = when {
-                        missingKey -> stringResource(strings.ai_no_api_key, provider.displayName)
-                        choices.isEmpty() -> stringResource(strings.ai_no_model, provider.displayName)
-                        else -> provider.displayName
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                if (!missingKey) {
-                    choices.forEach { model ->
-                        DropdownMenuItem(
-                            text = { Text(model.displayName) },
-                            trailingIcon = {
-                                if (active.id == provider.id && modelId == model.id) {
-                                    Icon(Icons.Filled.Check, contentDescription = null)
-                                }
-                            },
-                            onClick = {
-                                expanded = false
-                                if (!controller.anyChatRunning) {
-                                    AiSettings.setModelId(provider.id, model.id)
-                                    AiSettings.providerId = provider.id
-                                }
-                            },
-                        )
-                    }
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(provider.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text =
+                            if (choices.isEmpty()) stringResource(strings.ai_no_model, provider.displayName)
+                            else provider.displayName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                choices.forEach { model ->
+                    DropdownMenuItem(
+                        text = { Text(model.displayName) },
+                        trailingIcon = {
+                            if (active.id == provider.id && modelId == model.id) {
+                                Icon(Icons.Filled.Check, contentDescription = null)
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            if (!controller.anyChatRunning) {
+                                AiSettings.setModelId(provider.id, model.id)
+                                AiSettings.providerId = provider.id
+                            }
+                        },
+                    )
                 }
             }
         }
