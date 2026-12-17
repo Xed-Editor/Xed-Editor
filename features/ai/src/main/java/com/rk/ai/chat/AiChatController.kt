@@ -3,6 +3,7 @@ package com.rk.ai.chat
 import ai.koog.prompt.streaming.StreamFrame
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -115,6 +116,7 @@ class AiChatController {
 
         isRunning = true
         runJob = scope.launch {
+            activeRuns++
             try {
                 history.add(AiTurn.User(text))
                 runLoop(
@@ -137,6 +139,7 @@ class AiChatController {
                     reportError(message)
                 }
             } finally {
+                activeRuns--
                 isRunning = false
                 runJob = null
                 pendingApproval = null
@@ -654,7 +657,13 @@ class AiChatController {
         }
     }
 
+    // All tabs share one provider executor. Count whole runs, including tool calls and approval waits.
+    internal val anyChatRunning: Boolean
+        get() = activeRuns > 0
+
     private companion object {
+        var activeRuns by mutableIntStateOf(0)
+
         /** How deep sub-agents may nest: 1 is a direct child of the main agent. */
         const val MAX_AGENT_DEPTH = 2
 

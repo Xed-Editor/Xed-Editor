@@ -869,6 +869,7 @@
     <string name="ai_suggestion_bug_subtitle">Search the code for likely problems</string>
     <string name="ai_suggestion_feature_title">Add a feature</string>
     <string name="ai_suggestion_feature_subtitle">Describe it and let me edit the files</string>
+    <string name="ai_chat_model_scope">Applies to all chats. Your next message sends this chat’s history to the selected provider.</string>
     <string name="ai_chat_status">%1$s · %2$s</string>
     <string name="ai_thinking">Thinking…</string>
     <string name="ai_thought_process">Thought process</string>
