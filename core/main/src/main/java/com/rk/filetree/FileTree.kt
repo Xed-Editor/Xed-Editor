@@ -1,12 +1,14 @@
 package com.rk.filetree
 
 import android.os.Environment
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
@@ -178,16 +181,29 @@ fun FileTree(
                         compactFolders = compactFolders,
                     )
                 }
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-                items(visibleNodes, key = { "${it.node.file.hashCode()}:${it.depth}" }) { entry ->
-                    FileTreeNodeItem(
-                        modifier = Modifier.fillMaxWidth(),
-                        root = rootNode.file,
-                        node = entry.node,
-                        depth = entry.depth,
-                        onFileClick = { rootNode.onFileClick(it) },
-                        viewModel = viewModel,
-                    )
+            // A LazyColumn cannot be measured with an unbounded width, so the horizontal scroll lives in the
+            // wrapper and the list gets an explicit width: the viewport plus the indentation the deepest row
+            // needs, so a nested row keeps as much room for its name as a root level row.
+            val deepestDepth = visibleNodes.maxOfOrNull { it.depth } ?: 0
+            val horizontalScrollState = rememberScrollState()
+
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val contentWidth = maxWidth + FileTreeDimens.extraWidthFor(deepestDepth)
+                Box(modifier = Modifier.fillMaxSize().horizontalScroll(horizontalScrollState)) {
+                    LazyColumn(
+                        modifier = Modifier.width(contentWidth).fillMaxHeight().padding(vertical = 8.dp)
+                    ) {
+                        items(visibleNodes, key = { "${it.node.file.hashCode()}:${it.depth}" }) { entry ->
+                            FileTreeNodeItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                root = rootNode.file,
+                                node = entry.node,
+                                depth = entry.depth,
+                                onFileClick = { rootNode.onFileClick(it) },
+                                viewModel = viewModel,
+                            )
+                        }
+                    }
                 }
             }
         }
