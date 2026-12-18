@@ -26,6 +26,9 @@ import com.rk.utils.loadSvg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Square size every file icon is rendered at. */
+internal val FileIconSize = 20.dp
+
 private val plain_file = drawables.file
 private val folder = drawables.folder
 private val unknown = drawables.unknown_document
@@ -65,7 +68,7 @@ fun FileIcon(file: FileObject, iconTint: Color? = null, isExpanded: Boolean = fa
 @Composable
 fun FileIcon(snapshot: FileSnapshot?, iconTint: Color? = null, isExpanded: Boolean = false) {
     if (snapshot == null) {
-        Box(modifier = Modifier.size(20.dp))
+        Box(modifier = Modifier.size(FileIconSize))
         return
     }
     val iconPack = currentIconPack.value
@@ -100,10 +103,10 @@ fun FileIcon(snapshot: FileSnapshot?, iconTint: Color? = null, isExpanded: Boole
             imageLoader = imageLoader,
             contentDescription = null,
             colorFilter = if (useTint) ColorFilter.tint(tint) else null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(FileIconSize),
         )
     } else {
-        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(FileIconSize))
     }
 }
 
@@ -143,10 +146,10 @@ fun FileNameIcon(fileName: String, isDirectory: Boolean, iconTint: Color? = null
             imageLoader = imageLoader,
             contentDescription = null,
             colorFilter = if (useTint) ColorFilter.tint(tint) else null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(FileIconSize),
         )
     } else {
-        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(FileIconSize))
     }
 }
 

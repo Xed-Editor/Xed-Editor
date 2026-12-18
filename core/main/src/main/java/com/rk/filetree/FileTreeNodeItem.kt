@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.components.compose.utils.addIf
-import com.rk.components.getDrawerWidth
 import com.rk.file.FileObject
 import com.rk.file.ZipFileObject
 import com.rk.resources.drawables
@@ -63,7 +62,7 @@ fun FileTreeNodeItem(
     val fileListCache by viewModel.fileListCache.collectAsStateWithLifecycle()
 
     val isExpanded = expandedNodes[root]?.contains(file) ?: false
-    val horizontalPadding = (depth * 16).dp
+    val horizontalPadding = FileTreeDimens.indentPerLevel * depth
 
     val isLoading = loadingStates[file] == true
     val isCut = file in cutNodes
@@ -146,7 +145,7 @@ fun FileTreeNodeItem(
                 val rotationDegree by
                     animateFloatAsState(targetValue = if (!isExpanded) 0f else 90f, label = "rotation")
 
-                Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(FileTreeDimens.chevronSlot), contentAlignment = Alignment.Center) {
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(9.dp), strokeWidth = 2.dp)
                     } else {
@@ -159,19 +158,19 @@ fun FileTreeNodeItem(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(FileTreeDimens.chevronSpacing))
             } else {
-                Spacer(modifier = Modifier.width(24.dp))
+                Spacer(modifier = Modifier.width(FileTreeDimens.chevronSlot + FileTreeDimens.chevronSpacing))
             }
 
             Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) {
                 FileIcon(node.snapshot, isExpanded = isExpanded)
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(FileTreeDimens.iconSpacing))
 
             val underlineColor = getUnderlineColor(context, viewModel, file)
-            Row(modifier = Modifier.width((getDrawerWidth() - 61.dp)), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = displayName,
                     style = MaterialTheme.typography.bodyMedium,
