@@ -289,7 +289,8 @@ class FileTreeTab(val root: FileObject) : DrawerTab() {
 
     override suspend fun isSupported(): Boolean = runCatching {
         root.onIo { exists() && isDirectory() }
-    }.getOrDefault(false)
+    }
+        .getOrDefault(false)
 
     override fun onRemoved() {
         Preference.removeKey(indexingPreferenceKey)

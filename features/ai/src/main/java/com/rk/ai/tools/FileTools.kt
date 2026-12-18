@@ -315,7 +315,10 @@ internal object FileTools {
 
         val children = runCatching {
             dir.listFiles()
-        }.getOrDefault(emptyList()).map { it to it.getName() }.sortedBy { it.second }
+        }
+            .getOrDefault(emptyList())
+            .map { it to it.getName() }
+            .sortedBy { it.second }
         for ((child, name) in children) {
             if (matches.size >= limit) return
 
