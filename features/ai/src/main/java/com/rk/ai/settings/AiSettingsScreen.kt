@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.rk.ai.api.AiExtensions
 import com.rk.ai.icons.Robot
+import com.rk.ai.provider.AiEffort
 import com.rk.ai.provider.AiModelCatalog
 import com.rk.ai.provider.AiProvider
 import com.rk.ai.provider.AiProviderRuntime
@@ -192,6 +193,15 @@ fun AiSettingsScreen(modifier: Modifier = Modifier, onOpenMemory: () -> Unit = {
         }
 
         PreferenceGroup(heading = stringResource(strings.ai_agent)) {
+            PreferenceList(
+                label = stringResource(strings.ai_effort),
+                description = stringResource(AiSettings.currentEffort().labelRes()),
+                items = AiEffort.entries.map { PreferenceListItem(it, stringResource(it.labelRes())) },
+                selectedItem = AiSettings.currentEffort(),
+                showIds = false,
+                onItemSelected = { AiSettings.setEffort(it) },
+                message = { Text(stringResource(strings.ai_effort_hint)) },
+            )
             SettingsItem(
                 label = stringResource(strings.ai_system_prompt),
                 description = AiSettings.systemPrompt,

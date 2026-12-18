@@ -131,7 +131,7 @@ class AiChatController {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val message = e.displayMessage()
+                val message = e.aiDisplayMessage()
                 Log.e(TAG, "Agent run failed: $message", e)
                 // A streamed reply failure is already on its bubble; anything else raised by the
                 // run (tool setup, request rejection) still needs its own error in the chat.
@@ -295,7 +295,13 @@ class AiChatController {
         systemPrompt: String,
         depth: Int,
     ): AiTurn.Assistant {
-        val conversation = buildConversationPrompt(systemPrompt = systemPrompt, history = history)
+        val model = AiProviderRuntime.model()
+        val conversation =
+            buildConversationPrompt(
+                systemPrompt = systemPrompt,
+                history = history,
+                params = AiProviderRuntime.promptParams(model),
+            )
         val messageId = nextId++
         transcript.add(AiChatMessage(id = messageId, role = AiChatRole.Assistant, isStreaming = true))
 
@@ -306,7 +312,7 @@ class AiChatController {
         var failure: Exception? = null
         try {
             AiProviderRuntime.executor()
-                .executeStreaming(conversation, AiProviderRuntime.model(), offered.map { it.toDescriptor() })
+                .executeStreaming(conversation, model, offered.map { it.toDescriptor() })
                 .collect { frame ->
                     when (frame) {
                         is StreamFrame.TextDelta -> appendText(transcript, messageId, frame.text)
@@ -335,7 +341,7 @@ class AiChatController {
         } finally {
             // Settle the bubble even when the stream threw, or it would spin forever. A sub-agent's
             // failure is already reported by the launching tool card, so only the main run shows it.
-            finish(transcript, messageId, if (depth == 0) failure?.displayMessage() else null)
+            finish(transcript, messageId, if (depth == 0) failure?.aiDisplayMessage() else null)
         }
 
         if (toolCalls.isNotEmpty()) {
@@ -556,9 +562,6 @@ class AiChatController {
         messages.add(AiChatMessage(id = nextId++, role = AiChatRole.Assistant, error = message))
         markChanged()
     }
-
-    private fun Throwable.displayMessage(): String =
-        message ?: this::class.simpleName ?: strings.ai_request_failed.getString()
 
     /** The session a tool handler runs inside, bound to the running card and the run's [depth]. */
     private inner class Session(

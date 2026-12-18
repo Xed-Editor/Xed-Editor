@@ -869,7 +869,6 @@
     <string name="ai_suggestion_bug_subtitle">Search the code for likely problems</string>
     <string name="ai_suggestion_feature_title">Add a feature</string>
     <string name="ai_suggestion_feature_subtitle">Describe it and let me edit the files</string>
-    <string name="ai_chat_model_scope">Applies to all chats. Your next message sends this chat’s history to the selected provider.</string>
     <string name="ai_chat_status">%1$s · %2$s</string>
     <string name="ai_thinking">Thinking…</string>
     <string name="ai_thought_process">Thought process</string>
@@ -906,6 +905,14 @@
     <string name="ai_no_api_key">No API key configured for %s. Add one in AI settings.</string>
     <string name="ai_no_model">No model selected for %s. Choose one in AI settings.</string>
     <string name="ai_request_failed">Request failed</string>
+    <string name="ai_error_auth">Authentication failed (HTTP %d). Check your API key in AI settings.</string>
+    <string name="ai_error_not_found">Model or endpoint not found (HTTP %d). Check the model and provider settings.</string>
+    <string name="ai_error_rate_limit">Rate limit or quota exceeded (HTTP %d). Wait a moment or check your provider account.</string>
+    <string name="ai_error_bad_request">The provider rejected the request (HTTP %d). Check the model and effort settings.</string>
+    <string name="ai_error_server">The provider had a server error (HTTP %d). Try again later.</string>
+    <string name="ai_error_http">Request failed (HTTP %d).</string>
+    <string name="ai_error_timeout">The request timed out. Try again.</string>
+    <string name="ai_error_network">Couldn’t reach the provider. Check your connection and server URL.</string>
     <string name="ai_provider">Provider</string>
     <string name="ai_custom_providers">Custom providers</string>
     <string name="ai_add_provider">Add provider</string>
@@ -927,6 +934,14 @@
     <string name="ai_api_key">API key</string>
     <string name="ai_not_set">Not set</string>
     <string name="ai_model">Model</string>
+    <string name="ai_effort">Reasoning effort</string>
+    <string name="ai_effort_chip">Effort: %1$s</string>
+    <string name="ai_effort_hint">Higher effort makes reasoning models think longer before they answer.</string>
+    <string name="ai_effort_auto">Auto</string>
+    <string name="ai_effort_low">Low</string>
+    <string name="ai_effort_medium">Medium</string>
+    <string name="ai_effort_high">High</string>
+    <string name="ai_effort_max">Max</string>
     <string name="ai_agent">Agent</string>
     <string name="ai_system_prompt">System prompt</string>
     <string name="ai_long_term_memory">Long-term memory</string>

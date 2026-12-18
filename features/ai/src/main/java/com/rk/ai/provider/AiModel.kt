@@ -16,6 +16,10 @@ data class AiModel(
     fun toLLModel(provider: LLMProvider): LLModel =
         llmModel ?: LLModel(provider = provider, id = id, capabilities = capabilities)
 
+    /** True when the model can accept a reasoning-effort hint. */
+    val supportsReasoningEffort: Boolean
+        get() = capabilities.contains(LLMCapability.Thinking)
+
     companion object {
         /** The capabilities a tool-calling chat model needs. */
         val DEFAULT_CAPABILITIES: List<LLMCapability> =
@@ -26,5 +30,8 @@ data class AiModel(
                 LLMCapability.Completion,
                 LLMCapability.OpenAIEndpoint.Completions,
             )
+
+        /** Default capabilities plus reasoning-effort support. */
+        val REASONING_CAPABILITIES: List<LLMCapability> = DEFAULT_CAPABILITIES + LLMCapability.Thinking
     }
 }

@@ -3,6 +3,7 @@ package com.rk.ai.chat
 import ai.koog.prompt.Prompt
 import ai.koog.prompt.dsl.prompt
 import ai.koog.prompt.message.MessagePart
+import ai.koog.prompt.params.LLMParams
 import com.rk.ai.model.AiTodo
 import com.rk.ai.model.AiToolCall
 import com.rk.ai.model.AiTurn
@@ -24,8 +25,12 @@ internal fun buildSystemPrompt(base: String, goal: String?, todos: List<AiTodo>)
     }
 }
 
-internal fun buildConversationPrompt(systemPrompt: String, history: List<AiTurn>): Prompt =
-    prompt("xed-ai-chat") {
+internal fun buildConversationPrompt(
+    systemPrompt: String,
+    history: List<AiTurn>,
+    params: LLMParams? = null,
+): Prompt =
+    prompt("xed-ai-chat", params ?: LLMParams()) {
         system(systemPrompt)
         history.forEach { turn ->
             when (turn) {

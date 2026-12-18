@@ -42,7 +42,7 @@ object BuiltinProviders {
             baseUrl = "https://api.deepseek.com",
             requestPath = "chat/completions",
             models =
-                modelsOf(
+                reasoningModelsOf(
                     DEEPSEEK_ID,
                     "deepseek-flash" to "DeepSeek Flash",
                     "deepseek-v4-pro" to "DeepSeek V4 Pro",
@@ -57,14 +57,13 @@ object BuiltinProviders {
             baseUrl = "https://api.openai.com",
             requestPath = "v1/chat/completions",
             models =
-                modelsOf(
+                reasoningModelsOf(
                     OPENAI_ID,
                     "gpt-5.4" to "GPT-5.4",
                     "gpt-5.4-mini" to "GPT-5.4 mini",
                     "gpt-5.4-nano" to "GPT-5.4 nano",
                     "gpt-5.2" to "GPT-5.2",
-                    "gpt-4.1" to "GPT-4.1",
-                ),
+                ) + modelsOf(OPENAI_ID, "gpt-4.1" to "GPT-4.1"),
         )
 
     val anthropic: AiProvider =
@@ -225,6 +224,9 @@ object BuiltinProviders {
         entries.map { (modelId, displayName) ->
             AiModel(id = modelId, providerId = providerId, displayName = displayName)
         }
+
+    private fun reasoningModelsOf(providerId: String, vararg entries: Pair<String, String>): List<AiModel> =
+        modelsOf(providerId, *entries).map { it.copy(capabilities = AiModel.REASONING_CAPABILITIES) }
 
     private fun anthropicModel(model: LLModel, displayName: String): AiModel =
         AiModel(
