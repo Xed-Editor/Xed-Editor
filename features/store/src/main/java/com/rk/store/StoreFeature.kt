@@ -1,5 +1,6 @@
 package com.rk.store
 
+import com.rk.file.snapshot
 import android.app.Application
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -18,7 +19,6 @@ import com.rk.extension.api.IntentHandler
 import com.rk.feature.Feature
 import com.rk.file.FileWrapper
 import com.rk.file.copyToTempDir
-import com.rk.filetree.isXedPackage
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -54,7 +54,10 @@ class StoreFeature : Feature {
 
         intentHandler =
             IntentHandler { file ->
-                if (!file.isXedPackage()) return@IntentHandler false
+                val snapshot = file.snapshot()
+                if (!snapshot.isFile || !snapshot.extension.equals("xed", ignoreCase = true)) {
+                    return@IntentHandler false
+                }
 
                 withContext(Dispatchers.IO) {
                     val context = application.applicationContext

@@ -1,11 +1,8 @@
 package com.rk.filetree
 
 import androidx.compose.animation.Animatable
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -24,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,7 +53,7 @@ fun FileTreeNodeItem(
     viewModel: FileTreeViewModel,
 ) {
     val file = node.file
-    val isHidden = file.getName().startsWith(".")
+    val isHidden = node.name.startsWith(".")
     if (isHidden && !Settings.show_hidden_files_drawer) return
 
     val expandedNodes by viewModel.expandedNodes.collectAsStateWithLifecycle()
@@ -112,20 +108,14 @@ fun FileTreeNodeItem(
             }
         }
 
-    var displayedChildren by remember { mutableStateOf(children) }
-    var displayName by remember { mutableStateOf(node.name) }
-
     LaunchedEffect(children, Settings.compact_folders_drawer) {
-        displayedChildren =
-            if (Settings.compact_folders_drawer && children.size == 1 && children[0].isExpandable) {
-                val collapsedNode = viewModel.collapseNode(root, node)
-                viewModel.getNodeChildren(collapsedNode)
-            } else children
-        displayName =
-            if (Settings.compact_folders_drawer) {
-                viewModel.getCollapsedName(node)
-            } else node.name
+        if (Settings.compact_folders_drawer && children.size == 1 && children[0].isExpandable) {
+            viewModel.collapseNode(root, node)
+        }
     }
+
+    val displayName =
+        if (Settings.compact_folders_drawer) viewModel.getCollapsedName(node) else node.name
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -176,7 +166,7 @@ fun FileTreeNodeItem(
                 Spacer(modifier = Modifier.width(24.dp))
             }
 
-            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(file, isExpanded = isExpanded) }
+            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(node.snapshot, isExpanded = isExpanded) }
 
             Spacer(modifier = Modifier.width(8.dp))
 
@@ -188,31 +178,10 @@ fun FileTreeNodeItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.addIf(underlineColor != null) { drawErrorUnderline(underlineColor!!) },
-                    color = getFileColor(file) ?: MaterialTheme.colorScheme.onSurface,
+                    color = getFileColor(node.snapshot) ?: MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
 
-        AnimatedVisibility(
-            modifier = Modifier.width(getDrawerWidth()),
-            visible = isExpanded && node.isExpandable && children.isNotEmpty(),
-            enter = expandVertically(animationSpec = tween(120)),
-            exit = shrinkVertically(animationSpec = tween(90)),
-        ) {
-            Column {
-                displayedChildren.forEach { childNode ->
-                    key(childNode.file.hashCode(), childNode.name) {
-                        FileTreeNodeItem(
-                            modifier = Modifier.fillMaxWidth(),
-                            root = root,
-                            node = childNode,
-                            depth = depth + 1,
-                            onFileClick = onFileClick,
-                            viewModel = viewModel,
-                        )
-                    }
-                }
-            }
-        }
     }
 }

@@ -1,5 +1,7 @@
 package com.rk.drawer
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +59,7 @@ import com.mohamedrejeb.compose.dnd.reorder.ReorderableItem
 import com.mohamedrejeb.compose.dnd.reorder.rememberReorderState
 import com.rk.activities.main.MainActivity
 import com.rk.file.toFileObject
+import com.rk.icons.Icon
 import com.rk.filetree.ProjectCloseConfirmationDialog
 import com.rk.icons.XedIcon
 import com.rk.resources.drawables
@@ -69,6 +74,33 @@ private fun validateValue(value: String): String? {
         value.isBlank() -> strings.value_empty_err.getString()
         else -> null
     }
+}
+
+private sealed interface TabInfo {
+    data object Loading : TabInfo
+
+    data object Unsupported : TabInfo
+
+    data class Ready(val name: String, val icon: Icon, val enabled: Boolean) : TabInfo
+}
+
+@Composable
+private fun DrawerNavigationItem(
+    info: TabInfo.Ready,
+    selected: Boolean,
+    colors: androidx.compose.material3.NavigationRailItemColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavigationRailItem(
+        modifier = modifier,
+        selected = selected,
+        icon = { XedIcon(info.icon) },
+        onClick = onClick,
+        label = { Text(info.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        colors = colors,
+        enabled = info.enabled,
+    )
 }
 
 @Composable
@@ -101,7 +133,10 @@ fun DrawerContent(fullscreen: Boolean) {
                     }
                         .onFailure { logError(it) }
 
-                    scope.launch { viewModel.addFileTreeTab(it.toFileObject(expectedIsFile = false)) }
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { it.toFileObject(expectedIsFile = false) }
+                        viewModel.addFileTreeTab(file)
+                    }
                 }
             },
         )
@@ -139,55 +174,81 @@ fun DrawerContent(fullscreen: Boolean) {
                         Column(modifier = Modifier.fillMaxHeight()) {
                             LazyColumn(modifier = Modifier.weight(1f, fill = true), state = lazyListState) {
                                 items(items = drawerTabs, key = { it.hashCode() }) { tab ->
-                                    if (!tab.isSupported()) return@items
-
-                                    ReorderableItem(
-                                        state = reorderState,
-                                        key = tab.hashCode(),
-                                        data = tab,
-                                        onDragEnter = { state ->
-                                            val fromIndex = drawerTabs.indexOf(state.data)
-                                            val toIndex = drawerTabs.indexOf(tab)
-                                            if (fromIndex != -1 && toIndex != -1) {
-                                                viewModel.moveDrawerTab(fromIndex, toIndex)
-                                            }
-                                        },
-                                        draggableContent = {
-                                            NavigationRailItem(
-                                                modifier = Modifier.alpha(0.6f),
-                                                selected = currentDrawerTab == tab,
-                                                icon = { XedIcon(tab.getIcon()) },
-                                                onClick = {
-                                                    if (currentDrawerTab == tab && currentServiceTab == null) {
-                                                        closeProjectDialog = true
+                                    val info by
+                                        produceState<TabInfo>(initialValue = TabInfo.Loading, key1 = tab) {
+                                            value =
+                                                withContext(Dispatchers.IO) {
+                                                    if (runCatching { tab.isSupported() }.getOrDefault(false)) {
+                                                        TabInfo.Ready(tab.getName(), tab.getIcon(), tab.isEnabled())
                                                     } else {
-                                                        viewModel.selectDrawerTab(tab)
+                                                        TabInfo.Unsupported
+                                                    }
+                                                }
+                                        }
+
+                                    LaunchedEffect(info) {
+                                        if (info is TabInfo.Unsupported) {
+                                            viewModel.removeDrawerTab(tab, true)
+                                        }
+                                    }
+
+                                    when (val state = info) {
+                                        TabInfo.Loading ->
+                                            NavigationRailItem(
+                                                selected = false,
+                                                icon = { CircularProgressIndicator(modifier = Modifier.width(20.dp)) },
+                                                onClick = {},
+                                                label = {
+                                                    Text(
+                                                        text = "",
+                                                        maxLines = 1,
+                                                        modifier = Modifier.width(48.dp),
+                                                    )
+                                                },
+                                                enabled = false,
+                                            )
+                                        TabInfo.Unsupported -> Unit
+                                        is TabInfo.Ready ->
+                                            ReorderableItem(
+                                                state = reorderState,
+                                                key = tab.hashCode(),
+                                                data = tab,
+                                                onDragEnter = { state ->
+                                                    val fromIndex = drawerTabs.indexOf(state.data)
+                                                    val toIndex = drawerTabs.indexOf(tab)
+                                                    if (fromIndex != -1 && toIndex != -1) {
+                                                        viewModel.moveDrawerTab(fromIndex, toIndex)
                                                     }
                                                 },
-                                                label = {
-                                                    Text(tab.getName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                draggableContent = {
+                                                    DrawerNavigationItem(
+                                                        info = state,
+                                                        selected = currentDrawerTab == tab,
+                                                        colors = drawerTabRailColors,
+                                                        onClick = {
+                                                            if (currentDrawerTab == tab && currentServiceTab == null) {
+                                                                closeProjectDialog = true
+                                                            } else {
+                                                                viewModel.selectDrawerTab(tab)
+                                                            }
+                                                        },
+                                                        modifier = Modifier.alpha(0.6f),
+                                                    )
                                                 },
-                                                colors = drawerTabRailColors,
-                                                enabled = tab.isEnabled(),
-                                            )
-                                        },
-                                    ) {
-                                        NavigationRailItem(
-                                            selected = currentDrawerTab == tab,
-                                            icon = { XedIcon(tab.getIcon()) },
-                                            onClick = {
-                                                if (currentDrawerTab == tab && currentServiceTab == null) {
-                                                    closeProjectDialog = true
-                                                } else {
-                                                    viewModel.selectDrawerTab(tab)
-                                                }
-                                            },
-                                            label = {
-                                                Text(tab.getName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            },
-                                            colors = drawerTabRailColors,
-                                            enabled = tab.isEnabled(),
-                                        )
+                                            ) {
+                                                DrawerNavigationItem(
+                                                    info = state,
+                                                    selected = currentDrawerTab == tab,
+                                                    colors = drawerTabRailColors,
+                                                    onClick = {
+                                                        if (currentDrawerTab == tab && currentServiceTab == null) {
+                                                            closeProjectDialog = true
+                                                        } else {
+                                                            viewModel.selectDrawerTab(tab)
+                                                        }
+                                                    },
+                                                )
+                                            }
                                     }
                                 }
 
@@ -205,20 +266,57 @@ fun DrawerContent(fullscreen: Boolean) {
 
                             Column(modifier = Modifier.wrapContentHeight().padding(vertical = 8.dp)) {
                                 serviceTabs.forEach { tab ->
-                                    if (!tab.isSupported(currentDrawerTab)) return@forEach
-                                    NavigationRailItem(
-                                        selected = currentServiceTab == tab,
-                                        icon = { XedIcon(icon = tab.getIcon()) },
-                                        onClick = {
-                                            if (currentServiceTab == tab) {
-                                                viewModel.unselectServiceTab()
-                                            } else {
-                                                viewModel.selectServiceTab(tab)
-                                            }
-                                        },
-                                        label = { Text(tab.getName(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                        enabled = tab.isEnabled(currentDrawerTab),
-                                    )
+                                    val info by
+                                        produceState<TabInfo>(initialValue = TabInfo.Loading, key1 = tab, key2 = currentDrawerTab) {
+                                            value =
+                                                withContext(Dispatchers.IO) {
+                                                    if (
+                                                        tab.isSupported(currentDrawerTab) &&
+                                                            (currentDrawerTab == null ||
+                                                                currentDrawerTab.isSupported())
+                                                    ) {
+                                                        TabInfo.Ready(
+                                                            tab.getName(),
+                                                            tab.getIcon(),
+                                                            tab.isEnabled(currentDrawerTab),
+                                                        )
+                                                    } else {
+                                                        TabInfo.Unsupported
+                                                    }
+                                                }
+                                        }
+
+                                    when (val state = info) {
+                                        TabInfo.Loading ->
+                                            NavigationRailItem(
+                                                selected = false,
+                                                icon = { CircularProgressIndicator(modifier = Modifier.width(20.dp)) },
+                                                onClick = {},
+                                                label = { Text(text = "") },
+                                                enabled = false,
+                                            )
+                                        TabInfo.Unsupported -> Unit
+                                        is TabInfo.Ready ->
+                                            NavigationRailItem(
+                                                selected = currentServiceTab == tab,
+                                                icon = { XedIcon(icon = state.icon) },
+                                                onClick = {
+                                                    if (currentServiceTab == tab) {
+                                                        viewModel.unselectServiceTab()
+                                                    } else {
+                                                        viewModel.selectServiceTab(tab)
+                                                    }
+                                                },
+                                                label = {
+                                                    Text(
+                                                        state.name,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                },
+                                                enabled = state.enabled,
+                                            )
+                                    }
                                 }
                             }
                         }
@@ -272,8 +370,12 @@ fun DrawerContent(fullscreen: Boolean) {
                 }
 
                 if (closeProjectDialog && currentDrawerTab != null) {
+                    val projectName by
+                        produceState(initialValue = "", key1 = currentDrawerTab) {
+                            value = withContext(Dispatchers.IO) { currentDrawerTab.getName() }
+                        }
                     ProjectCloseConfirmationDialog(
-                        projectName = currentDrawerTab.getName(),
+                        projectName = projectName,
                         onConfirm = {
                             closeProjectDialog = false
                             viewModel.removeDrawerTab(currentDrawerTab)

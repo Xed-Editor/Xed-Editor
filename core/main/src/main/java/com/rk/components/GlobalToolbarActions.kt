@@ -1,5 +1,6 @@
 package com.rk.components
 
+import com.rk.file.snapshot
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Column
@@ -90,7 +91,7 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
             onFinish = { GlobalDialogs.fileSearchDialog.value = false },
             onSelect = { projectFile, fileObject ->
                 scope.launch {
-                    if (fileObject.isFile()) {
+                    if (runCatching { fileObject.snapshot().isFile }.getOrDefault(false)) {
                         viewModel.editorManager.openFile(
                             fileObject = fileObject,
                             projectRoot = projectFile,

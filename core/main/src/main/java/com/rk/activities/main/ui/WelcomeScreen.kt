@@ -1,5 +1,6 @@
 package com.rk.activities.main.ui
 
+import com.rk.file.snapshot
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +51,12 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             currentProject?.let { project ->
+                val projectSnapshot by
+                    produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = project) {
+                        value = runCatching { project.snapshot() }.getOrNull()
+                    }
                 Text(
-                    text = project.getAppropriateName(),
+                    text = projectSnapshot?.name.orEmpty(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -62,7 +69,7 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = project.getAbsolutePath(),
+                    text = projectSnapshot?.path.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center,

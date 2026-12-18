@@ -21,7 +21,7 @@ object MarkdownRunner : FileRunner() {
     override val label = strings.markdown_preview.getString()
     override val description = strings.markdown_preview_desc.getString()
 
-    override fun matcher(fileObject: FileObject): Boolean {
+    override suspend fun matcher(fileObject: FileObject): Boolean {
         val markdownExtensions = BuiltinFileType.MARKDOWN.extensions.joinToString("|")
         return Regex(".*\\.($markdownExtensions)$").matches(fileObject.getName())
     }

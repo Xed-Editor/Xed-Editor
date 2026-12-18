@@ -1,5 +1,8 @@
 package com.rk.activities.main.session
 
+import com.rk.file.snapshot
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.file.FileObject
@@ -26,7 +29,11 @@ data class EditorTabState(
     val diskState: DiskState? = null,
 ) : TabState {
     override suspend fun toTab(viewModel: MainViewModel): Tab? {
-        if (fileObject != null && !fileObject.exists() && !fileObject.canRead()) return null
+        val currentFile = fileObject
+        if (currentFile != null) {
+            val snapshot = runCatching { currentFile.snapshot() }.getOrNull() ?: return null
+            if (!snapshot.isFile || !snapshot.canRead) return null
+        }
 
         val editorTab =
             viewModel.editorManager.createEditorTab(
@@ -51,15 +58,19 @@ data class EditorTabState(
 
 data class FileTabState(val fileObject: FileObject, val projectRoot: FileObject?, val scopeRoot: FileObject?) :
     TabState {
-    override suspend fun toTab(viewModel: MainViewModel): Tab =
-        TabRegistry.getTab(
-            file = fileObject,
-            projectRoot = projectRoot,
-            scopeRoot = scopeRoot,
-            viewModel = viewModel,
-            readOnly = false,
-            customTitle = null,
-        )
+    override suspend fun toTab(viewModel: MainViewModel): Tab {
+        val snapshot = fileObject.snapshot()
+        return withContext(Dispatchers.IO) {
+            TabRegistry.getTab(
+                snapshot = snapshot,
+                projectRoot = projectRoot,
+                scopeRoot = scopeRoot,
+                viewModel = viewModel,
+                readOnly = false,
+                customTitle = null,
+            )
+        }
+    }
 }
 
 /**

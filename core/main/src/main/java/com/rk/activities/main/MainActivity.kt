@@ -101,7 +101,9 @@ class MainActivity : AppCompatActivity() {
             if (lspConfigChanges.isNotEmpty()) {
                 val affectedExtensions = lspConfigChanges.flatMap { it.supportedExtensions }
                 viewModel.editorTabs
-                    .filterWithFiles { _, file -> affectedExtensions.contains(file.getExtension()) }
+                    .filter { tab ->
+                        tab.file?.let { file -> affectedExtensions.contains(file.getExtension()) } ?: false
+                    }
                     .forEach { it.applyHighlightingAndConnectLSP() }
             }
 

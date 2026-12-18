@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Environment
 import com.rk.utils.PathUtils.toPath
 import com.rk.utils.getTempDir
+import com.rk.utils.logError
+import com.rk.utils.logInfo
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -13,6 +15,8 @@ import java.io.OutputStream
 import java.io.Serializable
 import java.net.URL
 import java.nio.charset.Charset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 interface FileObject : Serializable {
 
@@ -29,28 +33,28 @@ interface FileObject : Serializable {
      *
      * @return `true` if this object is a directory, otherwise `false`.
      */
-    fun isDirectory(): Boolean
+    suspend fun isDirectory(): Boolean
 
     /**
      * Checks whether this object represents a file.
      *
      * @return `true` if this object is a file, otherwise `false`.
      */
-    fun isFile(): Boolean
+    suspend fun isFile(): Boolean
 
     /**
      * Gets the name of this file or directory.
      *
      * @return The file or directory name without its parent path.
      */
-    fun getName(): String
+    suspend fun getName(): String
 
     /**
      * Gets the file extension of this object.
      *
      * @return The extension without the leading dot, or an empty string if no extension exists.
      */
-    fun getExtension(): String
+    suspend fun getExtension(): String
 
     /**
      * Gets the parent directory of this object.
@@ -140,7 +144,7 @@ interface FileObject : Serializable {
      *
      * @return The absolute path.
      */
-    fun getAbsolutePath(): String
+    suspend fun getAbsolutePath(): String
 
     /**
      * Gets the size of this object in bytes.
@@ -209,21 +213,21 @@ interface FileObject : Serializable {
      *
      * @return `true` if this object is writable, otherwise `false`.
      */
-    fun canWrite(): Boolean
+    suspend fun canWrite(): Boolean
 
     /**
      * Checks whether this object can be read.
      *
      * @return `true` if this object is readable, otherwise `false`.
      */
-    fun canRead(): Boolean
+    suspend fun canRead(): Boolean
 
     /**
      * Checks whether this object can be executed.
      *
      * @return `true` if this object is executable, otherwise `false`.
      */
-    fun canExecute(): Boolean
+    suspend fun canExecute(): Boolean
 
     /**
      * Gets the last modification time of this object.
@@ -275,7 +279,7 @@ interface FileObject : Serializable {
      *
      * @return `true` if this object is a symbolic link, otherwise `false`.
      */
-    fun isSymlink(): Boolean
+    suspend fun isSymlink(): Boolean
 }
 
 /**
@@ -314,43 +318,58 @@ suspend fun FileObject.resolve(path: String): FileObject? {
     return current
 }
 
-suspend fun FileObject.copyToTempDir() = run {
-    val file = File(getTempDir(), getName()).createFileIfNot()
+/**
+ * Runs a complete file operation on the IO dispatcher. Use this around operations that combine several FileObject
+ * calls or invoke an extension callback; individual FileObject methods already confine their own blocking work.
+ */
+suspend fun <T> FileObject.onIo(block: suspend FileObject.() -> T): T =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { block() }
 
-    getInputStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
-
-    file
-}
-
-fun Uri.toFileObject(expectedIsFile: Boolean): FileObject {
-    // file:// URIs represent direct filesystem paths (e.g. app-internal storage). They must never be
-    // routed through the SAF-backed UriWrapper, which requires a content:// tree URI and crashes on
-    // file:// URIs (DocumentsContract.getTreeDocumentId throws IllegalArgumentException).
-    if (this.scheme == "file") {
-        return FileWrapper(File(this.path!!))
+suspend fun FileObject.copyToTempDir() =
+    withContext(Dispatchers.IO) {
+        val file = File(getTempDir(), getName()).createFileIfNot()
+        getInputStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+        file
     }
 
-    if (this.scheme == "http" || this.scheme == "https") {
-        return NetWrapper(URL(toString()))
+suspend fun Uri.toFileObject(expectedIsFile: Boolean): FileObject {
+    val uri = this
+    return withContext(Dispatchers.IO) {
+        // file:// URIs represent direct filesystem paths (e.g. app-internal storage). They must never be
+        // routed through the SAF-backed UriWrapper, which requires a content:// tree URI and crashes on
+        // file:// URIs (DocumentsContract.getTreeDocumentId throws IllegalArgumentException).
+        if (uri.scheme == "file") {
+            logInfo("Using FileWrapper for ${uri.path!!}")
+            return@withContext FileWrapper(File(uri.path!!))
+        }
+
+        if (uri.scheme == "http" || uri.scheme == "https") {
+            logInfo("Using NetWrapper for $uri")
+            return@withContext NetWrapper(URL(uri.toString()))
+        }
+
+        // On Android 11+, force Uri if we lack full storage access (scoped storage rules)
+        if (needsUriFallback()) {
+            // but what if it's actually a native file, and we are forcing the uri wrapper on it?
+            // just hope this is correct
+            logInfo("Using UriWrapper for $uri")
+            return@withContext UriWrapper(uri, !expectedIsFile)
+        }
+
+        // Try to resolve to a real File (for direct access when possible)
+        val file = File(uri.toPath())
+
+        // If File access works and matches expectations (file vs. dir), use it
+        if (file.exists() && file.canRead() && file.canWrite() && expectedIsFile == file.isFile) {
+            logInfo("Using FileWrapper for ${uri.toPath()}")
+            return@withContext FileWrapper(file)
+        }
+
+
+        // Fallback to Uri for safety/compatibility
+        logError("Falling back to UriWrapper for $uri")
+        UriWrapper(uri, !expectedIsFile)
     }
-
-    // On Android 11+, force Uri if we lack full storage access (scoped storage rules)
-    if (needsUriFallback()) {
-        // but what if it's actually a native file, and we are forcing the uri wrapper on it?
-        // just hope this is correct
-        return UriWrapper(this, !expectedIsFile)
-    }
-
-    // Try to resolve to a real File (for direct access when possible)
-    val file = File(this.toPath())
-
-    // If File access works and matches expectations (file vs. dir), use it
-    if (file.exists() && file.canRead() && file.canWrite() && expectedIsFile == file.isFile) {
-        return FileWrapper(file)
-    }
-
-    // Fallback to Uri for safety/compatibility
-    return UriWrapper(this, !expectedIsFile)
 }
 
 private fun needsUriFallback(): Boolean {

@@ -1,5 +1,7 @@
 package com.rk.search
 
+import com.rk.file.snapshot
+import com.rk.file.onIo
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -89,6 +93,11 @@ fun CodeSearchDialog(
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
     val viewportHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+
+    val projectDisplayName by
+        produceState(initialValue = "", key1 = projectFile) {
+            value = runCatching { projectFile.snapshot().name }.getOrDefault("")
+        }
 
     val codeSearchQuery by searchViewModel.codeSearchQuery.collectAsStateWithLifecycle()
     val codeReplaceQuery by searchViewModel.codeReplaceQuery.collectAsStateWithLifecycle()
@@ -221,7 +230,7 @@ fun CodeSearchDialog(
                             Text(
                                 text =
                                     stringResource(strings.searching_in)
-                                        .fillPlaceholders(projectFile.getAppropriateName()),
+                                        .fillPlaceholders(projectDisplayName),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -252,7 +261,7 @@ fun CodeSearchDialog(
                     supportingText = {
                         Text(
                             text =
-                                stringResource(strings.searching_in).fillPlaceholders(projectFile.getAppropriateName()),
+                                stringResource(strings.searching_in).fillPlaceholders(projectDisplayName),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -304,6 +313,14 @@ fun CodeSearchDialog(
                         val isCollapsed = fileObject in collapsedFiles
 
                         item {
+                            val displayName by
+                                produceState(initialValue = "", key1 = fileObject) {
+                                    value =
+                                        runCatching {
+                                                fileObject.onIo { getName() }
+                                            }
+                                            .getOrDefault("")
+                                }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier =
@@ -335,9 +352,9 @@ fun CodeSearchDialog(
                                     text =
                                         if (codeItems.first().isOpen) {
                                             stringResource(strings.file_name_opened)
-                                                .fillPlaceholders(fileObject.getName())
+                                                .fillPlaceholders(displayName)
                                         } else {
-                                            fileObject.getName()
+                                            displayName
                                         },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,

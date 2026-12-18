@@ -109,7 +109,7 @@ class FileManager(private val activity: ComponentActivity) {
     var parentFile: FileObject? = null
 
     fun requestAddFile(parent: FileObject, callback: (FileObject?) -> Unit = {}) {
-        logInfo("Requesting to add file to parent: ${parent.getName()}")
+        logInfo("Requesting to add file to parent: ${parent.javaClass.simpleName}")
         parentFile = parent
         launchActivityForResult(
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {

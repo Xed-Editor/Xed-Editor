@@ -1,5 +1,6 @@
 package com.rk.search
 
+import com.rk.file.onIo
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -214,7 +215,14 @@ class SearchViewModel : ViewModel() {
                     )
 
                 val openedEditorTabs = mainViewModel.visibleTabs.filterIsInstance<EditorTab>()
-                val openPaths = openedEditorTabs.mapNotNull { it.file?.getAbsolutePath() }.toSet()
+                val openPaths =
+                    withContext(Dispatchers.IO) {
+                        openedEditorTabs
+                            .mapNotNull { tab ->
+                                tab.file?.let { runCatching { it.getAbsolutePath() }.getOrNull() }
+                            }
+                            .toSet()
+                    }
 
                 // Emit results from open editor tabs first
                 scanOpenTabs(openedEditorTabs, context, mainViewModel, projectRoot)
@@ -269,7 +277,7 @@ class SearchViewModel : ViewModel() {
     ) {
         for (tab in openedEditorTabs) {
             val file = tab.file ?: continue
-            val fileExt = file.getExtension()
+            val fileExt = file.onIo { getExtension() }
             if (!matchesFileMask(fileExt)) continue
 
             val editor = tab.editorState.editor.get()

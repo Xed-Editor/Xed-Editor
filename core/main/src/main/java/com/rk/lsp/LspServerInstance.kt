@@ -69,8 +69,9 @@ data class LspServerInstance(
     val server: LspServer,
     internal val lspProject: LspProject,
     val projectRoot: FileObject,
+    val projectPath: String,
 ) {
-    val id = "${server.id}_${projectRoot.getAbsolutePath().hashCode()}"
+    val id = "${server.id}_${projectPath.hashCode()}"
 
     private val _status = MutableStateFlow(LspConnectionStatus.NOT_RUNNING)
     val status: StateFlow<LspConnectionStatus> = _status.asStateFlow()

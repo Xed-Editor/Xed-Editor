@@ -1,5 +1,6 @@
 package com.rk.search.utils
 
+import com.rk.file.onIo
 import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
@@ -84,7 +85,7 @@ object SearchUtils {
                 .generateSnippet(
                     text = text,
                     highlight = Highlight(charIndex, charIndex + query.length),
-                    fileExt = file.getExtension(),
+                    fileExt = file.onIo { getExtension() },
                 )
 
         val codeItem =

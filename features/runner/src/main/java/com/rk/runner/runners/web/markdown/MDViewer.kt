@@ -49,10 +49,11 @@ class MDViewer : WebActivity() {
                 httpServer = getHttpServer(port, isDarkMode)
 
                 // Now load WebView inside Compose
+                val title = file.getName()
                 setContent {
                     XedTheme {
                         WebScreen(
-                            title = file.getName(),
+                            title = title,
                             onBackPressed = { onBackPressedDispatcher.onBackPressed() },
                             setupWebView = { webView ->
                                 setupWebView(webView)

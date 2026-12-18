@@ -10,7 +10,6 @@ import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.runner.ProjectRunner
 import com.rk.xed.XedManager
-import kotlinx.coroutines.runBlocking
 
 object XedProjectRunner : ProjectRunner() {
     override val id: String = "xed_project_runner"
@@ -22,8 +21,8 @@ object XedProjectRunner : ProjectRunner() {
         return Icon.ResourceIcon(drawables.run)
     }
 
-    override fun matcher(projectRoot: FileObject): Boolean {
-        return runBlocking { XedManager.getRunScript(projectRoot) != null }
+    override suspend fun matcher(projectRoot: FileObject): Boolean {
+        return XedManager.getRunScript(projectRoot) != null
     }
 
     override suspend fun run(activity: Activity, projectRoot: FileObject) {

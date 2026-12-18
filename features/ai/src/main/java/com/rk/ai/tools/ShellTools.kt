@@ -120,7 +120,7 @@ object ShellTools {
             }
         }
 
-    private fun shellUnavailable(tool: String): String {
+    private suspend fun shellUnavailable(tool: String): String {
         val root = AiWorkspace.root()
         return "$tool cannot run: the workspace root is a ${root.aiKind()} file object with no Unix " +
             "path (location: ${root.getAbsolutePath()}). Use the file tools — read_file, write_file, " +

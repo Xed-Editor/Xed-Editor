@@ -246,13 +246,16 @@ internal object FileTools {
             val dir = AiWorkspace.resolve(requested)
             if (!dir.isDirectory()) throw IllegalArgumentException("Not a directory: $requested")
 
-            val entries = dir.listFiles().sortedWith(compareBy({ !it.isDirectory() }, { it.getName() }))
+            val entries =
+                dir.listFiles()
+                    .map { entry -> Triple(entry, entry.isDirectory(), entry.getName()) }
+                    .sortedWith(compareBy({ !it.second }, { it.third }))
             if (entries.isEmpty()) {
                 "(empty directory)"
             } else {
-                entries.joinToString("\n") { entry ->
-                    val suffix = if (entry.isDirectory()) "/" else ""
-                    "${entry.getName()}$suffix"
+                entries.joinToString("\n") { (_, isDirectory, name) ->
+                    val suffix = if (isDirectory) "/" else ""
+                    "$name$suffix"
                 }
             }
         }
@@ -310,12 +313,16 @@ internal object FileTools {
     ) {
         if (matches.size >= limit) return
 
-        val children = runCatching { dir.listFiles() }.getOrDefault(emptyList())
-        for (child in children.sortedBy { it.getName() }) {
+        val children =
+            runCatching { dir.listFiles() }
+                .getOrDefault(emptyList())
+                .map { it to it.getName() }
+                .sortedBy { it.second }
+        for ((child, name) in children) {
             if (matches.size >= limit) return
 
             if (child.isDirectory()) {
-                if (child.getName() !in AI_IGNORED_DIRS) collectMatches(child, query, limit, matches)
+                if (name !in AI_IGNORED_DIRS) collectMatches(child, query, limit, matches)
                 continue
             }
 
@@ -323,9 +330,11 @@ internal object FileTools {
             if (size > MAX_READ_BYTES) continue
 
             val text = runCatching { child.readText() }.getOrNull() ?: continue
-            text.lineSequence().forEachIndexed { index, line ->
+            val relative = AiWorkspace.relativize(child)
+            val lines = text.lines()
+            for ((index, line) in lines.withIndex()) {
                 if (matches.size < limit && line.contains(query, ignoreCase = true)) {
-                    matches.add("${AiWorkspace.relativize(child)}:${index + 1}: ${line.trim()}")
+                    matches.add("$relative:${index + 1}: ${line.trim()}")
                 }
             }
         }

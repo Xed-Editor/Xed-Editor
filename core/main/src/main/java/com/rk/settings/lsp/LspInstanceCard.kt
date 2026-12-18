@@ -1,5 +1,6 @@
 package com.rk.settings.lsp
 
+import com.rk.file.snapshot
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -65,11 +68,15 @@ fun LspInstanceCard(instance: LspServerInstance, navController: NavHostControlle
         tonalElevation = 1.dp,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            val snapshot by
+                produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = instance.projectRoot) {
+                    value = runCatching { instance.projectRoot.snapshot() }.getOrNull()
+                }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = instance.projectRoot.getAppropriateName(), style = MaterialTheme.typography.titleMedium)
+                    Text(text = snapshot?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = instance.projectRoot.getAbsolutePath(),
+                        text = snapshot?.path.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

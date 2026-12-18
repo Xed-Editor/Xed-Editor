@@ -3,6 +3,8 @@ package com.rk.git
 import com.rk.commands.ActionContext
 import com.rk.commands.GlobalCommand
 import com.rk.filetree.FileTreeTab
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -25,9 +27,11 @@ object GitInitCommand : GlobalCommand() {
     override fun execute(context: ActionContext) {
         val drawerViewModel = commandContext.drawerViewModel
         val currentTab = drawerViewModel.currentDrawerTab as? FileTreeTab ?: return
-        val rootPath = currentTab.root.getAbsolutePath()
 
-        val gitViewModel = gitViewModel
-        gitViewModel?.initRepository(File(rootPath)) { gitViewModel.loadRepository(rootPath) }
+        com.rk.DefaultScope.launch(Dispatchers.IO) {
+            val rootPath = currentTab.root.getAbsolutePath()
+            val viewModel = gitViewModel ?: return@launch
+            viewModel.initRepository(File(rootPath)) { viewModel.loadRepository(rootPath) }
+        }
     }
 }

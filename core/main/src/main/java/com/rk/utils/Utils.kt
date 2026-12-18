@@ -1,5 +1,6 @@
 package com.rk.utils
 
+import com.rk.file.snapshot
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -27,6 +28,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -380,7 +382,16 @@ fun Modifier.drawErrorUnderline(errorColor: Color): Modifier = drawBehind {
 
 @Composable
 fun getFileColor(file: FileObject?): Color? {
-    return file?.let { FileDecorationRegistry.getDecoration(it).color }
+    val snapshot by
+        produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = file) {
+            value = file?.let { runCatching { it.snapshot() }.getOrNull() }
+        }
+    return getFileColor(snapshot)
+}
+
+@Composable
+fun getFileColor(snapshot: com.rk.file.FileSnapshot?): Color? {
+    return snapshot?.let { FileDecorationRegistry.getDecoration(it).color }
 }
 
 fun hasBinaryChars(text: String): Boolean {

@@ -23,6 +23,6 @@ fun FileObject.aiKind(): AiFileKind =
         else -> AiFileKind.Unknown
     }
 
-fun FileObject.nativePathOrNull(): String? = if (this is FileWrapper) getAbsolutePath() else null
+suspend fun FileObject.nativePathOrNull(): String? = if (this is FileWrapper) getAbsolutePath() else null
 
 internal val AI_IGNORED_DIRS = setOf(".git", ".gradle", ".idea", "build", "node_modules", ".cxx")

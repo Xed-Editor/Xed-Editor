@@ -1,5 +1,6 @@
 package com.rk.search
 
+import com.rk.file.onIo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +49,14 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                 LazyColumn {
                     grouped.forEach { (fileObject, codeItems) ->
                         item {
+                            val displayName by
+                                produceState(initialValue = "", key1 = fileObject) {
+                                    value =
+                                        runCatching {
+                                                fileObject.onIo { getName() }
+                                            }
+                                            .getOrDefault("")
+                                }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier =
@@ -60,9 +71,9 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                                     text =
                                         if (codeItems.first().isOpen) {
                                             stringResource(strings.file_name_opened)
-                                                .fillPlaceholders(fileObject.getName())
+                                                .fillPlaceholders(displayName)
                                         } else {
-                                            fileObject.getName()
+                                            displayName
                                         },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,

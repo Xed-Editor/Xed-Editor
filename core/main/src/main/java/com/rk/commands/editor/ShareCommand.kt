@@ -12,7 +12,9 @@ import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.utils.toast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ShareCommand : EditorFileCommand() {
     override val id: String = "editor.share"
@@ -24,27 +26,38 @@ class ShareCommand : EditorFileCommand() {
         val file = context.file
 
         DefaultScope.launch {
-            if (file.getAbsolutePath().contains(activity.filesDir.parentFile!!.absolutePath)) {
-                toast(strings.permission_denied)
-                return@launch
-            }
+            val prepared =
+                withContext(Dispatchers.IO) {
+                    if (file.getAbsolutePath().contains(activity.filesDir.parentFile!!.absolutePath)) {
+                        return@withContext null
+                    }
 
-            val fileUri =
-                if (file is FileWrapper) {
-                    FileProvider.getUriForFile(activity as Context, "${activity.packageName}.fileprovider", file.file)
+                    val fileUri =
+                        if (file is FileWrapper) {
+                            FileProvider.getUriForFile(
+                                activity as Context,
+                                "${activity.packageName}.fileprovider",
+                                file.file,
+                            )
+                        } else {
+                            file.toUri()
+                        }
+                    val mimeType = activity.contentResolver.getType(fileUri) ?: "*/*"
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType
+                        setDataAndType(fileUri, mimeType)
+                        putExtra(Intent.EXTRA_STREAM, fileUri)
+                        flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    }
+                }
+
+            withContext(Dispatchers.Main) {
+                if (prepared == null) {
+                    toast(strings.permission_denied)
                 } else {
-                    file.toUri()
+                    activity.startActivity(Intent.createChooser(prepared, "Share file"))
                 }
-
-            val intent =
-                Intent(Intent.ACTION_SEND).apply {
-                    type = activity.contentResolver.getType(fileUri) ?: "*/*"
-                    setDataAndType(fileUri, activity.contentResolver.getType(fileUri) ?: "*/*")
-                    putExtra(Intent.EXTRA_STREAM, fileUri)
-                    flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                }
-
-            activity.startActivity(Intent.createChooser(intent, "Share file"))
+            }
         }
     }
 

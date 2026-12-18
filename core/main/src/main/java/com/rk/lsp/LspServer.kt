@@ -81,11 +81,12 @@ abstract class LspServer {
         _instances.value.forEach { it.restart() }
     }
 
-    fun connectAllSuitableEditors(excludedEditors: List<EditorTab> = emptyList()) {
+    suspend fun connectAllSuitableEditors(excludedEditors: List<EditorTab> = emptyList()) {
         val viewModel = MainActivity.instance!!.viewModel
         val suitableTabs =
-            viewModel.editorTabs.filterWithFiles { it, file ->
-                !excludedEditors.contains(it) && this@LspServer.supportedExtensions.contains(file.getExtension())
+            viewModel.editorTabs.filter { tab ->
+                val file = tab.file ?: return@filter false
+                !excludedEditors.contains(tab) && supportedExtensions.contains(file.getExtension())
             }
         suitableTabs.forEach { it.applyHighlightingAndConnectLSP() }
     }
@@ -125,7 +126,7 @@ abstract class LspServer {
 
     open fun getInitializationOptions(uri: URI?): Any? = null
 
-    open fun isSupported(file: FileObject): Boolean {
+    open suspend fun isSupported(file: FileObject): Boolean {
         return supportedExtensions.contains(file.getExtension().lowercase())
     }
 

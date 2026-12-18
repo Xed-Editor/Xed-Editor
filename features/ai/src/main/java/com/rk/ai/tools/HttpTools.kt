@@ -446,12 +446,13 @@ internal object HttpTools {
                 .toLong()
         val maxBytes = args.argLong("max_bytes")?.coerceAtLeast(1)
 
+        val fileName = file.getName()
         val mediaType = args.arg("content_type")?.toMediaTypeOrNull() ?: guessMediaType(file)
         val size = file.length()
         val progressContext = currentCoroutineContext().minusKey(Job)
         val progressScope = CoroutineScope(progressContext + SupervisorJob())
         val onProgress: (Long) -> Unit = { sent ->
-            val progress = uploadProgressText(file.getName(), sent, size)
+            val progress = uploadProgressText(fileName, sent, size)
             progressScope.launch { session.updateCall(ToolCallStatus.Running, progress) }
         }
 
@@ -460,7 +461,7 @@ internal object HttpTools {
                 val field = args.arg("field")?.takeIf { it.isNotBlank() } ?: "file"
                 MultipartBody.Builder()
                     .setType(MultipartBody.FORM)
-                    .addFormDataPart(field, file.getName(), FileObjectRequestBody(file, mediaType, size, onProgress))
+                    .addFormDataPart(field, fileName, FileObjectRequestBody(file, mediaType, size, onProgress))
                     .build()
             } else {
                 FileObjectRequestBody(file, mediaType, size, onProgress)
@@ -486,7 +487,7 @@ internal object HttpTools {
                     currentCoroutineContext()[Job]?.invokeOnCompletion { cause -> if (cause != null) call.cancel() }
                 try {
                     withContext(progressContext) {
-                        session.updateCall(ToolCallStatus.Running, uploadProgressText(file.getName(), 0L, size))
+                        session.updateCall(ToolCallStatus.Running, uploadProgressText(fileName, 0L, size))
                     }
                     call.execute().use { response ->
                         format(response, System.currentTimeMillis() - startedAt, maxBytes)
@@ -508,7 +509,7 @@ internal object HttpTools {
             "Uploading $name… ${humanBytes(sent)}"
         }
 
-    private fun guessMediaType(file: FileObject): MediaType? {
+    private suspend fun guessMediaType(file: FileObject): MediaType? {
         val extension = file.getExtension().lowercase(Locale.US).substringAfterLast('.')
         if (extension.isEmpty()) return null
         val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)

@@ -1,7 +1,11 @@
 package com.rk.filetree
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.os.Environment
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
@@ -62,6 +65,40 @@ enum class SortMode(val stringRes: Int) {
     SORT_BY_DATE(strings.sort_by_date),
 }
 
+private data class FileTreeListEntry(val node: FileTreeNode, val depth: Int)
+
+private fun buildVisibleTree(
+    rootNode: FileTreeNode,
+    expandedForRoot: Set<FileObject>,
+    childCache: Map<FileObject, List<FileTreeNode>>,
+    compactFolders: Boolean,
+): List<FileTreeListEntry> {
+    val entries = mutableListOf<FileTreeListEntry>()
+
+    fun visit(node: FileTreeNode, depth: Int) {
+        entries += FileTreeListEntry(node, depth)
+        if (node.file !in expandedForRoot) return
+
+        var cursor = node
+        if (compactFolders) {
+            while (true) {
+                val children = childCache[cursor.file].orEmpty()
+                val onlyChild = children.singleOrNull()
+                if (onlyChild != null && onlyChild.isExpandable && onlyChild.file in expandedForRoot) {
+                    cursor = onlyChild
+                } else {
+                    break
+                }
+            }
+        }
+
+        childCache[cursor.file].orEmpty().forEach { child -> visit(child, depth + 1) }
+    }
+
+    visit(rootNode, 0)
+    return entries
+}
+
 @Composable
 fun FileTree(
     rootNode: FileTreeNode,
@@ -73,6 +110,8 @@ fun FileTree(
 ) {
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val expandedNodes by viewModel.expandedNodes.collectAsStateWithLifecycle()
+    val fileListCache by viewModel.fileListCache.collectAsStateWithLifecycle()
     val selectedFiles by viewModel.selectedFiles.collectAsStateWithLifecycle()
     val fileOperationsCount by viewModel.fileOperationsCount.collectAsStateWithLifecycle()
     val searchVM = searchViewModel.get()
@@ -131,19 +170,25 @@ fun FileTree(
             onRefresh = { viewModel.viewModelScope.launch { viewModel.refreshEverything(wasPulled = true) } },
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .horizontalScroll(rememberScrollState())
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 8.dp)
+            val compactFolders = Settings.compact_folders_drawer
+            val visibleNodes =
+                remember(rootNode, expandedNodes, fileListCache, compactFolders) {
+                    buildVisibleTree(
+                        rootNode = rootNode,
+                        expandedForRoot = expandedNodes[rootNode.file].orEmpty(),
+                        childCache = fileListCache,
+                        compactFolders = compactFolders,
+                    )
+                }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)
             ) {
-                key(rootNode.file.hashCode(), rootNode.name) {
+                items(visibleNodes, key = { "${it.node.file.hashCode()}:${it.depth}" }) { entry ->
                     FileTreeNodeItem(
                         modifier = Modifier.fillMaxWidth(),
                         root = rootNode.file,
-                        node = rootNode,
-                        depth = 0,
+                        node = entry.node,
+                        depth = entry.depth,
                         onFileClick = { rootNode.onFileClick(it) },
                         viewModel = viewModel,
                     )
@@ -166,17 +211,21 @@ private fun SelectionActions(
     var expanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedFiles, rootNode.file) {
-        val newActions = FileActionProvider.getActions(selectedFiles, rootNode.file)
-        val newEnabled =
-            newActions
-                .filter { action ->
-                    when (action) {
-                        is FileAction -> action.isEnabled(selectedFiles.first(), rootNode.file)
-                        is MultiFileAction -> action.isEnabled(selectedFiles, rootNode.file)
-                        else -> true
-                    }
-                }
-                .toSet()
+        val (newActions, newEnabled) =
+            withContext(Dispatchers.IO) {
+                val actions = FileActionProvider.getActions(selectedFiles, rootNode.file)
+                val enabled =
+                    actions
+                        .filter { action ->
+                            when (action) {
+                                is FileAction -> action.isEnabled(selectedFiles.first(), rootNode.file)
+                                is MultiFileAction -> action.isEnabled(selectedFiles, rootNode.file)
+                                else -> true
+                            }
+                        }
+                        .toSet()
+                actions to enabled
+            }
 
         actions = newActions
         enabledActions = newEnabled
@@ -398,7 +447,7 @@ private fun FileTreeActions(viewModel: FileTreeViewModel, onSearchClick: () -> U
     }
 }
 
-fun FileObject.getAppropriateName(): String {
+suspend fun FileObject.getAppropriateName(): String {
     return if (getAbsolutePath() == Environment.getExternalStorageDirectory().absolutePath) {
         strings.storage.getString()
     } else if (getAbsolutePath() == application?.filesDir?.parentFile?.absolutePath) {

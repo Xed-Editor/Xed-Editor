@@ -1,5 +1,6 @@
 package com.rk.search
 
+import com.rk.file.snapshot
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -65,6 +68,11 @@ fun FileSearchDialog(
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
 
+    val projectDisplayName by
+        produceState(initialValue = "", key1 = projectFile) {
+            value = runCatching { projectFile.snapshot().name }.getOrDefault("")
+        }
+
     val fileSearchQuery by searchViewModel.fileSearchQuery.collectAsStateWithLifecycle()
     val isSearchingFiles by searchViewModel.isSearchingFiles.collectAsStateWithLifecycle()
     val fileSearchResults by searchViewModel.fileSearchResults.collectAsStateWithLifecycle()
@@ -90,7 +98,7 @@ fun FileSearchDialog(
                 placeholder = { Text(text = stringResource(strings.enter_name)) },
                 supportingText = {
                     Text(
-                        text = stringResource(strings.searching_in).fillPlaceholders(projectFile.getAppropriateName()),
+                        text = stringResource(strings.searching_in).fillPlaceholders(projectDisplayName),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -140,7 +148,15 @@ fun SearchItem(
     onDismissRequest: () -> Unit,
     onSelect: (FileObject, FileObject) -> Unit,
 ) {
-    val isHidden = fileObject.getName().startsWith(".") || fileObject.getAbsolutePath().contains("/.")
+    val snapshot by
+        produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = fileObject) {
+            value = runCatching { fileObject.snapshot() }.getOrNull()
+        }
+    val projectSnapshot by
+        produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = projectFile) {
+            value = runCatching { projectFile.snapshot() }.getOrNull()
+        }
+    val isHidden = snapshot?.let { it.isHidden || it.path.contains("/.") } ?: false
     val fileNameColor = getFileColor(fileObject) ?: Color.Unspecified
 
     Row(
@@ -160,12 +176,12 @@ fun SearchItem(
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             Text(
-                text = fileObject.getAppropriateName(),
+                text = snapshot?.name.orEmpty(),
                 color = fileNameColor,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = "." + fileObject.getAbsolutePath().removePrefix(projectFile.getAbsolutePath()),
+                text = "." + snapshot?.path.orEmpty().removePrefix(projectSnapshot?.path.orEmpty()),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 12.sp,

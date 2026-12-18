@@ -27,9 +27,7 @@ class FileWrapper(var file: File) : FileObject {
             return@withContext list.map { f -> FileWrapper(f) }
         }
 
-    override fun isDirectory(): Boolean {
-        return file.isDirectory
-    }
+    override suspend fun isDirectory(): Boolean = withContext(Dispatchers.IO) { file.isDirectory }
 
     override suspend fun getCanonicalPath(): String =
         withContext(Dispatchers.IO) {
@@ -47,17 +45,11 @@ class FileWrapper(var file: File) : FileObject {
             return@withContext true
         }
 
-    override fun isFile(): Boolean {
-        return file.isFile
-    }
+    override suspend fun isFile(): Boolean = withContext(Dispatchers.IO) { file.isFile }
 
-    override fun getName(): String {
-        return file.name
-    }
+    override suspend fun getName(): String = file.name
 
-    override fun getExtension(): String {
-        return file.extension
-    }
+    override suspend fun getExtension(): String = file.extension
 
     override suspend fun getParentFile(): FileObject? =
         withContext(Dispatchers.IO) {
@@ -107,9 +99,7 @@ class FileWrapper(var file: File) : FileObject {
             }
         }
 
-    override fun getAbsolutePath(): String {
-        return file.absolutePath
-    }
+    override suspend fun getAbsolutePath(): String = file.absolutePath
 
     override suspend fun length(): Long =
         withContext(Dispatchers.IO) {
@@ -164,51 +154,39 @@ class FileWrapper(var file: File) : FileObject {
             }
         }
 
-    override fun canWrite(): Boolean {
-        return file.canWrite()
-    }
+    override suspend fun canWrite(): Boolean = withContext(Dispatchers.IO) { file.canWrite() }
 
-    override fun canRead(): Boolean {
-        return file.canRead()
-    }
+    override suspend fun canRead(): Boolean = withContext(Dispatchers.IO) { file.canRead() }
 
-    override fun canExecute(): Boolean {
-        return file.canExecute()
-    }
+    override suspend fun canExecute(): Boolean = withContext(Dispatchers.IO) { file.canExecute() }
 
-    override suspend fun lastModified(): Long? {
-        return file.lastModified().takeIf { it != 0L }
-    }
+    override suspend fun lastModified(): Long? =
+        withContext(Dispatchers.IO) { file.lastModified().takeIf { it != 0L } }
 
-    override suspend fun getChild(name: String): FileObject? {
-        val file = File(file, name)
-        return FileWrapper(file).takeIf { file.exists() }
-    }
+    override suspend fun getChild(name: String): FileObject? =
+        withContext(Dispatchers.IO) {
+            val child = File(file, name)
+            FileWrapper(child).takeIf { child.exists() }
+        }
 
-    override suspend fun readText(): String {
-        return file.readText()
-    }
+    override suspend fun readText(): String = withContext(Dispatchers.IO) { file.readText() }
 
-    override suspend fun readText(charset: Charset): String {
-        return file.readText(charset = charset)
-    }
+    override suspend fun readText(charset: Charset): String =
+        withContext(Dispatchers.IO) { file.readText(charset = charset) }
 
-    override fun isSymlink(): Boolean {
-        return Files.isSymbolicLink(file.toPath())
-    }
+    override suspend fun isSymlink(): Boolean =
+        withContext(Dispatchers.IO) { Files.isSymbolicLink(file.toPath()) }
 
     override fun hashCode(): Int {
         return file.hashCode()
     }
 
-    override fun toString(): String {
-        return getAbsolutePath()
-    }
+    override fun toString(): String = file.absolutePath
 
     override fun equals(other: Any?): Boolean {
         if (other !is FileWrapper) {
             return false
         }
-        return other.getAbsolutePath() == getAbsolutePath()
+        return other.file == file
     }
 }

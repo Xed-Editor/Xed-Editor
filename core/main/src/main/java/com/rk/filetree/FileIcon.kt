@@ -1,16 +1,23 @@
 package com.rk.filetree
 
+import com.rk.file.snapshot
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.content.Context
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
@@ -44,14 +51,38 @@ private val info = drawables.info
  */
 @Composable
 fun FileIcon(file: FileObject, iconTint: Color? = null, isExpanded: Boolean = false) {
-    val iconPackFile = currentIconPack.value?.getIconFileForFile(file, isExpanded)
+    val snapshot by
+        produceState<FileSnapshot?>(initialValue = null, key1 = file) {
+            value = runCatching { file.snapshot() }.getOrNull()
+        }
+    FileIcon(snapshot, iconTint, isExpanded)
+}
+
+/**
+ * Displays the icon for an already loaded snapshot. Callers that loaded file metadata before showing a row use this
+ * overload so the row never renders a placeholder "unknown document" icon first.
+ */
+@Composable
+fun FileIcon(snapshot: FileSnapshot?, iconTint: Color? = null, isExpanded: Boolean = false) {
+    if (snapshot == null) {
+        Box(modifier = Modifier.size(20.dp))
+        return
+    }
+    val iconPack = currentIconPack.value
+    val iconPackFile by
+        produceState<java.io.File?>(initialValue = null, key1 = snapshot, key2 = iconPack, key3 = isExpanded) {
+            value =
+                withContext(Dispatchers.IO) {
+                    iconPack?.getIconFileForName(snapshot.name, snapshot.isDirectory, isExpanded)
+                }
+        }
     val imageLoader = rememberSvgImageLoader()
 
     val icon =
         when {
-            file.isFile() -> getBuiltInFileIcon(file)
-            file.isDirectory() -> Icon.ResourceIcon(folder)
-            file.isSymlink() -> Icon.ResourceIcon(fileSymlink)
+            snapshot.isFile -> getBuiltInFileIcon(snapshot.name)
+            snapshot.isDirectory -> Icon.ResourceIcon(folder)
+            snapshot.isSymlink -> Icon.ResourceIcon(fileSymlink)
             else -> Icon.ResourceIcon(unknown)
         }
 
@@ -157,4 +188,3 @@ private fun getBuiltInFileIcon(fileName: String): Icon =
         }
     }
 
-private fun getBuiltInFileIcon(file: FileObject): Icon = getBuiltInFileIcon(file.getName())

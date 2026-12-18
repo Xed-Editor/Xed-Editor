@@ -180,12 +180,16 @@ internal object FileOpsTools {
     ) {
         if (matches.size >= limit) return
 
-        val children = runCatching { dir.listFiles() }.getOrDefault(emptyList())
-        for (child in children.sortedBy { it.getName() }) {
+        val children =
+            runCatching { dir.listFiles() }
+                .getOrDefault(emptyList())
+                .map { it to it.getName() }
+                .sortedBy { it.second }
+        for ((child, name) in children) {
             if (matches.size >= limit) return
 
             if (child.isDirectory()) {
-                if (child.getName() !in AI_IGNORED_DIRS) findMatches(child, regex, limit, matches)
+                if (name !in AI_IGNORED_DIRS) findMatches(child, regex, limit, matches)
             } else {
                 val relative = AiWorkspace.relativize(child)
                 if (regex.matches(relative)) matches.add(relative)

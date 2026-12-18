@@ -9,7 +9,7 @@ data class FileDecoration(
 )
 
 fun interface FileDecorationProvider {
-    @Composable fun provideDecoration(file: FileObject): FileDecoration?
+    @Composable fun provideDecoration(file: FileSnapshot): FileDecoration?
 }
 
 object FileDecorationRegistry {
@@ -25,7 +25,7 @@ object FileDecorationRegistry {
     }
 
     @Composable
-    fun getDecoration(file: FileObject): FileDecoration {
+    fun getDecoration(file: FileSnapshot): FileDecoration {
         val decorations = providers.mapNotNull { it.provideDecoration(file) }
 
         return FileDecoration(
@@ -42,7 +42,7 @@ data class FileProperty(
 )
 
 fun interface FilePropertiesProvider {
-    @Composable fun provideProperties(file: FileObject): List<FileProperty>
+    @Composable fun provideProperties(file: FileSnapshot): List<FileProperty>
 }
 
 object FilePropertiesRegistry {
@@ -58,7 +58,7 @@ object FilePropertiesRegistry {
     }
 
     @Composable
-    fun getProperties(file: FileObject): List<FileProperty> {
+    fun getProperties(file: FileSnapshot): List<FileProperty> {
         return providers.flatMap { it.provideProperties(file) }
     }
 }
