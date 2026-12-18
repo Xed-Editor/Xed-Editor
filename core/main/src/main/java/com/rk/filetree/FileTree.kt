@@ -190,9 +190,7 @@ fun FileTree(
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val contentWidth = maxWidth + FileTreeDimens.extraWidthFor(deepestDepth)
                 Box(modifier = Modifier.fillMaxSize().horizontalScroll(horizontalScrollState)) {
-                    LazyColumn(
-                        modifier = Modifier.width(contentWidth).fillMaxHeight().padding(vertical = 8.dp)
-                    ) {
+                    LazyColumn(modifier = Modifier.width(contentWidth).fillMaxHeight().padding(vertical = 8.dp)) {
                         items(visibleNodes, key = { "${it.node.file.hashCode()}:${it.depth}" }) { entry ->
                             FileTreeNodeItem(
                                 modifier = Modifier.fillMaxWidth(),
