@@ -1025,4 +1025,20 @@
     <string name="ai_provider_models">Modeller</string>
     <string name="ai_provider_models_hint">Model kimlikleri, virgülle ayrılmış. Model seçicide herhangi bir kimliği de yazabilirsiniz.</string>
     <string name="ai_provider_requires_key">API anahtarı gerektirir</string>
+    <string name="ai_error_auth">Kimlik doğrulama başarısız (HTTP %d). Yapay zeka ayarlarında API anahtarınızı kontrol edin.</string>
+    <string name="ai_error_not_found">Model veya uç nokta bulunamadı (HTTP %d). Model ve sağlayıcı ayarlarını kontrol edin.</string>
+    <string name="ai_error_rate_limit">Hız sınırı veya kota aşıldı (HTTP %d). Biraz bekleyin ya da sağlayıcı hesabınızı kontrol edin.</string>
+    <string name="ai_error_bad_request">Sağlayıcı isteği reddetti (HTTP %d). Model ve çaba ayarlarını kontrol edin.</string>
+    <string name="ai_error_server">Sağlayıcıda sunucu hatası oluştu (HTTP %d). Daha sonra tekrar deneyin.</string>
+    <string name="ai_error_http">İstek başarısız oldu (HTTP %d).</string>
+    <string name="ai_error_timeout">İstek zaman aşımına uğradı. Tekrar deneyin.</string>
+    <string name="ai_error_network">Sağlayıcıya ulaşılamadı. Bağlantınızı ve sunucu URL\'sini kontrol edin.</string>
+    <string name="ai_effort">Akıl yürütme çabası</string>
+    <string name="ai_effort_chip">Çaba: %1$s</string>
+    <string name="ai_effort_hint">Daha yüksek çaba, akıl yürütme modellerinin yanıt vermeden önce daha uzun düşünmesini sağlar.</string>
+    <string name="ai_effort_auto">Oto</string>
+    <string name="ai_effort_low">Düşük</string>
+    <string name="ai_effort_medium">Orta</string>
+    <string name="ai_effort_high">Yüksek</string>
+    <string name="ai_effort_max">Maksimum</string>
 </resources>
