@@ -71,6 +71,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -438,10 +439,11 @@ open class EditorTab(
                     val editor = editorState.editor.get() ?: return@runCatching false
                     val content = editor.text.toString()
                     val normalizedContent = editor.lineEnding.applyOn(content)
-                    file.writeText(normalizedContent, charset)
-
-                    editorState.isDirty = false
-                    diskState = readDiskState(file)
+                    withContext(NonCancellable) {
+                        file.writeText(normalizedContent, charset)
+                        editorState.isDirty = false
+                        diskState = readDiskState(file)
+                    }
                     lspConnector?.notifySave()
                     true
                 }
