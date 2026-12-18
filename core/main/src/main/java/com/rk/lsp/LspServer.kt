@@ -10,7 +10,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.DefaultScope
 import com.rk.TerminalLauncher
 import com.rk.activities.main.MainActivity
-import com.rk.activities.main.filterWithFiles
 import com.rk.events.Events
 import com.rk.events.LSPEvent
 import com.rk.file.FileObject

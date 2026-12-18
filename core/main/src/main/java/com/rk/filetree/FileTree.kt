@@ -1,11 +1,6 @@
 package com.rk.filetree
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import android.os.Environment
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,7 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
@@ -57,7 +53,9 @@ import com.rk.resources.strings
 import com.rk.settings.Settings
 import com.rk.utils.application
 import kotlin.math.min
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class SortMode(val stringRes: Int) {
     SORT_BY_NAME(strings.sort_by_name),
@@ -180,9 +178,7 @@ fun FileTree(
                         compactFolders = compactFolders,
                     )
                 }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)
-            ) {
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
                 items(visibleNodes, key = { "${it.node.file.hashCode()}:${it.depth}" }) { entry ->
                     FileTreeNodeItem(
                         modifier = Modifier.fillMaxWidth(),

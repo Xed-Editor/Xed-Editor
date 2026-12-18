@@ -1,6 +1,5 @@
 package com.rk.tabs.image
 
-import com.rk.file.onIo
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.animation.AnimatedContent
@@ -37,6 +36,7 @@ import com.rk.activities.main.session.FileTabState
 import com.rk.activities.main.session.TabState
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
+import com.rk.file.onIo
 import com.rk.icons.Error
 import com.rk.icons.Photo
 import com.rk.icons.XedIcons

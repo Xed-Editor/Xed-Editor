@@ -1,7 +1,5 @@
 package com.rk.filetree
 
-import com.rk.file.snapshot
-import com.rk.file.listSnapshots
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.ui.searchViewModel
@@ -9,11 +7,13 @@ import com.rk.events.Events
 import com.rk.events.FileTreeEvent
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
-import com.rk.file.ZipFileObject
 import com.rk.file.FileSnapshot
-import com.rk.search.utils.GlobExcluder
+import com.rk.file.ZipFileObject
+import com.rk.file.listSnapshots
+import com.rk.file.snapshot
 import com.rk.resources.getString
 import com.rk.resources.strings
+import com.rk.search.utils.GlobExcluder
 import com.rk.settings.Settings
 import com.rk.utils.application
 import kotlin.time.Duration.Companion.milliseconds
@@ -496,7 +496,12 @@ class FileTreeViewModel : ViewModel() {
             if (sortMode.value == SortMode.SORT_BY_SIZE) {
                 fileObjects
                     .filter { !it.isDirectory }
-                    .associateWith { (withContext(Dispatchers.IO) { val f = it.file; if (f.isDirectory()) null else runCatching { f.length() }.getOrNull() }) ?: 0L }
+                    .associateWith {
+                        (withContext(Dispatchers.IO) {
+                            val f = it.file
+                            if (f.isDirectory()) null else runCatching { f.length() }.getOrNull()
+                        }) ?: 0L
+                    }
             } else {
                 emptyMap()
             }
@@ -507,8 +512,7 @@ class FileTreeViewModel : ViewModel() {
                     .thenComparator { f1, f2 ->
                         when (sortMode.value) {
                             SortMode.SORT_BY_NAME -> f1.name.lowercase().compareTo(f2.name.lowercase())
-                            SortMode.SORT_BY_SIZE ->
-                                (sizes[f2] ?: 0L).compareTo(sizes[f1] ?: 0L) // Biggest first
+                            SortMode.SORT_BY_SIZE -> (sizes[f2] ?: 0L).compareTo(sizes[f1] ?: 0L) // Biggest first
                             SortMode.SORT_BY_DATE ->
                                 (f2.lastModified ?: 0L).compareTo(f1.lastModified ?: 0L) // Newest first
                         }

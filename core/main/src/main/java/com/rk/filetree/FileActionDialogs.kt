@@ -1,8 +1,5 @@
 package com.rk.filetree
 
-import com.rk.file.snapshot
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -16,7 +13,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainActivity
-import com.rk.activities.main.filterWithFiles
 import com.rk.activities.main.ui.drawerStateRef
 import com.rk.components.PropertiesDialog
 import com.rk.components.SingleInputDialog
@@ -25,9 +21,10 @@ import com.rk.events.Events
 import com.rk.events.FileEvent
 import com.rk.file.FileObject
 import com.rk.file.FileOperations
-import com.rk.file.FileValidation
 import com.rk.file.FileSnapshot
+import com.rk.file.FileValidation
 import com.rk.file.onIo
+import com.rk.file.snapshot
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
@@ -36,7 +33,9 @@ import com.rk.settings.Settings
 import com.rk.utils.errorDialog
 import com.rk.utils.toast
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun FileActionDialogs(
@@ -291,11 +290,7 @@ fun DeleteConfirmationDialog(files: List<FileObject>, onConfirm: () -> Unit, onD
                 val firstName by
                     produceState(initialValue = "", key1 = files) {
                         if (files.size == 1) {
-                            value =
-                                runCatching {
-                                        files.first().onIo { getName() }
-                                    }
-                                    .getOrDefault("")
+                            value = runCatching { files.first().onIo { getName() } }.getOrDefault("")
                         }
                     }
                 val text =

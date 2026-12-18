@@ -1,6 +1,5 @@
 package com.rk.activities.main.ui
 
-import com.rk.file.snapshot
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -33,8 +31,8 @@ import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
 import com.rk.drawer.DrawerViewModel
+import com.rk.file.snapshot
 import com.rk.filetree.FileTreeTab
-import com.rk.filetree.getAppropriateName
 import com.rk.icons.XedIcon
 
 @Composable

@@ -160,8 +160,7 @@ class FileWrapper(var file: File) : FileObject {
 
     override suspend fun canExecute(): Boolean = withContext(Dispatchers.IO) { file.canExecute() }
 
-    override suspend fun lastModified(): Long? =
-        withContext(Dispatchers.IO) { file.lastModified().takeIf { it != 0L } }
+    override suspend fun lastModified(): Long? = withContext(Dispatchers.IO) { file.lastModified().takeIf { it != 0L } }
 
     override suspend fun getChild(name: String): FileObject? =
         withContext(Dispatchers.IO) {
@@ -174,8 +173,7 @@ class FileWrapper(var file: File) : FileObject {
     override suspend fun readText(charset: Charset): String =
         withContext(Dispatchers.IO) { file.readText(charset = charset) }
 
-    override suspend fun isSymlink(): Boolean =
-        withContext(Dispatchers.IO) { Files.isSymbolicLink(file.toPath()) }
+    override suspend fun isSymlink(): Boolean = withContext(Dispatchers.IO) { Files.isSymbolicLink(file.toPath()) }
 
     override fun hashCode(): Int {
         return file.hashCode()

@@ -3,9 +3,7 @@ package com.rk.file
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Immutable view of a file's metadata for display. It is loaded off the UI thread and contains no way to start I/O.
- */
+/** Immutable view of a file's metadata for display. It is loaded off the UI thread and contains no way to start I/O. */
 data class FileSnapshot(
     val file: FileObject,
     val name: String,

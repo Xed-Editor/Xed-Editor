@@ -244,8 +244,7 @@ class UriWrapper : FileObject {
 
     override suspend fun canExecute(): Boolean = false
 
-    override suspend fun lastModified(): Long? =
-        withContext(Dispatchers.IO) { file.lastModified().takeIf { it != 0L } }
+    override suspend fun lastModified(): Long? = withContext(Dispatchers.IO) { file.lastModified().takeIf { it != 0L } }
 
     override suspend fun getChild(name: String): FileObject? =
         withContext(Dispatchers.IO) {

@@ -180,11 +180,9 @@ internal object FileOpsTools {
     ) {
         if (matches.size >= limit) return
 
-        val children =
-            runCatching { dir.listFiles() }
-                .getOrDefault(emptyList())
-                .map { it to it.getName() }
-                .sortedBy { it.second }
+        val children = runCatching {
+            dir.listFiles()
+        }.getOrDefault(emptyList()).map { it to it.getName() }.sortedBy { it.second }
         for ((child, name) in children) {
             if (matches.size >= limit) return
 

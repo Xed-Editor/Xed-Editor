@@ -1,9 +1,6 @@
 package com.rk.components
 
-import com.rk.file.snapshot
-import com.rk.file.onIo
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,8 +11,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,10 +40,12 @@ import androidx.compose.ui.unit.dp
 import com.rk.file.FileObject
 import com.rk.file.FileOperations
 import com.rk.file.FilePropertiesRegistry
-import com.rk.file.FileWrapper
 import com.rk.file.FileSnapshot
+import com.rk.file.FileWrapper
 import com.rk.file.ZipCompressionMethod
 import com.rk.file.ZipFileObject
+import com.rk.file.onIo
+import com.rk.file.snapshot
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -163,7 +162,13 @@ fun GeneralProperties(snapshot: FileSnapshot) {
 
     LaunchedEffect(snapshot) {
         if (snapshot.isFile) {
-            size = formatFileSize((withContext(Dispatchers.IO) { val f = file; if (f.isDirectory()) null else runCatching { f.length() }.getOrNull() }) ?: 0L)
+            size =
+                formatFileSize(
+                    (withContext(Dispatchers.IO) {
+                        val f = file
+                        if (f.isDirectory()) null else runCatching { f.length() }.getOrNull()
+                    }) ?: 0L
+                )
         } else {
             val progress = file.onIo { FileOperations.calculateContent(this) }
             size = formatFileSize(progress.totalSize)
@@ -216,23 +221,24 @@ fun AdvancedProperties(snapshot: FileSnapshot) {
         InfoRow(label = stringResource(strings.file_type), fileInfo)
 
         LaunchedEffect(snapshot) {
-            fileInfo = withContext(Dispatchers.IO) {
-                runCatching {
-                    val process = ProcessBuilder("file", file.getAbsolutePath()).start()
-                    val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
-                    val error = process.errorStream.bufferedReader().use { it.readText() }.trim()
-                    val code = process.waitFor()
-                    if (code == 0) {
-                        output
-                            .removePrefix(file.getAbsolutePath())
-                            .removePrefix(file.getCanonicalPath())
-                            .removePrefix(":")
-                    } else {
-                        error
+            fileInfo =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val process = ProcessBuilder("file", file.getAbsolutePath()).start()
+                        val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+                        val error = process.errorStream.bufferedReader().use { it.readText() }.trim()
+                        val code = process.waitFor()
+                        if (code == 0) {
+                            output
+                                .removePrefix(file.getAbsolutePath())
+                                .removePrefix(file.getCanonicalPath())
+                                .removePrefix(":")
+                        } else {
+                            error
+                        }
                     }
+                        .getOrElse { it.message.orEmpty() }
                 }
-                    .getOrElse { it.message.orEmpty() }
-            }
         }
     }
 }

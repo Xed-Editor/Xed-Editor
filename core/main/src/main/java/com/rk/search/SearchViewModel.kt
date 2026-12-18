@@ -1,12 +1,12 @@
 package com.rk.search
 
-import com.rk.file.onIo
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.editor.Editor
 import com.rk.file.FileObject
+import com.rk.file.onIo
 import com.rk.search.code.CodeSearchDirect
 import com.rk.search.code.CodeSearchIndexed
 import com.rk.search.code.CodeSearchStrategy
@@ -218,9 +218,7 @@ class SearchViewModel : ViewModel() {
                 val openPaths =
                     withContext(Dispatchers.IO) {
                         openedEditorTabs
-                            .mapNotNull { tab ->
-                                tab.file?.let { runCatching { it.getAbsolutePath() }.getOrNull() }
-                            }
+                            .mapNotNull { tab -> tab.file?.let { runCatching { it.getAbsolutePath() }.getOrNull() } }
                             .toSet()
                     }
 

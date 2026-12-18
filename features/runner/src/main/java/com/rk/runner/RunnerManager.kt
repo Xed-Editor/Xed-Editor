@@ -87,8 +87,7 @@ object RunnerManager {
         onMultipleRunners: (List<RunnableOption>) -> Unit,
     ) {
         DefaultScope.launch {
-            val availableRunners =
-                withContext(Dispatchers.IO) { getAvailableRunners(fileObject, projectRoot) }
+            val availableRunners = withContext(Dispatchers.IO) { getAvailableRunners(fileObject, projectRoot) }
 
             withContext(Dispatchers.Main) {
                 if (availableRunners.isEmpty()) {

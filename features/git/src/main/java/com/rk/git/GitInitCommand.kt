@@ -3,13 +3,13 @@ package com.rk.git
 import com.rk.commands.ActionContext
 import com.rk.commands.GlobalCommand
 import com.rk.filetree.FileTreeTab
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 object GitInitCommand : GlobalCommand() {
     override val id: String = "git.init"

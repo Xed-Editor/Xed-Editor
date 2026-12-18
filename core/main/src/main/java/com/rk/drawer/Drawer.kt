@@ -1,7 +1,5 @@
 package com.rk.drawer
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,11 +34,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,15 +57,17 @@ import com.mohamedrejeb.compose.dnd.reorder.ReorderableItem
 import com.mohamedrejeb.compose.dnd.reorder.rememberReorderState
 import com.rk.activities.main.MainActivity
 import com.rk.file.toFileObject
-import com.rk.icons.Icon
 import com.rk.filetree.ProjectCloseConfirmationDialog
+import com.rk.icons.Icon
 import com.rk.icons.XedIcon
 import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.utils.dialogRes
 import com.rk.utils.logError
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private fun validateValue(value: String): String? {
     return when {
@@ -267,13 +267,16 @@ fun DrawerContent(fullscreen: Boolean) {
                             Column(modifier = Modifier.wrapContentHeight().padding(vertical = 8.dp)) {
                                 serviceTabs.forEach { tab ->
                                     val info by
-                                        produceState<TabInfo>(initialValue = TabInfo.Loading, key1 = tab, key2 = currentDrawerTab) {
+                                        produceState<TabInfo>(
+                                            initialValue = TabInfo.Loading,
+                                            key1 = tab,
+                                            key2 = currentDrawerTab,
+                                        ) {
                                             value =
                                                 withContext(Dispatchers.IO) {
                                                     if (
                                                         tab.isSupported(currentDrawerTab) &&
-                                                            (currentDrawerTab == null ||
-                                                                currentDrawerTab.isSupported())
+                                                            (currentDrawerTab == null || currentDrawerTab.isSupported())
                                                     ) {
                                                         TabInfo.Ready(
                                                             tab.getName(),

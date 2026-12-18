@@ -1,7 +1,5 @@
 package com.rk.tabs.editor
 
-import com.rk.file.snapshot
-import com.rk.file.onIo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
@@ -49,6 +47,8 @@ import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
+import com.rk.file.onIo
+import com.rk.file.snapshot
 import com.rk.lsp.LspConnector
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -236,10 +236,7 @@ open class EditorTab(
             if (editorState.content == null) {
                 runCatching {
                     withTask {
-                        val loaded =
-                            currentFile.onIo {
-                                getInputStream().use { ContentIO.createFrom(it, charset) }
-                            }
+                        val loaded = currentFile.onIo { getInputStream().use { ContentIO.createFrom(it, charset) } }
                         editorState.content = loaded
 
                         if (Settings.detect_bin_files && hasBinaryChars(editorState.content.toString())) {
@@ -321,8 +318,7 @@ open class EditorTab(
                 editorState.editorConfigLoaded?.await()?.let { applySettings(it) }
             }
 
-            val isTxtFile =
-                fileSnapshot?.name?.endsWith(".txt") ?: (file == null && fallbackExtension == "txt")
+            val isTxtFile = fileSnapshot?.name?.endsWith(".txt") ?: (file == null && fallbackExtension == "txt")
             if (Settings.word_wrap_text && isTxtFile) {
                 setWordwrap(true, true, true)
             }
@@ -369,10 +365,7 @@ open class EditorTab(
             fileSnapshot = snapshot
 
             val newDiskState = readDiskState(file)
-            val newContent =
-                file.onIo {
-                    getInputStream().use { ContentIO.createFrom(it, charset) }
-                }
+            val newContent = file.onIo { getInputStream().use { ContentIO.createFrom(it, charset) } }
 
             withContext(Dispatchers.Main) {
                 editorState.updateLock.withLock {
@@ -389,7 +382,14 @@ open class EditorTab(
     private suspend fun readDiskState(file: FileObject): DiskState? {
         return runCatching {
             val snapshot = file.snapshot()
-            DiskState(snapshot.path, snapshot.lastModified, (withContext(Dispatchers.IO) { val f = file; if (f.isDirectory()) null else runCatching { f.length() }.getOrNull() }) ?: 0L)
+            DiskState(
+                snapshot.path,
+                snapshot.lastModified,
+                (withContext(Dispatchers.IO) {
+                    val f = file
+                    if (f.isDirectory()) null else runCatching { f.length() }.getOrNull()
+                }) ?: 0L,
+            )
         }
             .getOrNull()
     }
@@ -499,9 +499,7 @@ open class EditorTab(
         val sourceFile = file
         val extension = FileTypeManager.fromScope(editorState.textmateScope).extensions.firstOrNull() ?: "txt"
         scope.launch {
-            val defaultName =
-                sourceFile?.let { runCatching { it.snapshot().name }.getOrNull() }
-                    ?: "$title.$extension"
+            val defaultName = sourceFile?.let { runCatching { it.snapshot().name }.getOrNull() } ?: "$title.$extension"
             withContext(Dispatchers.Main) {
                 MainActivity.instance?.apply {
                     fileManager.createNewFile(mimeType = "*/*", title = defaultName) { destination ->

@@ -1,10 +1,10 @@
 package com.rk.activities.main.session
 
-import com.rk.file.snapshot
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.extension.api.IntentHandleRegistry
 import com.rk.file.FileObject
+import com.rk.file.snapshot
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
@@ -145,7 +145,11 @@ class EditorManager(private val viewModel: MainViewModel) {
             withContext(Dispatchers.Main) { viewModel.tabManager.addTab(tab, switchToTab, checkDuplicate) }
         }
 
-        val size = (withContext(Dispatchers.IO) { val f = fileObject; if (f.isDirectory()) null else runCatching { f.length() }.getOrNull() }) ?: 0L
+        val size =
+            (withContext(Dispatchers.IO) {
+                val f = fileObject
+                if (f.isDirectory()) null else runCatching { f.length() }.getOrNull()
+            }) ?: 0L
         if (Settings.oom_prediction && expectOOM(size)) {
             dialogRes(
                 title = strings.attention.getString(),

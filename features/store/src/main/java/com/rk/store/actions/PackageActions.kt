@@ -1,6 +1,5 @@
 package com.rk.store.actions
 
-import com.rk.file.snapshot
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -16,6 +15,7 @@ import com.rk.DefaultScope
 import com.rk.common.PackageManifest
 import com.rk.common.PackageType
 import com.rk.common.XedPackage
+import com.rk.file.snapshot
 import com.rk.file.toFileObject
 import com.rk.packages.InstallState
 import com.rk.packages.StoreManager
@@ -185,9 +185,7 @@ fun installAutoDetect(scope: CoroutineScope, uri: Uri?, activity: AppCompatActiv
             val fileObject = withContext(Dispatchers.IO) { uri.toFileObject(expectedIsFile = true) }
             val snapshot = fileObject.snapshot()
             if (!snapshot.isFile || !snapshot.canRead) {
-                withContext(Dispatchers.Main) {
-                    errorDialog(activity, msg = "Cannot read file: ${snapshot.path}")
-                }
+                withContext(Dispatchers.Main) { errorDialog(activity, msg = "Cannot read file: ${snapshot.path}") }
                 return@runCatching
             }
 

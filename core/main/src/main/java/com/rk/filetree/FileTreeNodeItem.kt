@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -114,8 +113,7 @@ fun FileTreeNodeItem(
         }
     }
 
-    val displayName =
-        if (Settings.compact_folders_drawer) viewModel.getCollapsedName(node) else node.name
+    val displayName = if (Settings.compact_folders_drawer) viewModel.getCollapsedName(node) else node.name
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -166,7 +164,9 @@ fun FileTreeNodeItem(
                 Spacer(modifier = Modifier.width(24.dp))
             }
 
-            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(node.snapshot, isExpanded = isExpanded) }
+            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) {
+                FileIcon(node.snapshot, isExpanded = isExpanded)
+            }
 
             Spacer(modifier = Modifier.width(8.dp))
 
@@ -182,6 +182,5 @@ fun FileTreeNodeItem(
                 )
             }
         }
-
     }
 }

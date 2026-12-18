@@ -1,13 +1,11 @@
 package com.rk.filetree
 
-import com.rk.file.snapshot
-import com.rk.file.onIo
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -56,7 +54,9 @@ import com.rk.events.FileTreeEvent
 import com.rk.file.FileObject
 import com.rk.file.FileWrapper
 import com.rk.file.UriWrapper
+import com.rk.file.onIo
 import com.rk.file.sandboxHomeDir
+import com.rk.file.snapshot
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.fillPlaceholders
@@ -287,8 +287,9 @@ class FileTreeTab(val root: FileObject) : DrawerTab() {
         return root.hashCode()
     }
 
-    override suspend fun isSupported(): Boolean =
-        runCatching { root.onIo { exists() && isDirectory() } }.getOrDefault(false)
+    override suspend fun isSupported(): Boolean = runCatching {
+        root.onIo { exists() && isDirectory() }
+    }.getOrDefault(false)
 
     override fun onRemoved() {
         Preference.removeKey(indexingPreferenceKey)

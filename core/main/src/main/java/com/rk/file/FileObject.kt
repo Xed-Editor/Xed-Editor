@@ -319,8 +319,8 @@ suspend fun FileObject.resolve(path: String): FileObject? {
 }
 
 /**
- * Runs a complete file operation on the IO dispatcher. Use this around operations that combine several FileObject
- * calls or invoke an extension callback; individual FileObject methods already confine their own blocking work.
+ * Runs a complete file operation on the IO dispatcher. Use this around operations that combine several FileObject calls
+ * or invoke an extension callback; individual FileObject methods already confine their own blocking work.
  */
 suspend fun <T> FileObject.onIo(block: suspend FileObject.() -> T): T =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { block() }
@@ -364,7 +364,6 @@ suspend fun Uri.toFileObject(expectedIsFile: Boolean): FileObject {
             logInfo("Using FileWrapper for ${uri.toPath()}")
             return@withContext FileWrapper(file)
         }
-
 
         // Fallback to Uri for safety/compatibility
         logError("Falling back to UriWrapper for $uri")

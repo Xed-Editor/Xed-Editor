@@ -1,6 +1,5 @@
 package com.rk.search
 
-import com.rk.file.onIo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,10 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rk.components.compose.utils.addIf
+import com.rk.file.onIo
 import com.rk.filetree.FileIcon
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
@@ -51,11 +50,7 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                         item {
                             val displayName by
                                 produceState(initialValue = "", key1 = fileObject) {
-                                    value =
-                                        runCatching {
-                                                fileObject.onIo { getName() }
-                                            }
-                                            .getOrDefault("")
+                                    value = runCatching { fileObject.onIo { getName() } }.getOrDefault("")
                                 }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -70,8 +65,7 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                                 Text(
                                     text =
                                         if (codeItems.first().isOpen) {
-                                            stringResource(strings.file_name_opened)
-                                                .fillPlaceholders(displayName)
+                                            stringResource(strings.file_name_opened).fillPlaceholders(displayName)
                                         } else {
                                             displayName
                                         },

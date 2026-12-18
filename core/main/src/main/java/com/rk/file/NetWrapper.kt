@@ -141,8 +141,9 @@ class NetWrapper(private val url: URL) : FileObject {
 
     override suspend fun readText(): String = useInputStream { it.reader().buffered().readText() }
 
-    override suspend fun readText(charset: Charset): String =
-        useInputStream { it.reader(charset).buffered().readText() }
+    override suspend fun readText(charset: Charset): String = useInputStream {
+        it.reader(charset).buffered().readText()
+    }
 
     override suspend fun writeText(content: String, charset: Charset): Boolean = false
 

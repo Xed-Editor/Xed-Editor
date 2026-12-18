@@ -1,8 +1,5 @@
 package com.rk.filetree
 
-import com.rk.file.snapshot
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Box
@@ -19,12 +16,15 @@ import coil.compose.AsyncImage
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
+import com.rk.file.snapshot
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
 import com.rk.icons.pack.currentIconPack
 import com.rk.icons.rememberSvgImageLoader
 import com.rk.resources.drawables
 import com.rk.utils.loadSvg
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val plain_file = drawables.file
 private val folder = drawables.folder
@@ -187,4 +187,3 @@ private fun getBuiltInFileIcon(fileName: String): Icon =
             type.iconOverride?.get(ext) ?: type.icon ?: Icon.ResourceIcon(plain_file)
         }
     }
-
