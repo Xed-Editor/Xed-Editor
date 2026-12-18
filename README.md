@@ -64,7 +64,7 @@ The app ships in two flavors:
 | Flavor      | applicationId        | Extensions module | Notes                                              |
 | ----------- | -------------------- | ----------------- | -------------------------------------------------- |
 | `community` | `com.rk.xededitor`   | included          | Default flavor. GitHub / F-Droid / IzzyOnDroid.     |
-| `playstore` | `com.rk.axion`       | excluded          | Google Play build; minified, without extensions. Themes and icon packs still ship in its store. |
+| `playstore` | `com.rk.axion`       | excluded          | Google Play build; minified, without extensions. |
 
 The `community` flavor is the default flavor (used by CI and by tooling that needs a default
 variant). Build a specific flavor with a flavor-qualified task; the unqualified aggregate tasks such
