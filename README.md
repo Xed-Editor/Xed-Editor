@@ -57,7 +57,7 @@ https://xed-editor.app
 
 ---
 
-## Build the Project
+## Flavors
 
 The app ships in two flavors:
 
@@ -70,29 +70,10 @@ The `community` flavor is the default flavor (used by CI and by tooling that nee
 variant). Build a specific flavor with a flavor-qualified task; the unqualified aggregate tasks such
 as `assembleDebug` build every flavor.
 
-### Detecting the flavour at runtime
-
-The flavour is declared once per product flavour in `app/build.gradle.kts` as the
-`BuildConfig.FLAVOUR` field, and each flavour's `XedApplication` publishes it during startup. Library
-modules cannot read the application module's `BuildConfig`, so they should branch on the shared
-`com.rk.app.AppFlavour` instead:
-
-```kotlin
-// True when this build bundles the extensions module and the user has not disabled it.
-if (AppFlavour.current.bundlesExtensions && FeatureRegistry.isEnabled("enable_extension")) {
-    // e.g. show an "extensions only" entry point such as browsing formatters in the store
-}
-```
-
 Unknown or uninitialized flavours fall back to `AppFlavour.COMMUNITY`, so previews and unit tests
 still work.
 
-### Bundled terminal rootfs (playstore)
-
-The `playstore` flavour bundles the arm64 Ubuntu rootfs at
-`app/src/playstore/assets/arm64-v8a/ubuntu.rootfs`, so the terminal sets up without downloading it.
-That flavour therefore supports `arm64-v8a` devices only and shows an error dialog on other ABIs; the
-`community` flavour keeps downloading the matching rootfs from the network.
+# Building 
 
 Choose one of the following build methods.
 
