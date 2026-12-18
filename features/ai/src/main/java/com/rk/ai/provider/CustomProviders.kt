@@ -110,7 +110,10 @@ object CustomProviders {
             icon = Robot,
             baseUrl = spec.baseUrl.trim(),
             requestPath = spec.requestPath.trim().ifBlank { CustomProviderSpec.DEFAULT_CHAT_PATH },
-            models = spec.modelIds().map { AiModel(id = it, providerId = spec.id) },
+            models =
+                spec.modelIds().map {
+                    AiModel(id = it, providerId = spec.id, capabilities = AiModel.REASONING_CAPABILITIES)
+                },
             requiresApiKey = spec.requiresApiKey,
         )
 

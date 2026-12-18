@@ -2,6 +2,7 @@ package com.rk.ai.api
 
 import ai.koog.prompt.Prompt
 import ai.koog.prompt.dsl.prompt
+import ai.koog.prompt.llm.LLModel
 import ai.koog.prompt.streaming.StreamFrame
 import com.rk.ai.provider.AiProviderRuntime
 import com.rk.resources.getFilledString
@@ -47,16 +48,21 @@ internal object AiLlm {
 
     private suspend fun run(conversation: Prompt, modelId: String?): String {
         val model = AiProviderRuntime.model(modelId)
-        return AiProviderRuntime.executor(modelId).execute(conversation, model).textContent()
+        val prompt = withEffort(conversation, model)
+        return AiProviderRuntime.executor(modelId).execute(prompt, model).textContent()
     }
 
     private fun stream(conversation: Prompt, modelId: String?): Flow<String> = flow {
         requireConfigured()
         val model = AiProviderRuntime.model(modelId)
-        AiProviderRuntime.executor(modelId).executeStreaming(conversation, model).collect { frame ->
+        val prompt = withEffort(conversation, model)
+        AiProviderRuntime.executor(modelId).executeStreaming(prompt, model).collect { frame ->
             if (frame is StreamFrame.TextDelta) emit(frame.text)
         }
     }
+
+    private fun withEffort(conversation: Prompt, model: LLModel): Prompt =
+        AiProviderRuntime.promptParams(model)?.let(conversation::withParams) ?: conversation
 
     private fun conversation(
         messages: List<AiMessage>,

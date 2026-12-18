@@ -236,6 +236,7 @@ fun AiChatScreen(controller: AiChatController, modifier: Modifier = Modifier) {
             ApprovalCard(approval = approval, onDecision = controller::approve)
         }
 
+        ChatModelPicker(controller)
         Composer(
             value = controller.draft,
             onValueChange = controller::setDraft,

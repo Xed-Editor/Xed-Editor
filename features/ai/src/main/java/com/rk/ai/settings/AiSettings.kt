@@ -1,7 +1,9 @@
 package com.rk.ai.settings
 
 import androidx.compose.runtime.mutableStateOf
+import com.rk.ai.provider.AiEffort
 import com.rk.ai.provider.AiProviderRegistry
+import com.rk.resources.strings
 import com.rk.settings.CachedPreference
 import com.rk.settings.Preference
 import kotlinx.serialization.builtins.ListSerializer
@@ -17,6 +19,9 @@ object AiSettings {
     var systemPrompt by CachedPreference("ai_system_prompt", DEFAULT_SYSTEM_PROMPT)
 
     var permissionMode by CachedPreference("ai_permission_mode", PermissionMode.ASK.name)
+
+    /** Stored as the [AiEffort] name; read through [currentEffort] after validating it. */
+    private var reasoningEffort by CachedPreference("ai_reasoning_effort", AiEffort.AUTO.name)
 
     /**
      * Bumped whenever any provider's model selection changes, so composables that read a selection through [modelId]
@@ -84,6 +89,12 @@ object AiSettings {
     fun currentPermissionMode(): PermissionMode =
         PermissionMode.entries.firstOrNull { it.name == permissionMode } ?: PermissionMode.ASK
 
+    fun currentEffort(): AiEffort = AiEffort.entries.firstOrNull { it.name == reasoningEffort } ?: AiEffort.AUTO
+
+    fun setEffort(effort: AiEffort) {
+        reasoningEffort = effort.name
+    }
+
     private fun apiKeyPreference(providerId: String) = "ai_api_key_" + providerId.replace(NON_ID_CHARS, "_")
 
     private fun modelPreference(providerId: String) = "ai_model_id_" + providerId.replace(NON_ID_CHARS, "_")
@@ -117,3 +128,12 @@ enum class PermissionMode {
     PLAN,
     YOLO,
 }
+
+internal fun AiEffort.labelRes(): Int =
+    when (this) {
+        AiEffort.AUTO -> strings.ai_effort_auto
+        AiEffort.LOW -> strings.ai_effort_low
+        AiEffort.MEDIUM -> strings.ai_effort_medium
+        AiEffort.HIGH -> strings.ai_effort_high
+        AiEffort.MAX -> strings.ai_effort_max
+    }

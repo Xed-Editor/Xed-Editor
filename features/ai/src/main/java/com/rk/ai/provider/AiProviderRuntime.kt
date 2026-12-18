@@ -1,7 +1,10 @@
 package com.rk.ai.provider
 
 import ai.koog.prompt.executor.model.PromptExecutor
+import ai.koog.prompt.llm.LLMCapability
+import ai.koog.prompt.llm.LLMProvider
 import ai.koog.prompt.llm.LLModel
+import ai.koog.prompt.params.LLMParams
 import android.util.Log
 import com.rk.ai.settings.AiSettings
 
@@ -32,6 +35,17 @@ object AiProviderRuntime {
 
     /** The model id [executor] will send, as shown in the chat header. */
     fun modelId(modelId: String? = null): String = resolveModelId(activeProvider(), modelId)
+
+    /** True when the provider and model understand the reasoning-effort setting. */
+    fun supportsEffort(model: LLModel = model()): Boolean =
+        activeProvider().llmProvider == LLMProvider.OpenAI && model.supports(LLMCapability.Thinking)
+
+    /** Prompt parameters for the current effort setting, or null when the model should use its own default. */
+    fun promptParams(model: LLModel = model()): LLMParams? {
+        val provider = activeProvider()
+        if (!supportsEffort(model)) return null
+        return AiSettings.currentEffort().openAiParams(provider.id)
+    }
 
     @Synchronized
     fun executor(modelId: String? = null): PromptExecutor {
