@@ -3,7 +3,6 @@ package com.rk.settings.lsp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.components.StyledTextField
 import com.rk.components.XedDropdownMenuItem
 import com.rk.lsp.LspConnectionStatus
@@ -56,7 +56,7 @@ fun LspServerLogs(server: LspServer, id: String) {
     }
     var sourceDropdownExpanded by remember { mutableStateOf(false) }
 
-    val instance = server.instances.value.find { it.id == id }
+    val instance = server.instances.collectAsStateWithLifecycle().value.find { it.id == id }
     val logText =
         instance?.let { buildLogs(server, it, messageType, messageSources) } ?: strings.instance_not_found.getString()
 
@@ -71,7 +71,6 @@ fun LspServerLogs(server: LspServer, id: String) {
             StyledTextField(
                 value = messageType.name + " (LSP)",
                 onValueChange = {},
-                shape = RoundedCornerShape(8.dp),
                 maxLines = 1,
                 readOnly = true,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownMenuExpanded) },
@@ -127,10 +126,11 @@ fun LspServerLogs(server: LspServer, id: String) {
             }
         }
 
+        val status = instance?.status?.collectAsStateWithLifecycle()?.value
         val isRunning =
-            instance?.status?.value != LspConnectionStatus.NOT_RUNNING &&
-                instance?.status?.value != LspConnectionStatus.CRASHED &&
-                instance?.status?.value != LspConnectionStatus.TIMEOUT
+            status != LspConnectionStatus.NOT_RUNNING &&
+                status != LspConnectionStatus.CRASHED &&
+                status != LspConnectionStatus.TIMEOUT
         if (isRunning) {
             IconButton(
                 enabled = instance != null,

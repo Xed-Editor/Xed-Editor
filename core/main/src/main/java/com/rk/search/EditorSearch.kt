@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -153,7 +152,6 @@ fun EditorSearchPanel(editorState: CodeEditorState, modifier: Modifier = Modifie
                                     .height(42.dp)
                                     .padding(horizontal = 8.dp)
                                     .focusRequester(focusRequester),
-                            shape = RoundedCornerShape(8.dp),
                             maxLines = 1,
                             textStyle =
                                 LocalTextStyle.current.copy(
@@ -268,7 +266,6 @@ fun EditorSearchPanel(editorState: CodeEditorState, modifier: Modifier = Modifie
                                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(42.dp),
                                 value = editorState.replaceKeyword,
                                 onValueChange = { editorState.replaceKeyword = it },
-                                shape = RoundedCornerShape(8.dp),
                                 placeholder = { Text(stringResource(strings.replace)) },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                             )
