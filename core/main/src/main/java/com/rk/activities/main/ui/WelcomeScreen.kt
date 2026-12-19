@@ -79,9 +79,8 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
 
             Spacer(Modifier.height(36.dp))
 
-            WelcomeActions(
-                commands =
-                    listOfNotNull(
+            val commands =
+                listOfNotNull(
                         CommandProvider.BrowseProjectCommand,
                         CommandProvider.NewFileCommand,
                         CommandProvider.SearchFileFolderCommand,
@@ -90,7 +89,9 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
                         CommandProvider.DocumentationCommand,
                         CommandProvider.SettingsCommand,
                     )
-            )
+                    .filter { it.isSupported() && it.isEnabled() }
+
+            WelcomeActions(commands = commands)
         }
     }
 }
@@ -107,7 +108,6 @@ private fun WelcomeActionButton(
     command: Command,
     modifier: Modifier = Modifier,
 ) {
-    if (!command.isSupported() || !command.isEnabled()) return
     val activity = LocalActivity.current
 
     TextButton(
