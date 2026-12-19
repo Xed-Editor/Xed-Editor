@@ -962,4 +962,5 @@
     <string name="security_scan_clean">未發現問題。</string>
     <string name="retry">重試</string>
     <string name="account_waiting_browser">等待瀏覽器…</string>
+    <string name="scoped_tabs_close_current_project">您確定要關閉「%s」專案嗎？此操作同時會關閉此工作區包含未儲存內容的所有分頁。</string>
 </resources>
