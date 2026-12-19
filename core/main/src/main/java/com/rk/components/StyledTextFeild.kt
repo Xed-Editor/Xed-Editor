@@ -3,10 +3,10 @@ package com.rk.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
@@ -30,7 +30,6 @@ private fun TextFieldColors.textColor(enabled: Boolean, isError: Boolean, focuse
         else -> unfocusedTextColor
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StyledTextField(
     value: String,
@@ -54,7 +53,7 @@ fun StyledTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = TextFieldDefaults.shape,
+    shape: Shape = RoundedCornerShape(8.dp),
     colors: TextFieldColors = TextFieldDefaults.colors(),
 ) {
     val finalInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
@@ -90,7 +89,7 @@ fun StyledTextField(
             enabled = enabled,
             isError = isError,
             interactionSource = finalInteractionSource,
-            contentPadding = PaddingValues(top = 8.dp, start = 16.dp, end = 16.dp),
+            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 16.dp),
             placeholder = placeholder,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
@@ -104,7 +103,6 @@ fun StyledTextField(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StyledTextField(
     value: TextFieldValue,
@@ -128,7 +126,7 @@ fun StyledTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = TextFieldDefaults.shape,
+    shape: Shape = RoundedCornerShape(8.dp),
     colors: TextFieldColors = TextFieldDefaults.colors(),
 ) {
     val finalInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
@@ -164,7 +162,7 @@ fun StyledTextField(
             enabled = enabled,
             isError = isError,
             interactionSource = finalInteractionSource,
-            contentPadding = PaddingValues(top = 8.dp, start = 16.dp, end = 16.dp),
+            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 16.dp),
             placeholder = placeholder,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,

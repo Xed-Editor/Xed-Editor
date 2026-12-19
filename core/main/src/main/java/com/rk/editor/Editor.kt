@@ -10,6 +10,7 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.rk.DefaultScope
+import com.rk.editor.Editor.Companion.uriRegex
 import com.rk.events.EditorEvent
 import com.rk.events.Events
 import com.rk.settings.Settings
@@ -28,6 +29,7 @@ import io.github.rosemoe.sora.text.TextRange
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow
+import java.util.regex.Matcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -382,8 +384,8 @@ class Editor : CodeEditor {
 
     companion object {
         /**
-         * Longest URI candidate that is worth hit-testing on tap. Longer candidates are not tappable links, and
-         * matching them would risk a `StackOverflowError` in the regex engine (it recurses once per character).
+         * Longest URI candidate that is worth hit-testing on tap. Longer candidates are not tappable links and matching
+         * them would risk an OOM or UI freeze.
          */
         private const val MAX_URI_CANDIDATE_LENGTH = 1024
 
@@ -416,63 +418,36 @@ class Editor : CodeEditor {
     }
 
     /**
-     * Returns the `[start, end)` bounds of the first URI containing [column], or `null` if there is none.
+     * Finds the bounds of the URI in [line] that covers [column].
      *
-     * This finds exactly what `uriRegex.findAll(line).find { column in it.range }` used to find, but it only runs the
-     * regex when it is anchored at the start of a candidate scheme and never over a candidate longer than
-     * [MAX_URI_CANDIDATE_LENGTH]:
-     *
-     * - `Regex.findAll` retried a failed match at *every* offset, so a single line cost O(n²). A 40.000 character line
-     *   took ~4 seconds, far past the 5 second input dispatch timeout, and showed up as "Input dispatching timed out"
-     *   ANRs coming from long-press/double-tap word selection.
-     * - A long unbroken run of URI characters made the regex engine recurse once per character and throw
-     *   `StackOverflowError`, which crashed the app. Candidates are bounded here so that can no longer happen.
+     * @param line The line text to search.
+     * @param column Zero-based column offset within [line] that must lie inside the URI.
+     * @return A `[start, end]` column range (exclusive end) of the URI covering [column], or `null` if there is none.
      */
     private fun findUriBounds(line: CharSequence, column: Int): IntArray? {
-        val length = line.length
+        if (column !in line.indices || !isUriChar(line[column])) return null
+
+        var runStart = column
+        while (runStart > 0 && isUriChar(line[runStart - 1])) runStart--
+        var runEnd = column + 1
+        while (runEnd < line.length && isUriChar(line[runEnd])) runEnd++
+
         val matcher = uriRegex.toPattern().matcher(line)
-        var searchFrom = 0
-        while (searchFrom < length) {
-            // A match always contains a ':', and consists only of [isUriChar] characters.
-            var colon = searchFrom
-            while (colon < length && line[colon] != ':') colon++
-            if (colon == length) return null
+        var searchFrom = runStart
+        while (searchFrom < runEnd) {
+            val colon = line.indexOf(':', searchFrom)
+            if (colon == -1 || colon >= runEnd) return null
 
-            // Walk back over the scheme characters: the match can only start at the start of that run.
-            var start = colon
-            while (start > searchFrom && isSchemeChar(line[start - 1])) start--
+            val start = schemeStart(line, colon, searchFrom)
+            if (start > column) return null
 
-            if (start < colon) {
-                var candidateEnd = colon + 1
-                while (
-                    candidateEnd < length &&
-                        candidateEnd - start < MAX_URI_CANDIDATE_LENGTH &&
-                        isUriChar(line[candidateEnd])
-                ) {
-                    candidateEnd++
-                }
-                // Skip candidates that are still going at the limit: they are not tappable links and a
-                // match that large would risk a StackOverflowError in the regex engine.
-                val tooLong =
-                    candidateEnd < length &&
-                        candidateEnd - start >= MAX_URI_CANDIDATE_LENGTH &&
-                        isUriChar(line[candidateEnd])
-                if (!tooLong) {
-                    val matched =
-                        try {
-                            matcher.region(start, candidateEnd)
-                            matcher.lookingAt()
-                        } catch (_: StackOverflowError) {
-                            // Deeply ambiguous input can still exhaust the engine's stack. Treat it as "no URI".
-                            false
-                        }
-                    if (matched) {
-                        val end = matcher.end()
-                        if (column >= start && column < end) return intArrayOf(start, end)
-                        // Continue after the match, exactly like Matcher.find() would.
-                        searchFrom = end
-                        continue
-                    }
+            if (start < colon && runEnd - start <= MAX_URI_CANDIDATE_LENGTH) {
+                val matchedEnd = matchEnd(matcher, start, runEnd)
+                if (matchedEnd != -1) {
+                    val end = trimTrailingPunctuation(line, start, matchedEnd)
+                    if (column in start until end) return intArrayOf(start, end)
+                    searchFrom = matchedEnd
+                    continue
                 }
             }
             searchFrom = colon + 1
@@ -480,27 +455,66 @@ class Editor : CodeEditor {
         return null
     }
 
+    /**
+     * Removes trailing characters from the URI range `[start, end)` that are more likely sentence or bracket
+     * punctuation than part of the URI, such as the `)` in `(https://example.com)` or the `.` in `See
+     * https://example.com.`.
+     *
+     * @return The adjusted exclusive end column.
+     */
+    private fun trimTrailingPunctuation(line: CharSequence, start: Int, end: Int): Int {
+        var trimmedEnd = end
+        while (trimmedEnd > start) {
+            val trim =
+                when (line[trimmedEnd - 1]) {
+                    '.',
+                    ',',
+                    ';',
+                    '!',
+                    '?',
+                    '\'',
+                    '*' -> true
+                    // Keep ')' only if it closes a '(' inside the URI, e.g. wiki/Foo_(bar).
+                    ')' -> hasUnbalancedClosingParen(line, start, trimmedEnd)
+                    else -> false
+                }
+            if (!trim) break
+            trimmedEnd--
+        }
+        return trimmedEnd
+    }
+
+    private fun hasUnbalancedClosingParen(line: CharSequence, start: Int, end: Int): Boolean {
+        var depth = 0
+        for (i in start until end) {
+            when (line[i]) {
+                '(' -> depth++
+                ')' -> depth--
+            }
+        }
+        return depth < 0
+    }
+
+    private fun schemeStart(line: CharSequence, colon: Int, lowerBound: Int): Int {
+        var start = colon
+        while (start > lowerBound && isSchemeChar(line[start - 1])) start--
+        return start
+    }
+
     private fun isSchemeChar(ch: Char) = ch in 'a'..'z' || ch in '0'..'9' || ch == '+' || ch == '.' || ch == '-'
+
+    /** Returns the end of a URI match starting exactly at [start], or -1 if there is none. */
+    private fun matchEnd(matcher: Matcher, start: Int, limit: Int): Int = runCatching {
+        matcher.region(start, limit)
+        if (matcher.lookingAt()) matcher.end() else -1
+    }
+        .getOrDefault(-1)
 
     /**
      * Whether [ch] is allowed inside a [uriRegex] match. Intentionally conservative: it must never reject a character
      * that the pattern accepts, so only characters that can never appear in a match are excluded.
      */
-    private fun isUriChar(ch: Char) =
-        when (ch) {
-            '"',
-            '<',
-            '>',
-            '\\',
-            '^',
-            '`',
-            '|',
-            '{',
-            '}',
-            '[',
-            ']' -> false
-            else -> !ch.isWhitespace() && !ch.isISOControl()
-        }
+    private fun isUriChar(ch: Char) = !ch.isWhitespace() && !ch.isISOControl() && ch !in "\"<>\\^`|{}[]"
 
     /**
      * Returns whether a URL is selected in the editor.
@@ -508,10 +522,6 @@ class Editor : CodeEditor {
      * @return True if a valid URL is selected, false otherwise.
      */
     fun isUrlSelected(): Boolean {
-        if (!isTextSelected) return false
-        // Checked before getSelectedText() copies the selection: this runs when the text action window is
-        // shown, and copying a huge selection (select all of a large file) on the main thread is expensive
-        // for a check that can never succeed anyway.
         if (cursorRange.endIndex - cursorRange.startIndex > MAX_URL_LENGTH) return false
         val text = getSelectedText() ?: return false
         return urlRegex.matches(text)

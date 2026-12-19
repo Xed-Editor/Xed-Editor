@@ -1,5 +1,6 @@
 package com.rk.ai.chat
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,6 +8,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,6 +92,7 @@ import com.rk.ai.settings.AiSettings
 import com.rk.ai.settings.PermissionMode
 import com.rk.ai.tools.ToolBodyPart
 import com.rk.ai.tools.toolCallView
+import com.rk.components.StyledTextField
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.theme.greenStatus
@@ -179,7 +185,7 @@ fun AiChatScreen(controller: AiChatController, modifier: Modifier = Modifier) {
             .collect { followEnd() }
     }
 
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().padding(top = 8.dp)) {
         // Kept out of the scrolling transcript so the goal stays visible.
         controller.goal?.let { goal -> GoalBanner(goal = goal, onClear = controller::clearGoal) }
 
@@ -210,20 +216,25 @@ fun AiChatScreen(controller: AiChatController, modifier: Modifier = Modifier) {
                 }
             }
 
-            if (messages.isNotEmpty() && scrolledFromEnd) {
-                SmallFloatingActionButton(
-                    onClick = {
-                        autoFollow = true
-                        scope.launch { listState.animateScrollToItem(messages.lastIndex, Int.MAX_VALUE) }
-                    },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
+            Column(modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp)) {
+                AnimatedVisibility(
+                    visible = messages.isNotEmpty() && scrolledFromEnd,
+                    enter = fadeIn() + scaleIn(initialScale = 0.6f),
+                    exit = fadeOut() + scaleOut(targetScale = 0.6f),
                 ) {
-                    Icon(
-                        Icons.Filled.KeyboardArrowDown,
-                        contentDescription = stringResource(strings.ai_scroll_to_latest),
-                    )
+                    SmallFloatingActionButton(
+                        onClick = {
+                            autoFollow = true
+                            scope.launch { listState.animateScrollToItem(messages.lastIndex, Int.MAX_VALUE) }
+                        },
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = stringResource(strings.ai_scroll_to_latest),
+                        )
+                    }
                 }
             }
         }
@@ -381,7 +392,6 @@ private fun ThinkingBlock(
     expanded: Boolean,
     onToggled: (Boolean) -> Unit,
 ) {
-    // `KeyboardArrowDown` points down at rest; -90f while collapsed points it right.
     val rotation by animateFloatAsState(if (expanded) 0f else -90f, label = "thinkingChevron")
 
     Surface(
@@ -488,17 +498,18 @@ private fun StreamingCursor() {
 @Composable
 private fun AiToolStep(message: AiChatMessage, nested: Boolean = false) {
     val status = message.toolStatus ?: ToolCallStatus.Running
+
     // Parsed once per call: the model's raw JSON becomes an action name, a target and labels.
     val view =
         remember(message.toolName, message.toolArgs) { toolCallView(message.toolName.orEmpty(), message.toolArgs) }
     val diff = message.diff?.takeIf { it.isNotBlank() }
     val result = message.text.takeIf { it.isNotBlank() }
+
     // A sub-agent's final answer is repeated as the result, so only intermediate steps are children.
     val steps = message.children.dropLastWhile { it.role == AiChatRole.Assistant }
     val hasBody = view.arguments.isNotEmpty() || diff != null || result != null || steps.isNotEmpty()
 
     var expanded by remember { mutableStateOf(false) }
-    // `KeyboardArrowDown` points down at rest: -90f while collapsed points it right.
     val rotation by animateFloatAsState(if (expanded && hasBody) 0f else -90f, label = "chevron")
 
     // Open the card on the sub-agent's first step, but only once: a manual collapse must stick.
@@ -948,33 +959,19 @@ private fun Composer(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                color = Color.Transparent,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.weight(1f),
-            ) {
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    decorationBox = { innerTextField ->
-                        Box {
-                            if (value.isEmpty()) {
-                                Text(
-                                    text = stringResource(strings.ai_composer_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            innerTextField()
-                        }
-                    },
-                )
-            }
+            StyledTextField(
+                value = value,
+                onValueChange = onValueChange,
+                maxLines = 6,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                placeholder = {
+                    Text(
+                        text = stringResource(strings.ai_composer_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
 
             Spacer(Modifier.width(8.dp))
 

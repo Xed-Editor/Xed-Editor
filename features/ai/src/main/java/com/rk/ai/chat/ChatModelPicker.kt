@@ -95,50 +95,50 @@ internal fun ChatModelPicker(controller: AiChatController) {
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.widthIn(max = 320.dp).heightIn(max = 420.dp),
             ) {
-                providers.forEachIndexed { index, provider ->
-                    if (provider.requiresApiKey && AiSettings.apiKey(provider.id).isBlank()) return@forEachIndexed
+                providers
+                    .filterNot { provider -> provider.requiresApiKey && AiSettings.apiKey(provider.id).isBlank() }
+                    .forEachIndexed { index, provider ->
+                        if (index > 0) {
+                            HorizontalDivider()
+                        }
 
-                    if (index > 0) {
-                        HorizontalDivider()
-                    }
-
-                    val models = remember(provider, extensions) { AiModelCatalog.modelsFor(provider.id) }
-                    val choices = models.withSavedModel(provider.id, AiSettings.modelId(provider.id))
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(provider.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text =
-                                if (choices.isEmpty()) {
-                                    stringResource(strings.ai_no_model, provider.displayName)
-                                } else {
-                                    provider.displayName
+                        val models = remember(provider, extensions) { AiModelCatalog.modelsFor(provider.id) }
+                        val choices = models.withSavedModel(provider.id, AiSettings.modelId(provider.id))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(provider.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text =
+                                    if (choices.isEmpty()) {
+                                        stringResource(strings.ai_no_model, provider.displayName)
+                                    } else {
+                                        provider.displayName
+                                    },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        choices.forEach { model ->
+                            DropdownMenuItem(
+                                text = { Text(model.displayName) },
+                                trailingIcon = {
+                                    if (active.id == provider.id && modelId == model.id) {
+                                        Icon(Icons.Filled.Check, contentDescription = null)
+                                    }
                                 },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                                onClick = {
+                                    expanded = false
+                                    if (!controller.anyChatRunning) {
+                                        AiSettings.setModelId(provider.id, model.id)
+                                        AiSettings.providerId = provider.id
+                                    }
+                                },
+                            )
+                        }
                     }
-                    choices.forEach { model ->
-                        DropdownMenuItem(
-                            text = { Text(model.displayName) },
-                            trailingIcon = {
-                                if (active.id == provider.id && modelId == model.id) {
-                                    Icon(Icons.Filled.Check, contentDescription = null)
-                                }
-                            },
-                            onClick = {
-                                expanded = false
-                                if (!controller.anyChatRunning) {
-                                    AiSettings.setModelId(provider.id, model.id)
-                                    AiSettings.providerId = provider.id
-                                }
-                            },
-                        )
-                    }
-                }
             }
         }
 
