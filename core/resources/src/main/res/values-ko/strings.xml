@@ -1018,4 +1018,20 @@
     <string name="ai_provider_models_hint">모델 ID를 쉼표로 구분해 입력하세요. 모델 선택기 내의 임의 ID를 입력할 수도 있습니다.</string>
     <string name="ai_provider_requires_key">API 키 필요</string>
     <string name="ai_provider_dialog_hint">OpenAI chat-completions 프로토콜로 통신하는 아무 서버에서나 Xed AI를 지정하세요. 베이스 URL 뒤에 채팅 경로가 붙습니다.</string>
+    <string name="ai_effort_auto">자동</string>
+    <string name="ai_effort_low">낮음</string>
+    <string name="ai_effort_medium">보통</string>
+    <string name="ai_effort_high">높음</string>
+    <string name="ai_effort_max">최대</string>
+    <string name="ai_effort">추론 수준</string>
+    <string name="ai_effort_chip">수준: %1$s</string>
+    <string name="ai_effort_hint">수준을 높게 설정하면 추론 모델이 답변하기 전 더 길게 생각합니다.</string>
+    <string name="ai_error_auth">인증에 실패했습니다 (HTTP %d). AI 설정에서 API 키를 확인하세요.</string>
+    <string name="ai_error_not_found">모델이나 엔드포인트를 찾을 수 없습니다 (HTTP %d). 모델 및 제공자 설정을 확인하세요.</string>
+    <string name="ai_error_rate_limit">속도 제한이나 할당량을 초과했습니다 (HTTP %d). 잠시 기다리거나 제공자 계정을 확인하세요.</string>
+    <string name="ai_error_bad_request">제공자가 요청을 거부했습니다 (HTTP %d). 모델과 추론 수준 설정을 확인하세요.</string>
+    <string name="ai_error_server">제공자 서버에 오류가 발생했습니다 (HTTP %d). 나중에 다시 시도하세요.</string>
+    <string name="ai_error_http">요청에 실패했습니다 (HTTP %d).</string>
+    <string name="ai_error_timeout">요청 시간이 초과되었습니다. 다시 시도하세요.</string>
+    <string name="ai_error_network">제공자에 접속하지 못했습니다. 연결 상태와 서버 URL을 확인하세요.</string>
 </resources>
