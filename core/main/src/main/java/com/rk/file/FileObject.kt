@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import com.rk.utils.PathUtils.toPath
+import com.rk.utils.application
 import com.rk.utils.getTempDir
 import java.io.File
 import java.io.IOException
@@ -13,6 +14,8 @@ import java.io.OutputStream
 import java.io.Serializable
 import java.net.URL
 import java.nio.charset.Charset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 interface FileObject : Serializable {
 
@@ -29,28 +32,35 @@ interface FileObject : Serializable {
      *
      * @return `true` if this object is a directory, otherwise `false`.
      */
-    fun isDirectory(): Boolean
+    suspend fun isDirectory(): Boolean
 
     /**
      * Checks whether this object represents a file.
      *
      * @return `true` if this object is a file, otherwise `false`.
      */
-    fun isFile(): Boolean
+    suspend fun isFile(): Boolean
+
+    /**
+     * Checks whether this object represents a symbolic link.
+     *
+     * @return `true` if this object is a symbolic link, otherwise `false`.
+     */
+    suspend fun isSymlink(): Boolean
 
     /**
      * Gets the name of this file or directory.
      *
      * @return The file or directory name without its parent path.
      */
-    fun getName(): String
+    suspend fun getName(): String
 
     /**
      * Gets the file extension of this object.
      *
      * @return The extension without the leading dot, or an empty string if no extension exists.
      */
-    fun getExtension(): String
+    suspend fun getExtension(): String
 
     /**
      * Gets the parent directory of this object.
@@ -209,21 +219,21 @@ interface FileObject : Serializable {
      *
      * @return `true` if this object is writable, otherwise `false`.
      */
-    fun canWrite(): Boolean
+    suspend fun canWrite(): Boolean
 
     /**
      * Checks whether this object can be read.
      *
      * @return `true` if this object is readable, otherwise `false`.
      */
-    fun canRead(): Boolean
+    suspend fun canRead(): Boolean
 
     /**
      * Checks whether this object can be executed.
      *
      * @return `true` if this object is executable, otherwise `false`.
      */
-    fun canExecute(): Boolean
+    suspend fun canExecute(): Boolean
 
     /**
      * Gets the last modification time of this object.
@@ -270,12 +280,24 @@ interface FileObject : Serializable {
      */
     suspend fun writeText(content: String, charset: Charset): Boolean
 
-    /**
-     * Checks whether this object represents a symbolic link.
-     *
-     * @return `true` if this object is a symbolic link, otherwise `false`.
-     */
-    fun isSymlink(): Boolean
+    suspend fun snapshot(): FileSnapshot =
+        withContext(Dispatchers.IO) {
+            FileSnapshot(
+                name = getName(),
+                extension = getExtension(),
+                isFile = isFile(),
+                isDirectory = isDirectory(),
+                isSymlink = isSymlink(),
+                canRead = canRead(),
+                canWrite = canWrite(),
+                canExecute = canExecute(),
+                length = length(),
+                lastModified = lastModified(),
+                mimeType = application?.let { getMimeType(it) },
+            )
+        }
+
+    suspend fun entry() = FileEntry(this, snapshot())
 }
 
 /**

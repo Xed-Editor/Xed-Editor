@@ -25,7 +25,6 @@ import com.rk.activities.main.MainActivity
 import com.rk.commands.ActionContext
 import com.rk.commands.CommandProvider
 import com.rk.commands.ToggleableCommand
-import com.rk.commands.rememberCommandSupported
 import com.rk.components.compose.utils.holdable
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
@@ -46,19 +45,16 @@ fun ExtraKeys(editorTab: EditorTab) {
     val commandIds by remember { derivedStateOf { Settings.extra_keys_commands.split("|").toTypedArray() } }
     val commands by remember { derivedStateOf { commandIds.mapNotNull { id -> CommandProvider.getForId(id) } } }
 
-    val commandExtraKeys = mutableListOf<ExtraKey>()
-    for (command in commands) {
-        val supported = rememberCommandSupported(command, listOf(editorTab))
-        commandExtraKeys +=
-            ExtraKey(
-                label = command.getLabel(),
-                icon = if (command.preferText) Icon.TextIcon(command.getLabel()) else command.getIcon(),
-                isOn = command is ToggleableCommand && command.isOn(),
-                enabled = command.isEnabled() && supported,
-                repeatOnHold = command.repeatOnHold,
-                onLongClick = { command.onLongClick(ActionContext(MainActivity.instance!!)) },
-                onClick = { command.perform(ActionContext(MainActivity.instance!!)) },
-            )
+    val commandExtraKeys = commands.map { command ->
+        ExtraKey(
+            label = command.getLabel(),
+            icon = if (command.preferText) Icon.TextIcon(command.getLabel()) else command.getIcon(),
+            isOn = command is ToggleableCommand && command.isOn(),
+            enabled = command.isEnabled() && command.isSupported(),
+            repeatOnHold = command.repeatOnHold,
+            onLongClick = { command.onLongClick(ActionContext(MainActivity.instance!!)) },
+            onClick = { command.perform(ActionContext(MainActivity.instance!!)) },
+        )
     }
 
     val isEditable by remember { derivedStateOf { editorTab.editorState.editable } }

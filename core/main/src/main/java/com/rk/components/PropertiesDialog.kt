@@ -11,7 +11,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -61,7 +60,6 @@ enum class PropertyRoutes(val label: String, val route: String) {
     ADVANCED(strings.advanced.getString(), "advanced"),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = 0) { PropertyRoutes.entries.size }

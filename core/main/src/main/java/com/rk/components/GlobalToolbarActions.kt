@@ -22,7 +22,6 @@ import com.rk.activities.main.ui.drawerStateRef
 import com.rk.activities.main.ui.fileTreeViewModel
 import com.rk.activities.main.ui.searchViewModel
 import com.rk.commands.ToolbarConfiguration
-import com.rk.commands.rememberSupportedCommands
 import com.rk.drawer.DrawerViewModel
 import com.rk.file.toFileObject
 import com.rk.filetree.FileTreeTab
@@ -54,7 +53,14 @@ fun GlobalToolbarActions(viewModel: MainViewModel) {
     val currentDrawerTabIndex by
         drawerViewModel?.currentDrawerTabIndex?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
 
-    val visibleCommands = rememberSupportedCommands(commands, currentTab, currentDrawerTabIndex)
+    val visibleCommands =
+        remember(
+            commands,
+            currentTab,
+            currentDrawerTabIndex,
+        ) {
+            commands.filter { it.isSupported() }
+        }
 
     if (viewModel.visibleTabs.isEmpty() || viewModel.currentVisibleTab?.showGlobalActions == true) {
         for (command in visibleCommands) {
