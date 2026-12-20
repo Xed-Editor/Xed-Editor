@@ -190,7 +190,9 @@ open class EditorTab(
                 return@launch
             }
 
-            scope.launch(Dispatchers.IO) { fileSnapshot = file.snapshot() }
+            scope.launch(Dispatchers.IO) {
+                fileSnapshot = file.snapshot().also { snapshot -> title = customTitle ?: snapshot.name }
+            }
 
             scope.launch(Dispatchers.IO) {
                 val parent = file.getParentFile()

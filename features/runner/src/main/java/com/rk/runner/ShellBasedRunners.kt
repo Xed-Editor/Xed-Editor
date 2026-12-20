@@ -8,7 +8,6 @@ import com.google.gson.reflect.TypeToken
 import com.rk.DefaultScope
 import com.rk.TerminalLauncher
 import com.rk.file.FileEntry
-import com.rk.file.FileObject
 import com.rk.file.child
 import com.rk.file.createFileIfNot
 import com.rk.file.localDir
@@ -71,17 +70,17 @@ data class ShellBasedRunner(override val label: String, val regex: String) : Fil
 
     override val id = Random.nextInt().toString()
 
-    override fun matcher(fileObject: FileObject, fileEntry: FileEntry): Boolean {
+    override fun matcher(fileEntry: FileEntry): Boolean {
         val name = fileEntry.snapshot.name
         return Regex(regex).matches(name)
     }
 
-    override suspend fun run(activity: Activity, fileObject: FileObject, fileEntry: FileEntry) {
+    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
         val script = runnerDir().child("$label.sh").createFileIfNot()
         TerminalLauncher.launch(
             activity = activity,
             exe = "/bin/bash",
-            args = arrayOf(script.absolutePath, fileObject.getAbsolutePath()),
+            args = arrayOf(script.absolutePath, fileEntry.file.getAbsolutePath()),
             id = label,
         )
     }

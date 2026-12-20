@@ -5,14 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.editor.Editor
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
+import com.rk.file.toFileWrapper
 import com.rk.search.code.CodeSearchDirect
 import com.rk.search.code.CodeSearchIndexed
 import com.rk.search.code.CodeSearchStrategy
 import com.rk.search.file.FileSearchDirect
 import com.rk.search.file.FileSearchIndexed
 import com.rk.search.file.FileSearchStrategy
-import com.rk.search.index.FileMeta
 import com.rk.search.index.IndexDatabase
 import com.rk.search.index.ProjectIndexer
 import com.rk.search.utils.GlobExcluder
@@ -25,6 +26,7 @@ import com.rk.utils.logDebug
 import com.rk.utils.logError
 import com.rk.utils.parseExtensions
 import com.rk.utils.toast
+import java.io.File
 import java.nio.charset.Charset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +51,7 @@ class SearchViewModel : ViewModel() {
     private val _isSearchingFiles = MutableStateFlow(false)
     val isSearchingFiles = _isSearchingFiles.asStateFlow()
 
-    private val _fileSearchResults = MutableStateFlow<List<FileMeta>>(emptyList())
+    private val _fileSearchResults = MutableStateFlow<List<FileEntry>>(emptyList())
     val fileSearchResults = _fileSearchResults.asStateFlow()
 
     private var fileSearchJob: Job? = null
@@ -73,10 +75,10 @@ class SearchViewModel : ViewModel() {
     private val _totalCodeSearchResults = MutableStateFlow(0)
     val totalCodeSearchResults = _totalCodeSearchResults.asStateFlow()
 
-    private val _codeSearchResultsOrder = MutableStateFlow<List<FileObject>>(emptyList())
+    private val _codeSearchResultsOrder = MutableStateFlow<List<FileEntry>>(emptyList())
     val codeSearchResultsOrder = _codeSearchResultsOrder.asStateFlow()
 
-    private val _codeSearchResults = MutableStateFlow<Map<FileObject, List<CodeItem>>>(emptyMap())
+    private val _codeSearchResults = MutableStateFlow<Map<FileEntry, List<CodeItem>>>(emptyMap())
     val codeSearchResults = _codeSearchResults.asStateFlow()
 
     private val _collapsedFiles = MutableStateFlow<List<FileObject>>(emptyList())
@@ -171,7 +173,12 @@ class SearchViewModel : ViewModel() {
                         FileSearchDirect(excluder)
                     }
 
-                _fileSearchResults.value = strategy.search(_fileSearchQuery.value, projectRoot)
+                val fileMetas = strategy.search(_fileSearchQuery.value, projectRoot)
+                val fileEntries = fileMetas.map { fileMeta ->
+                    val fileWrapper = File(fileMeta.path).toFileWrapper()
+                    fileWrapper.entry()
+                }
+                _fileSearchResults.value = fileEntries
             } catch (_: CancellationException) {
                 logDebug("File search cancelled")
             } catch (e: Exception) {
@@ -306,10 +313,10 @@ class SearchViewModel : ViewModel() {
 
     private fun addCodeResult(codeItem: CodeItem) {
         _codeSearchResults.update { map ->
-            if (!map.containsKey(codeItem.file)) {
-                _codeSearchResultsOrder.update { it + codeItem.file }
+            if (!map.containsKey(codeItem.fileEntry)) {
+                _codeSearchResultsOrder.update { it + codeItem.fileEntry }
             }
-            map + (codeItem.file to ((map[codeItem.file] ?: emptyList()) + codeItem))
+            map + (codeItem.fileEntry to ((map[codeItem.fileEntry] ?: emptyList()) + codeItem))
         }
     }
 
@@ -327,12 +334,12 @@ class SearchViewModel : ViewModel() {
                 if (codeItem.isOpen) {
                     val tab =
                         mainViewModel.visibleTabs.filterIsInstance<EditorTab>().find { tab ->
-                            tab.file == codeItem.file
+                            tab.file == codeItem.fileEntry.file
                         } ?: return@withContext
                     val editor = tab.editorState.editor.get() ?: return@withContext
                     replaceInEditor(codeItem, editor)
                 } else {
-                    val content = codeItem.file.readText()
+                    val content = codeItem.fileEntry.file.readText()
                     val lines = content.lines().toMutableList()
 
                     replaceInRawList(codeItem, lines)
@@ -340,11 +347,11 @@ class SearchViewModel : ViewModel() {
                     val charset = Charset.forName(Settings.encoding)
                     val lineEnding = LineEnding.detect(content)
                     val normalizedContent = lines.joinToString(lineEnding.char)
-                    codeItem.file.writeText(normalizedContent, charset)
+                    codeItem.fileEntry.file.writeText(normalizedContent, charset)
                 }
             }
 
-            syncIndex(codeItem.file)
+            syncIndex(codeItem.fileEntry.file)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -360,7 +367,7 @@ class SearchViewModel : ViewModel() {
         _isReplacing.value = true
 
         try {
-            val groupedItems = codeItems.groupBy { it.file }
+            val groupedItems = codeItems.groupBy { it.fileEntry.file }
 
             withContext(Dispatchers.IO) {
                 for ((file, items) in groupedItems) {

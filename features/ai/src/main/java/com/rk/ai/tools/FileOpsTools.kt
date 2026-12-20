@@ -180,14 +180,14 @@ internal object FileOpsTools {
     ) {
         if (matches.size >= limit) return
 
-        val children = runCatching { dir.listFiles() }.getOrDefault(emptyList())
-        for (child in children.sortedBy { it.getName() }) {
+        val children = runCatching { dir.listFiles().map { it.entry() } }.getOrDefault(emptyList())
+        for (child in children.sortedBy { it.snapshot.name }) {
             if (matches.size >= limit) return
 
-            if (child.isDirectory()) {
-                if (child.getName() !in AI_IGNORED_DIRS) findMatches(child, regex, limit, matches)
+            if (child.snapshot.isDirectory) {
+                if (child.snapshot.name !in AI_IGNORED_DIRS) findMatches(child.file, regex, limit, matches)
             } else {
-                val relative = AiWorkspace.relativize(child)
+                val relative = AiWorkspace.relativize(child.file)
                 if (regex.matches(relative)) matches.add(relative)
             }
         }

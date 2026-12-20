@@ -27,7 +27,7 @@ object UniversalRunner : FileRunner() {
     override val label = strings.universal_runner.getString()
     override val description = strings.universal_runner_desc.getString()
 
-    override fun matcher(fileObject: FileObject, fileEntry: FileEntry): Boolean {
+    override fun matcher(fileEntry: FileEntry): Boolean {
         val name = fileEntry.snapshot.name
         return Regex(
                 ".*\\.(py|js|ts|java|kt|rs|rb|php|c|cpp|cc|cxx|cs|sh|bash|zsh|fish|pl|lua|r|R|hs|f90|f95|f03|f08|pas|tcl|elm|fsx|fs)$"
@@ -36,15 +36,15 @@ object UniversalRunner : FileRunner() {
     }
 
     @SuppressLint("SdCardPath")
-    override suspend fun run(activity: Activity, fileObject: FileObject, fileEntry: FileEntry?) {
+    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
         setupAssetFile("universal_runner")
 
-        if (fileObject !is FileWrapper) {
+        if (fileEntry.file !is FileWrapper) {
             dialogRes(title = strings.attention.getString(), msg = strings.non_native_filetype.getString(), onOk = {})
             return
         }
 
-        val path = fileObject.getAbsolutePath()
+        val path = fileEntry.file.getAbsolutePath()
         if (
             path.startsWith("/sdcard") ||
                 path.startsWith("/storage/") ||
@@ -55,12 +55,12 @@ object UniversalRunner : FileRunner() {
                 msg = strings.sdcard_filetype.getString(),
                 okRes = strings.continue_action,
                 onCancel = {},
-                onOk = { DefaultScope.launch { launchUniversalRunner(activity, fileObject) } },
+                onOk = { DefaultScope.launch { launchUniversalRunner(activity, fileEntry.file) } },
             )
             return
         }
 
-        launchUniversalRunner(activity, fileObject)
+        launchUniversalRunner(activity, fileEntry.file)
     }
 
     suspend fun launchUniversalRunner(activity: Activity, fileObject: FileObject) {

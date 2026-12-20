@@ -460,6 +460,6 @@ private suspend fun List<LspServer>.filterActiveLspServers(
     return matchedServers
 }
 
-private fun FileObject.getExternalServers(): List<LspServer> {
+private suspend fun FileObject.getExternalServers(): List<LspServer> {
     return LspRegistry.externalServers.value.filter { server -> server.isSupported(this) }
 }

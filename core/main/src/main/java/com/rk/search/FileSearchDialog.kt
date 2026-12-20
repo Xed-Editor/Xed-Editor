@@ -45,14 +45,12 @@ import com.rk.components.XedDialog
 import com.rk.components.compose.utils.addIf
 import com.rk.file.FileEntry
 import com.rk.file.FileObject
-import com.rk.file.toFileWrapper
 import com.rk.filetree.FileIcon
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
 import com.rk.tabs.editor.EditorTab
 import com.rk.utils.getFileColor
 import com.rk.utils.rememberNumberFormatter
-import java.io.File
 
 @Composable
 fun FileSearchDialog(
@@ -126,11 +124,10 @@ fun FileSearchDialog(
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
             LazyColumn(modifier = Modifier.padding(vertical = 8.dp)) {
-                items(items = fileSearchResults, key = { it }) { codeLine ->
+                items(items = fileSearchResults, key = { it }) { fileEntry ->
                     Box(modifier = Modifier.animateItem()) {
                         SearchItem(
-                            fileObject = File(codeLine.path).toFileWrapper(),
-                            fileName = codeLine.fileName,
+                            fileEntry = fileEntry,
                             projectFile = projectFileEntry.file,
                             onDismissRequest = onFinish,
                             onSelect = onSelect,
@@ -144,14 +141,16 @@ fun FileSearchDialog(
 
 @Composable
 fun SearchItem(
-    fileObject: FileObject,
-    fileName: String,
+    fileEntry: FileEntry,
     projectFile: FileObject,
     onDismissRequest: () -> Unit,
     onSelect: (FileObject, FileObject) -> Unit,
 ) {
-    val isHidden = fileName.startsWith(".") || fileObject.getAbsolutePath().contains("/.")
-    val fileNameColor = getFileColor(fileObject) ?: Color.Unspecified
+    val fileName = fileEntry.snapshot.name
+    val absolutePath = fileEntry.snapshot.absolutePath
+
+    val isHidden = fileName.startsWith(".") || absolutePath.contains("/.")
+    val fileNameColor = getFileColor(fileEntry.file) ?: Color.Unspecified
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -161,12 +160,12 @@ fun SearchItem(
                     enabled = true,
                     onClick = {
                         onDismissRequest()
-                        onSelect(projectFile, fileObject)
+                        onSelect(projectFile, fileEntry.file)
                     },
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(file = fileObject) }
+        Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(snapshot = fileEntry.snapshot) }
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             Text(
@@ -175,7 +174,7 @@ fun SearchItem(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = "." + fileObject.getAbsolutePath().removePrefix(projectFile.getAbsolutePath()),
+                text = "." + absolutePath.removePrefix(projectFile.getAbsolutePath()),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 12.sp,

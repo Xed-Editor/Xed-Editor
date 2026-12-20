@@ -296,16 +296,16 @@ fun CodeSearchDialog(
 
             if (codeSearchQuery.isNotEmpty()) {
                 LazyColumn {
-                    codeSearchResultsOrder.forEachIndexed { _, fileObject ->
-                        val codeItems = codeSearchResults[fileObject] ?: return@forEachIndexed
-                        val isCollapsed = fileObject in collapsedFiles
+                    codeSearchResultsOrder.forEachIndexed { _, fileEntry ->
+                        val codeItems = codeSearchResults[fileEntry] ?: return@forEachIndexed
+                        val isCollapsed = fileEntry.file in collapsedFiles
 
                         item {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier =
                                     Modifier.addIf(codeItems.first().isHidden) { alpha(0.5f) }
-                                        .clickable { searchViewModel.toggleCollapsed(fileObject) }
+                                        .clickable { searchViewModel.toggleCollapsed(fileEntry.file) }
                                         .padding(
                                             start = 16.dp,
                                             end = 8.dp,
@@ -324,7 +324,7 @@ fun CodeSearchDialog(
 
                                 Spacer(modifier = Modifier.width(4.dp))
 
-                                FileIcon(file = fileObject, iconTint = MaterialTheme.colorScheme.primary)
+                                FileIcon(snapshot = fileEntry.snapshot, iconTint = MaterialTheme.colorScheme.primary)
 
                                 Spacer(modifier = Modifier.width(8.dp))
 

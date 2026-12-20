@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import com.rk.file.BuiltinFileType
 import com.rk.file.FileEntry
-import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -14,7 +13,7 @@ import com.rk.runner.runners.web.html.HtmlRunner
 import java.lang.ref.WeakReference
 
 var mdViewerRef = WeakReference<MDViewer?>(null)
-var toPreviewFile: FileObject? = null
+var toPreviewFileEntry: FileEntry? = null
 
 object MarkdownRunner : FileRunner() {
 
@@ -30,7 +29,7 @@ object MarkdownRunner : FileRunner() {
 
     override suspend fun run(activity: Activity, fileEntry: FileEntry) {
         val intent = Intent(activity, MDViewer::class.java)
-        toPreviewFile = fileEntry.file
+        toPreviewFileEntry = fileEntry
         activity.startActivity(intent)
     }
 

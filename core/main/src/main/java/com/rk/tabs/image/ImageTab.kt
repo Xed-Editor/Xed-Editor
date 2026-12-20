@@ -63,7 +63,8 @@ class ImageTab(
         DefaultScope.launch(Dispatchers.IO) { fileSnapshot = file.snapshot() }
     }
 
-    override var title = fileSnapshot?.name ?: name
+    override val title: String
+        get() = fileSnapshot?.name ?: strings.loading.getString()
 
     override val icon: ImageVector
         get() = XedIcons.Photo

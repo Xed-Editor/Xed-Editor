@@ -5,7 +5,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.resources.getFilledString
 import com.rk.resources.strings
 import com.rk.runner.runners.web.HttpServer
@@ -29,14 +29,14 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class MDViewer : WebActivity() {
-    private lateinit var file: FileObject
+    private lateinit var fileEntry: FileEntry
     private var httpServer: HttpServer? = null
     private var webViewRef: WeakReference<WebView>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mdViewerRef = WeakReference(this)
-        file = toPreviewFile!!
+        fileEntry = toPreviewFileEntry!!
 
         val isDarkMode: Boolean = isDarkTheme(this)
         val port = Settings.http_server_port
@@ -52,7 +52,7 @@ class MDViewer : WebActivity() {
                 setContent {
                     XedTheme {
                         WebScreen(
-                            title = file.getName(),
+                            title = fileEntry.snapshot.name,
                             onBackPressed = { onBackPressedDispatcher.onBackPressed() },
                             setupWebView = { webView ->
                                 setupWebView(webView)
@@ -60,7 +60,7 @@ class MDViewer : WebActivity() {
                                 webViewRef = WeakReference(webView)
 
                                 lifecycleScope.launch(Dispatchers.Default) {
-                                    val html = fetchMarkdownFile("http://localhost:$port/${file.getName()}")
+                                    val html = fetchMarkdownFile("http://localhost:$port/${fileEntry.snapshot.name}")
                                     withContext(Dispatchers.Main) {
                                         webView.loadDataWithBaseURL(
                                             "http://localhost:$port",
@@ -83,7 +83,7 @@ class MDViewer : WebActivity() {
     }
 
     private suspend fun getHttpServer(port: Int, isDarkMode: Boolean): HttpServer =
-        HttpServer(this@MDViewer, port, file.getParentFile() ?: file) { md, session ->
+        HttpServer(this@MDViewer, port, fileEntry.file.getParentFile() ?: fileEntry.file) { md, session ->
             return@HttpServer runBlocking {
                 val parameters = session.parameters
                 val pathAfterSlash = session.uri?.substringAfter("/") ?: ""
