@@ -1028,4 +1028,6 @@
     <string name="ai_provider_models">Modelli</string>
     <string name="ai_provider_models_hint">ID del modello, separati da virgola. Puoi scrivere qualsiasi ID nel selettore del modello.</string>
     <string name="ai_provider_requires_key">Richiede chiave API</string>
+    <string name="ai_error_auth">Autenticazione non riuscita (HTTP %d). Verifica la tua chiave API nelle impostazioni AI.</string>
+    <string name="ai_error_not_found">Modello o endpoint non trovato HTTP (%d). Verifica le impostazioni del modello e del provider.</string>
 </resources>
