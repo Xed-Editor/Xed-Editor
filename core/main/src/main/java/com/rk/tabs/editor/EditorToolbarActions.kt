@@ -37,6 +37,7 @@ import com.rk.commands.Command
 import com.rk.commands.KeybindingsManager
 import com.rk.commands.ToggleableCommand
 import com.rk.commands.ToolbarConfiguration
+import com.rk.commands.rememberSupportedCommands
 import com.rk.components.XedDropdownMenuItem
 import com.rk.components.compose.utils.holdable
 import com.rk.icons.Icon
@@ -63,8 +64,7 @@ fun EditorToolbarActions(modifier: Modifier = Modifier, viewModel: MainViewModel
         val maxVisibleCount = (availableWidth / itemWidth).toInt().coerceAtLeast(0)
 
         // Filter visible actions first
-        val visibleActions =
-            remember(allActions, currentTab, currentDrawerTabIndex) { allActions.filter { it.isSupported() } }
+        val visibleActions = rememberSupportedCommands(allActions, currentTab, currentDrawerTabIndex)
 
         // Calculate actual number of actions to show in toolbar
         var actualVisibleCount = min(visibleActions.size, maxVisibleCount)

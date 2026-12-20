@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rk.activities.main.MainActivity
 import com.rk.animations.NavigationAnimationTransitions
 import com.rk.components.XedDialog
 import com.rk.components.compose.utils.addIf
@@ -102,16 +103,16 @@ fun CommandPalette(
     val filteredCommands by
         remember(visibleCommands, searchQuery) {
             derivedStateOf {
-                visibleCommands
-                    .filter {
-                        it.getLabel().contains(searchQuery, ignoreCase = true) ||
-                            it.prefix?.contains(searchQuery, ignoreCase = true) == true
-                    }
-                    .filter { it.isSupported() }
+                visibleCommands.filter {
+                    it.getLabel().contains(searchQuery, ignoreCase = true) ||
+                        it.prefix?.contains(searchQuery, ignoreCase = true) == true
+                }
             }
         }
 
-    val groupedCommands = filteredCommands.groupBy { it.sectionId }
+    val currentTab = MainActivity.instance?.viewModel?.currentVisibleTab
+    val supportedCommands = rememberSupportedCommands(filteredCommands, currentTab)
+    val groupedCommands = supportedCommands.groupBy { it.sectionId }
 
     val offsetY = with(LocalDensity.current) { (1f - progress) * 100.dp.toPx() }
 

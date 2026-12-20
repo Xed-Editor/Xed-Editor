@@ -65,6 +65,14 @@ data class LspNonActionContext(
     val lspConnector: LspConnector,
 ) : EditorNonActionContext(editorTab)
 
+/**
+ * A command whose support depends on I/O (for example runner discovery). UI code should query it through
+ * [rememberCommandSupported] so the check runs off the main thread.
+ */
+interface SuspendSupportCommand {
+    suspend fun checkSupported(): Boolean
+}
+
 abstract class Command {
     protected val commandContext =
         CommandContext(

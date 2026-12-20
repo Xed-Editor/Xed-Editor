@@ -5,6 +5,8 @@ import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
 import com.rk.commands.KeyCombination
+import com.rk.commands.SuspendSupportCommand
+import com.rk.file.FileObject
 import com.rk.filetree.FileTreeTab
 import com.rk.icons.Icon
 import com.rk.resources.drawables
@@ -14,7 +16,7 @@ import com.rk.runner.RunnerManager
 import com.rk.runner.RunnerUI
 import com.rk.tabs.editor.EditorTab
 
-object RunCommand : Command() {
+object RunCommand : Command(), SuspendSupportCommand {
     override val id: String = "editor.run"
 
     override fun getLabel(): String = strings.run.getString()
@@ -54,7 +56,7 @@ object RunCommand : Command() {
         )
     }
 
-    override fun isSupported(): Boolean {
+    private fun currentRunTarget(): Triple<EditorTab?, FileObject?, FileObject?> {
         val mainViewModel = commandContext.mainViewModel
         val drawerViewModel = commandContext.drawerViewModel
 
@@ -62,7 +64,17 @@ object RunCommand : Command() {
         val currentDrawerTab = drawerViewModel.currentDrawerTab as? FileTreeTab
         val projectRoot = currentTab?.projectRoot ?: currentDrawerTab?.root
         val fileObject = currentTab?.file
+        return Triple(currentTab, fileObject, projectRoot)
+    }
 
+    /** Fast synchronous check for non-composable callers; the UI uses the off-main [checkSupported]. */
+    override fun isSupported(): Boolean {
+        val (_, fileObject, projectRoot) = currentRunTarget()
+        return RunnerManager.isRunnable(fileObject, projectRoot)
+    }
+
+    override suspend fun checkSupported(): Boolean {
+        val (_, fileObject, projectRoot) = currentRunTarget()
         return RunnerManager.isRunnable(fileObject, projectRoot)
     }
 

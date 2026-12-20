@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
+import com.rk.commands.rememberSupportedCommands
 import com.rk.drawer.DrawerViewModel
 import com.rk.filetree.FileTreeTab
 import com.rk.filetree.getAppropriateName
@@ -75,16 +76,19 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
             Spacer(Modifier.height(36.dp))
 
             val commands =
-                listOfNotNull(
-                        CommandProvider.BrowseProjectCommand,
-                        CommandProvider.NewFileCommand,
-                        CommandProvider.SearchFileFolderCommand,
-                        CommandProvider.getForId("editor.run"),
-                        CommandProvider.getForId("global.terminal"),
-                        CommandProvider.DocumentationCommand,
-                        CommandProvider.SettingsCommand,
-                    )
-                    .filter { it.isSupported() && it.isEnabled() }
+                rememberSupportedCommands(
+                    listOfNotNull(
+                            CommandProvider.BrowseProjectCommand,
+                            CommandProvider.NewFileCommand,
+                            CommandProvider.SearchFileFolderCommand,
+                            CommandProvider.getForId("editor.run"),
+                            CommandProvider.getForId("global.terminal"),
+                            CommandProvider.DocumentationCommand,
+                            CommandProvider.SettingsCommand,
+                        )
+                        .filter { it.isEnabled() },
+                    currentProject,
+                )
 
             WelcomeActions(commands = commands)
         }
