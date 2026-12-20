@@ -1,13 +1,14 @@
 package com.rk.drawer
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import com.rk.icons.Icon
+import java.io.IOException
+import java.io.ObjectInputStream
 import java.io.Serializable
 
 abstract class DrawerTab : Serializable {
@@ -33,10 +34,28 @@ abstract class DrawerTab : Serializable {
 
     open fun onUnselect() {}
 
+    open fun onRestored() {}
+
     open val root: FileObject? = null
 
-    var rootSnapshot by mutableStateOf<FileSnapshot?>(null)
-        protected set
+    @field:Transient private lateinit var rootSnapshotState: MutableState<FileSnapshot?>
+
+    init {
+        rootSnapshotState = mutableStateOf(null)
+    }
+
+    @Throws(IOException::class, ClassNotFoundException::class)
+    private fun readObject(input: ObjectInputStream) {
+        input.defaultReadObject()
+        rootSnapshotState = mutableStateOf(null)
+        onRestored()
+    }
+
+    var rootSnapshot: FileSnapshot?
+        get() = rootSnapshotState.value
+        protected set(value) {
+            rootSnapshotState.value = value
+        }
 
     open val rootEntry: FileEntry?
         get() = root?.let { file -> rootSnapshot?.let { snapshot -> FileEntry(file, snapshot) } }

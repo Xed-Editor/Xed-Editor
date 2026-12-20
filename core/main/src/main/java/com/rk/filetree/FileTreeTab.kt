@@ -64,10 +64,19 @@ import com.rk.utils.formatFileSize
 import com.rk.utils.rememberNumberFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class FileTreeTab(override val root: FileObject) : DrawerTab() {
     init {
-        DefaultScope.launch(Dispatchers.IO) { rootSnapshot = root.snapshot() }
+        onRestored()
+    }
+
+    override fun onRestored() {
+        DefaultScope.launch(Dispatchers.IO) {
+            val snapshot = root.snapshot()
+
+            withContext(Dispatchers.Main) { rootSnapshot = snapshot }
+        }
     }
 
     val indexingPreferenceKey
