@@ -1,6 +1,7 @@
 package com.rk.file
 
 data class FileSnapshot(
+    val absolutePath: String,
     val name: String,
     val extension: String,
     val isFile: Boolean,

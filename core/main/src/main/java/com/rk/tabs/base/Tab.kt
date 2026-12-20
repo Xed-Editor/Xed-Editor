@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rk.activities.main.session.TabState
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import java.util.UUID
 
 abstract class Tab {
@@ -27,6 +30,14 @@ abstract class Tab {
 
     /** Can be null if tab is not file-related. */
     open val file: FileObject? = null
+
+    /** Can be null if tab is not file-related or snapshot is unavailable. */
+    var fileSnapshot by mutableStateOf<FileSnapshot?>(null)
+        protected set
+
+    /** Returns [FileEntry] if both [file] and [fileSnapshot] are present. */
+    open val fileEntry: FileEntry?
+        get() = file?.let { file -> fileSnapshot?.let { snapshot -> FileEntry(file, snapshot) } }
 
     /** Can be null if tab should not be restored. */
     open fun getState(): TabState? = null

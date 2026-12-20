@@ -15,9 +15,9 @@ import com.rk.DefaultScope
 import com.rk.common.PackageManifest
 import com.rk.common.PackageType
 import com.rk.common.XedPackage
+import com.rk.file.isXedPackage
+import com.rk.file.isZip
 import com.rk.file.toFileObject
-import com.rk.filetree.isXedPackage
-import com.rk.filetree.isZip
 import com.rk.packages.InstallState
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package

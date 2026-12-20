@@ -14,6 +14,7 @@ import com.rk.commands.Command
 import com.rk.common.PackageManifest
 import com.rk.events.DrawerEvent
 import com.rk.events.Events
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.filetree.FileTreeTab
 import com.rk.settings.Settings
@@ -36,8 +37,17 @@ fun List<EditorTab>.filesByTab(): Map<EditorTab, FileObject> = mapNotNull { tab 
 }
     .toMap()
 
+fun List<EditorTab>.fileEntriesByTab(): Map<EditorTab, FileEntry> = mapNotNull { tab ->
+    tab.fileEntry?.let { entry -> tab to entry }
+}
+    .toMap()
+
 fun List<EditorTab>.filterWithFiles(predicate: (EditorTab, FileObject) -> Boolean): List<EditorTab> {
     return filesByTab().filter { (tab, file) -> predicate(tab, file) }.map { it.key }
+}
+
+fun List<EditorTab>.filterWithFileEntries(predicate: (EditorTab, FileEntry) -> Boolean): List<EditorTab> {
+    return fileEntriesByTab().filter { (tab, fileEntry) -> predicate(tab, fileEntry) }.map { it.key }
 }
 
 data class PendingPackageInstall(

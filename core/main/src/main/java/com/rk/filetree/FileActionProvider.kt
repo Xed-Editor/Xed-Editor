@@ -70,7 +70,7 @@ object FileActionProvider {
                 val file = files.first()
                 val action = action as FileAction
 
-                val isSupported = action.isSupported(file, root)
+                val isSupported = action.isSupported(file.entry(), root?.entry())
                 if (!isSupported) return@forEach
 
                 val isRootAction = file == root && action.type.rootFolder

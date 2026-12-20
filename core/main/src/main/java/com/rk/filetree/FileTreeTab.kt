@@ -51,6 +51,7 @@ import com.rk.events.FileTreeEvent
 import com.rk.file.FileObject
 import com.rk.file.FileWrapper
 import com.rk.file.UriWrapper
+import com.rk.file.getAppropriateName
 import com.rk.file.sandboxHomeDir
 import com.rk.icons.Icon
 import com.rk.resources.drawables
@@ -63,9 +64,12 @@ import com.rk.utils.formatFileSize
 import com.rk.utils.rememberNumberFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
-class FileTreeTab(val root: FileObject) : DrawerTab() {
+class FileTreeTab(override val root: FileObject) : DrawerTab() {
+    init {
+        DefaultScope.launch(Dispatchers.IO) { rootSnapshot = root.snapshot() }
+    }
+
     val indexingPreferenceKey
         get() = "enable_indexing_${root.hashCode()}"
 
@@ -91,22 +95,27 @@ class FileTreeTab(val root: FileObject) : DrawerTab() {
             }
         }
 
-        FileTree(
-            modifier = Modifier.fillMaxSize().systemBarsPadding(),
-            rootNode = root.toFileTreeNode(),
-            viewModel = fileTreeViewModel.get()!!,
-            drawerViewModel = drawerViewModel!!,
-            onFileClick = { node ->
-                scope.launch(Dispatchers.IO) {
-                    mainViewModel?.editorManager?.openFile(node.file, projectRoot = root, switchToTab = true)
+        val rootNode = rootEntry?.toFileTreeNode()
+        rootNode?.let { node ->
+            val viewModel = fileTreeViewModel.get()!!
 
-                    if (!Settings.keep_drawer_locked) {
-                        drawerStateRef.get()?.close()
+            FileTree(
+                modifier = Modifier.fillMaxSize().systemBarsPadding(),
+                rootNode = node,
+                viewModel = viewModel,
+                drawerViewModel = drawerViewModel!!,
+                onFileClick = { clickedNode ->
+                    scope.launch(Dispatchers.IO) {
+                        mainViewModel?.editorManager?.openFile(clickedNode.file, projectRoot = root, switchToTab = true)
+
+                        if (!Settings.keep_drawer_locked) {
+                            drawerStateRef.get()?.close()
+                        }
                     }
-                }
-            },
-            onSearchClick = { searchDialog = true },
-        )
+                },
+                onSearchClick = { searchDialog = true },
+            )
+        }
 
         if (searchDialog) {
             SearchSheet(
@@ -244,7 +253,7 @@ class FileTreeTab(val root: FileObject) : DrawerTab() {
     }
 
     override fun getName(): String {
-        return root.getAppropriateName()
+        return rootSnapshot?.getAppropriateName() ?: root.getAbsolutePath().substringAfterLast('/')
     }
 
     override fun getIcon(): Icon {
@@ -261,11 +270,7 @@ class FileTreeTab(val root: FileObject) : DrawerTab() {
     }
 
     override fun equals(other: Any?): Boolean {
-        if (other !is FileTreeTab) {
-            return false
-        }
-
-        return other.root == root
+        return other is FileTreeTab && other.root == root
     }
 
     override fun hashCode(): Int {
@@ -273,10 +278,11 @@ class FileTreeTab(val root: FileObject) : DrawerTab() {
     }
 
     override fun isSupported(): Boolean {
-        if (runBlocking { !root.exists() } || !root.isDirectory()) {
-            val drawerViewModel = MainActivity.instance?.drawerViewModel ?: return false
-            drawerViewModel.removeDrawerTab(this@FileTreeTab, true)
-            return false
+        DefaultScope.launch(Dispatchers.IO) {
+            if (!root.isDirectory() || !root.exists()) {
+                val drawerViewModel = MainActivity.instance?.drawerViewModel
+                drawerViewModel?.removeDrawerTab(this@FileTreeTab, true)
+            }
         }
         return true
     }

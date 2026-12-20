@@ -2,6 +2,7 @@ package com.rk.runner
 
 import android.app.Activity
 import android.content.Context
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.settings.Preference
@@ -31,9 +32,9 @@ abstract class Runner {
 }
 
 abstract class FileRunner : Runner() {
-    abstract fun matcher(fileObject: FileObject): Boolean
+    abstract fun matcher(fileEntry: FileEntry): Boolean
 
-    abstract suspend fun run(activity: Activity, fileObject: FileObject)
+    abstract suspend fun run(activity: Activity, fileEntry: FileEntry)
 }
 
 abstract class ProjectRunner : Runner() {

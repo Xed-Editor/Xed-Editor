@@ -43,10 +43,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainViewModel
 import com.rk.components.XedDialog
 import com.rk.components.compose.utils.addIf
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.toFileWrapper
 import com.rk.filetree.FileIcon
-import com.rk.filetree.getAppropriateName
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
 import com.rk.tabs.editor.EditorTab
@@ -58,7 +58,7 @@ import java.io.File
 fun FileSearchDialog(
     mainViewModel: MainViewModel,
     searchViewModel: SearchViewModel,
-    projectFile: FileObject,
+    projectFileEntry: FileEntry,
     onFinish: () -> Unit,
     onSelect: (FileObject, FileObject) -> Unit,
 ) {
@@ -69,15 +69,18 @@ fun FileSearchDialog(
     val isSearchingFiles by searchViewModel.isSearchingFiles.collectAsStateWithLifecycle()
     val fileSearchResults by searchViewModel.fileSearchResults.collectAsStateWithLifecycle()
     val isIndexingMap by searchViewModel.isIndexing.collectAsStateWithLifecycle()
-    val isIndexingProject = isIndexingMap[projectFile] == true
+    val isIndexingProject = isIndexingMap[projectFileEntry.file] == true
 
     val editorTab = mainViewModel.currentVisibleTab as? EditorTab
+    val appropriateName = projectFileEntry.snapshot.name
     val textFieldState =
         rememberTextFieldState(editorTab?.editorState?.editor?.get()?.getSelectedText() ?: fileSearchQuery)
 
     LaunchedEffect(textFieldState.text) { searchViewModel.setFileSearchQuery(textFieldState.text.toString()) }
 
-    LaunchedEffect(isIndexingProject, fileSearchQuery) { searchViewModel.launchFileSearch(context, projectFile) }
+    LaunchedEffect(isIndexingProject, fileSearchQuery) {
+        searchViewModel.launchFileSearch(context, projectFileEntry.file)
+    }
 
     val viewportHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     XedDialog(onDismissRequest = onFinish, modifier = Modifier.imePadding()) {
@@ -90,7 +93,7 @@ fun FileSearchDialog(
                 placeholder = { Text(text = stringResource(strings.enter_name)) },
                 supportingText = {
                     Text(
-                        text = stringResource(strings.searching_in).fillPlaceholders(projectFile.getAppropriateName()),
+                        text = stringResource(strings.searching_in).fillPlaceholders(appropriateName),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -125,7 +128,13 @@ fun FileSearchDialog(
             LazyColumn(modifier = Modifier.padding(vertical = 8.dp)) {
                 items(items = fileSearchResults, key = { it }) { codeLine ->
                     Box(modifier = Modifier.animateItem()) {
-                        SearchItem(File(codeLine.path).toFileWrapper(), projectFile, onFinish, onSelect)
+                        SearchItem(
+                            fileObject = File(codeLine.path).toFileWrapper(),
+                            fileName = codeLine.fileName,
+                            projectFile = projectFileEntry.file,
+                            onDismissRequest = onFinish,
+                            onSelect = onSelect,
+                        )
                     }
                 }
             }
@@ -136,11 +145,12 @@ fun FileSearchDialog(
 @Composable
 fun SearchItem(
     fileObject: FileObject,
+    fileName: String,
     projectFile: FileObject,
     onDismissRequest: () -> Unit,
     onSelect: (FileObject, FileObject) -> Unit,
 ) {
-    val isHidden = fileObject.getName().startsWith(".") || fileObject.getAbsolutePath().contains("/.")
+    val isHidden = fileName.startsWith(".") || fileObject.getAbsolutePath().contains("/.")
     val fileNameColor = getFileColor(fileObject) ?: Color.Unspecified
 
     Row(
@@ -160,7 +170,7 @@ fun SearchItem(
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             Text(
-                text = fileObject.getAppropriateName(),
+                text = fileName,
                 color = fileNameColor,
                 style = MaterialTheme.typography.bodyLarge,
             )

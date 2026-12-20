@@ -126,7 +126,12 @@ open class EditorTab(
 
     val scope = CoroutineScope(Dispatchers.Default)
 
-    override var title by mutableStateOf(customTitle ?: file?.getName() ?: strings.temp_file.getString())
+    override var title by
+        mutableStateOf(
+            customTitle
+                ?: file?.let { fileSnapshot?.name ?: strings.loading.getString() }
+                ?: strings.temp_file.getString()
+        )
 
     val editorState by mutableStateOf(CodeEditorState(initialContent))
 
@@ -184,6 +189,8 @@ open class EditorTab(
                 editorState.textmateScope = FileTypeManager.fromExtension(fallbackExtension).textmateScope
                 return@launch
             }
+
+            scope.launch(Dispatchers.IO) { fileSnapshot = file.snapshot() }
 
             scope.launch(Dispatchers.IO) {
                 val parent = file.getParentFile()
@@ -466,16 +473,17 @@ open class EditorTab(
     fun saveAs() {
         val file = file
         val extension = FileTypeManager.fromScope(editorState.textmateScope).extensions.firstOrNull() ?: "txt"
-        val defaultName = file?.getName() ?: "$title.$extension"
+        val defaultName = fileSnapshot?.name ?: "$title.$extension"
 
         MainActivity.instance?.apply {
             fileManager.createNewFile(mimeType = "*/*", title = defaultName) {
                 if (it != null) {
                     this@EditorTab.file = it
-                    title = it.getName()
-                    editorState.textmateScope = FileTypeManager.fromFileName(it.getName()).textmateScope
 
                     scope.launch {
+                        title = it.getName()
+                        editorState.textmateScope = FileTypeManager.fromFileName(it.getName()).textmateScope
+
                         // The user explicitly picked this destination, so there is nothing to protect on it
                         if (!write(checkConflict = false)) return@launch
                         searchViewModel.get()?.syncIndex(it)
@@ -546,7 +554,7 @@ open class EditorTab(
             Column {
                 if (editorState.showDiskConflictDialog) {
                     DiskConflictDialog(
-                        fileName = file?.getName() ?: title,
+                        fileName = fileSnapshot?.name ?: title,
                         onReload = ::reloadFromDisk,
                         onOverwrite = ::overwriteDisk,
                         onCancel = { editorState.showDiskConflictDialog = false },
@@ -659,7 +667,7 @@ open class EditorTab(
                     editorState.notices.collectAsStateWithLifecycle().value.forEach { (id, notice) -> notice(id) }
                 }
 
-                val fileExtension = file?.getExtension() ?: fallbackExtension
+                val fileExtension = fileSnapshot?.extension ?: fallbackExtension
                 val intelligentFeatures =
                     IntelligentFeatureRegistry.allFeatures.filter { feature ->
                         feature.supportedExtensions.contains(fileExtension) && feature.isEnabled()
@@ -680,7 +688,7 @@ open class EditorTab(
                             editorState.isDirty = true
                         }
 
-                        if (file?.getName() == ".editorconfig" && Settings.enable_editorconfig) {
+                        if (fileSnapshot?.name == ".editorconfig" && Settings.enable_editorconfig) {
                             showNotice(EDITORCONFIG_NOTICE_KEY) { id -> EditorConfigNotice(id) }
                         }
                     },

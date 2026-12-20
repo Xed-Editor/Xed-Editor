@@ -283,6 +283,7 @@ interface FileObject : Serializable {
     suspend fun snapshot(): FileSnapshot =
         withContext(Dispatchers.IO) {
             FileSnapshot(
+                absolutePath = getAbsolutePath(),
                 name = getName(),
                 extension = getExtension(),
                 isFile = isFile(),

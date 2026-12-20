@@ -30,8 +30,8 @@ import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
 import com.rk.drawer.DrawerViewModel
+import com.rk.file.getAppropriateName
 import com.rk.filetree.FileTreeTab
-import com.rk.filetree.getAppropriateName
 import com.rk.icons.XedIcon
 
 @Composable
@@ -40,7 +40,7 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
     val currentDrawerTabIndex by drawerViewModel.currentDrawerTabIndex.collectAsStateWithLifecycle()
 
     val currentDrawerTab = drawerTabs.getOrNull(currentDrawerTabIndex)
-    val currentProject = (currentDrawerTab as? FileTreeTab)?.root
+    val currentProject = (currentDrawerTab as? FileTreeTab)?.rootSnapshot
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -48,8 +48,9 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             currentProject?.let { project ->
+                val appropriateName = currentProject.getAppropriateName()
                 Text(
-                    text = project.getAppropriateName(),
+                    text = appropriateName,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -62,7 +63,7 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = project.getAbsolutePath(),
+                    text = project.absolutePath,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center,

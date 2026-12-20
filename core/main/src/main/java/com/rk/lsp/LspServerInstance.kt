@@ -17,7 +17,7 @@ import com.rk.DefaultScope
 import com.rk.activities.main.MainActivity
 import com.rk.events.Events
 import com.rk.events.LSPEvent
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.icons.Error
 import com.rk.icons.XedIcons
 import com.rk.resources.strings
@@ -68,9 +68,9 @@ data class LspLogEntry(
 data class LspServerInstance(
     val server: LspServer,
     internal val lspProject: LspProject,
-    val projectRoot: FileObject,
+    val projectEntry: FileEntry,
 ) {
-    val id = "${server.id}_${projectRoot.getAbsolutePath().hashCode()}"
+    val id = "${server.id}_${projectEntry.snapshot.absolutePath.hashCode()}"
 
     private val _status = MutableStateFlow(LspConnectionStatus.NOT_RUNNING)
     val status: StateFlow<LspConnectionStatus> = _status.asStateFlow()

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import com.rk.file.BuiltinFileType
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.resources.getString
@@ -21,14 +22,15 @@ object MarkdownRunner : FileRunner() {
     override val label = strings.markdown_preview.getString()
     override val description = strings.markdown_preview_desc.getString()
 
-    override fun matcher(fileObject: FileObject): Boolean {
+    override fun matcher(fileEntry: FileEntry): Boolean {
+        val name = fileEntry.snapshot.name
         val markdownExtensions = BuiltinFileType.MARKDOWN.extensions.joinToString("|")
-        return Regex(".*\\.($markdownExtensions)$").matches(fileObject.getName())
+        return Regex(".*\\.($markdownExtensions)$").matches(name)
     }
 
-    override suspend fun run(activity: Activity, fileObject: FileObject) {
+    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
         val intent = Intent(activity, MDViewer::class.java)
-        toPreviewFile = fileObject
+        toPreviewFile = fileEntry.file
         activity.startActivity(intent)
     }
 

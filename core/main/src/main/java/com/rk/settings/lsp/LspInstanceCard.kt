@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.rk.activities.settings.SettingsRoutes
-import com.rk.filetree.getAppropriateName
+import com.rk.file.getAppropriateName
 import com.rk.lsp.LspConnectionStatus
 import com.rk.lsp.LspServerInstance
 import com.rk.lsp.StatusIcon
@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LspInstanceCard(instance: LspServerInstance, navController: NavHostController) {
     val scope = rememberCoroutineScope()
+    val appropriateName = instance.projectEntry.snapshot.getAppropriateName()
 
     Surface(
         modifier =
@@ -67,9 +68,9 @@ fun LspInstanceCard(instance: LspServerInstance, navController: NavHostControlle
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = instance.projectRoot.getAppropriateName(), style = MaterialTheme.typography.titleMedium)
+                    Text(text = appropriateName, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = instance.projectRoot.getAbsolutePath(),
+                        text = instance.projectEntry.snapshot.absolutePath,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainActivity
@@ -22,6 +23,7 @@ import com.rk.events.FileEvent
 import com.rk.file.FileObject
 import com.rk.file.FileOperations
 import com.rk.file.FileValidation
+import com.rk.file.getAppropriateName
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
@@ -40,7 +42,7 @@ fun FileActionDialogs(
     context: Context,
 ) {
     val showRenameDialog by viewModel.showRenameDialog.collectAsStateWithLifecycle()
-    val renameFile by viewModel.renameFile.collectAsStateWithLifecycle()
+    val renameEntry by viewModel.renameFileEntry.collectAsStateWithLifecycle()
     val renameValue by viewModel.renameValue.collectAsStateWithLifecycle()
     val renameError by viewModel.renameError.collectAsStateWithLifecycle()
     val showDeleteConfirmation by viewModel.showDeleteConfirmation.collectAsStateWithLifecycle()
@@ -58,13 +60,15 @@ fun FileActionDialogs(
     val projectConfirmationRoot by viewModel.projectConfirmationRoot.collectAsStateWithLifecycle()
 
     if (showRenameDialog) {
-        val file = renameFile ?: return
+        val fileEntry = renameEntry ?: return
         SingleInputDialog(
-            title = if (file.isFile()) stringResource(strings.rename_file) else stringResource(strings.rename_folder),
+            title =
+                if (fileEntry.snapshot.isFile) stringResource(strings.rename_file)
+                else stringResource(strings.rename_folder),
             inputLabel = stringResource(id = strings.new_name),
             inputValue = renameValue,
             errorMessage = renameError,
-            confirmEnabled = renameValue.isNotBlank() && renameValue != file.getName(),
+            confirmEnabled = renameValue.isNotBlank() && renameValue != fileEntry.snapshot.name,
             confirmText = stringResource(strings.rename),
             onInputValueChange = {
                 viewModel.setRenameValue(it)
@@ -77,21 +81,21 @@ fun FileActionDialogs(
             onConfirm = {
                 val newName = renameValue
                 scope.launch {
-                    val oldPath = file.getAbsolutePath()
+                    val oldPath = fileEntry.file.getAbsolutePath()
                     val mainViewModel = MainActivity.instance?.viewModel
                     val tabsToRename =
                         mainViewModel?.editorTabs?.filterWithFiles { _, file -> file.getAbsolutePath() == oldPath }
                             ?: emptyList()
 
-                    val success = file.renameTo(newName)
+                    val success = fileEntry.file.renameTo(newName)
                     if (!success) {
                         toast(strings.rename_failed)
                         return@launch
                     }
 
-                    Events.publish(FileEvent.Renamed(file, oldPath))
+                    Events.publish(FileEvent.Renamed(fileEntry.file, oldPath))
 
-                    val parentFile = file.getParentFile() ?: return@launch
+                    val parentFile = fileEntry.file.getParentFile() ?: return@launch
                     viewModel.updateCache(parentFile)
 
                     tabsToRename.forEach {
@@ -230,8 +234,9 @@ fun FileActionDialogs(
 
     if (showCloseProjectConfirmation) {
         val root = projectConfirmationRoot ?: return
+        val projectName by produceState("", root) { value = root.getAppropriateName() }
         ProjectCloseConfirmationDialog(
-            projectName = root.getAppropriateName(),
+            projectName = projectName,
             onConfirm = {
                 drawerViewModel.removeFileTreeTab(root)
                 viewModel.closeCloseProjectConfirmation()
@@ -271,7 +276,8 @@ fun DeleteConfirmationDialog(files: List<FileObject>, onConfirm: () -> Unit, onD
             Column {
                 val text =
                     if (files.size == 1) {
-                        stringResource(strings.ask_deletion_one).fillPlaceholders(files.first().getName())
+                        stringResource(strings.ask_deletion_one)
+                            .fillPlaceholders(files.first().getAbsolutePath().substringAfterLast('/'))
                     } else {
                         stringResource(strings.ask_deletion_many).fillPlaceholders(files.size)
                     }

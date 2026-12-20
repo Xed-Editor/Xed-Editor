@@ -81,12 +81,13 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
     val addDialog by GlobalDialogs.addDialog.collectAsStateWithLifecycle()
     val fileSearchDialog by GlobalDialogs.fileSearchDialog.collectAsStateWithLifecycle()
     val codeSearchDialog by GlobalDialogs.codeSearchDialog.collectAsStateWithLifecycle()
+    val currentRootEntry = currentDrawerTab?.rootEntry
 
-    if (fileSearchDialog && currentDrawerTab is FileTreeTab) {
+    if (fileSearchDialog && currentDrawerTab is FileTreeTab && currentRootEntry != null) {
         FileSearchDialog(
             mainViewModel = viewModel,
             searchViewModel = searchViewModel.get()!!,
-            projectFile = currentDrawerTab.root,
+            projectFileEntry = currentRootEntry,
             onFinish = { GlobalDialogs.fileSearchDialog.value = false },
             onSelect = { projectFile, fileObject ->
                 scope.launch {
@@ -107,11 +108,11 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
         )
     }
 
-    if (codeSearchDialog && currentDrawerTab is FileTreeTab) {
+    if (codeSearchDialog && currentDrawerTab is FileTreeTab && currentRootEntry != null) {
         CodeSearchDialog(
             mainViewModel = viewModel,
             searchViewModel = searchViewModel.get()!!,
-            projectFile = currentDrawerTab.root,
+            projectFileEntry = currentRootEntry,
             onFinish = { GlobalDialogs.codeSearchDialog.value = false },
         )
     }

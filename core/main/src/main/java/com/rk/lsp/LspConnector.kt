@@ -158,7 +158,7 @@ class LspConnector(
             }
         }
 
-    private fun LspServer.createServerDefinition(
+    private suspend fun LspServer.createServerDefinition(
         scope: CoroutineScope,
         fileExt: String,
         lspProject: LspProject,
@@ -168,7 +168,7 @@ class LspConnector(
             LspServerInstance(
                     server = this@createServerDefinition,
                     lspProject = lspProject,
-                    projectRoot = projectFile,
+                    projectEntry = projectFile.entry(),
                 )
                 .also { addInstance(it) }
 

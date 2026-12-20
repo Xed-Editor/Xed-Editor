@@ -1,6 +1,5 @@
 package com.rk.filetree
 
-import android.os.Environment
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,10 +48,8 @@ import com.rk.components.XedDropdownMenuItem
 import com.rk.drawer.DrawerViewModel
 import com.rk.file.FileObject
 import com.rk.icons.XedIcon
-import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
-import com.rk.utils.application
 import kotlin.math.min
 import kotlinx.coroutines.launch
 
@@ -171,7 +168,11 @@ private fun SelectionActions(
             newActions
                 .filter { action ->
                     when (action) {
-                        is FileAction -> action.isEnabled(selectedFiles.first(), rootNode.file)
+                        is FileAction ->
+                            action.isEnabled(
+                                selectedFiles.first().entry(),
+                                rootNode.fileEntry,
+                            )
                         is MultiFileAction -> action.isEnabled(selectedFiles, rootNode.file)
                         else -> true
                     }
@@ -204,13 +205,22 @@ private fun SelectionActions(
             toolbarActions.forEach { action ->
                 when (action) {
                     is FileAction -> {
-                        val file = selectedFiles.first() // Is safe because of the check in getActions()
+                        // Is safe because of the check in getActions()
+                        val file = selectedFiles.first()
                         IconButton(
                             enabled = action in enabledActions,
                             onClick = {
-                                val context =
-                                    FileActionContext(file, rootNode.file, viewModel, drawerViewModel, context)
-                                scope.launch { action.execute(context) }
+                                scope.launch {
+                                    val context =
+                                        FileActionContext(
+                                            file.entry(),
+                                            rootNode.fileEntry,
+                                            viewModel,
+                                            drawerViewModel,
+                                            context,
+                                        )
+                                    action.execute(context)
+                                }
 
                                 viewModel.unselectAllFiles(rootNode.file)
                             },
@@ -222,15 +232,17 @@ private fun SelectionActions(
                         IconButton(
                             enabled = action in enabledActions,
                             onClick = {
-                                val context =
-                                    MultiFileActionContext(
-                                        selectedFiles,
-                                        rootNode.file,
-                                        viewModel,
-                                        drawerViewModel,
-                                        context,
-                                    )
-                                scope.launch { action.execute(context) }
+                                scope.launch {
+                                    val context =
+                                        MultiFileActionContext(
+                                            selectedFiles.map { it.entry() },
+                                            rootNode.fileEntry,
+                                            viewModel,
+                                            drawerViewModel,
+                                            context,
+                                        )
+                                    action.execute(context)
+                                }
 
                                 viewModel.unselectAllFiles(rootNode.file)
                             },
@@ -257,15 +269,17 @@ private fun SelectionActions(
                                         leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                         enabled = action in enabledActions,
                                         onClick = {
-                                            val context =
-                                                FileActionContext(
-                                                    file,
-                                                    rootNode.file,
-                                                    viewModel,
-                                                    drawerViewModel,
-                                                    context,
-                                                )
-                                            scope.launch { action.execute(context) }
+                                            scope.launch {
+                                                val context =
+                                                    FileActionContext(
+                                                        file.entry(),
+                                                        rootNode.fileEntry,
+                                                        viewModel,
+                                                        drawerViewModel,
+                                                        context,
+                                                    )
+                                                action.execute(context)
+                                            }
 
                                             viewModel.unselectAllFiles(rootNode.file)
                                             expanded = false
@@ -278,15 +292,17 @@ private fun SelectionActions(
                                         leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                         enabled = action in enabledActions,
                                         onClick = {
-                                            val context =
-                                                MultiFileActionContext(
-                                                    selectedFiles,
-                                                    rootNode.file,
-                                                    viewModel,
-                                                    drawerViewModel,
-                                                    context,
-                                                )
-                                            scope.launch { action.execute(context) }
+                                            scope.launch {
+                                                val context =
+                                                    MultiFileActionContext(
+                                                        selectedFiles.map { it.entry() },
+                                                        rootNode.fileEntry,
+                                                        viewModel,
+                                                        drawerViewModel,
+                                                        context,
+                                                    )
+                                                action.execute(context)
+                                            }
 
                                             viewModel.unselectAllFiles(rootNode.file)
                                             expanded = false
@@ -395,15 +411,5 @@ private fun FileTreeActions(viewModel: FileTreeViewModel, onSearchClick: () -> U
                 },
             )
         }
-    }
-}
-
-fun FileObject.getAppropriateName(): String {
-    return if (getAbsolutePath() == Environment.getExternalStorageDirectory().absolutePath) {
-        strings.storage.getString()
-    } else if (getAbsolutePath() == application?.filesDir?.parentFile?.absolutePath) {
-        strings.private_files.getString()
-    } else {
-        getName()
     }
 }

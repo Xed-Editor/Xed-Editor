@@ -25,7 +25,7 @@ object TabRegistry {
         registeredTabs.values.remove(tabFactory)
     }
 
-    fun getTab(
+    suspend fun getTab(
         file: FileObject,
         projectRoot: FileObject?,
         scopeRoot: FileObject?,

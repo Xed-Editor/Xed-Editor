@@ -8,7 +8,7 @@ import androidx.core.net.toUri
 import com.rk.activities.settings.SettingsRoutes
 import com.rk.activities.settings.settingsNavController
 import com.rk.file.BuiltinFileType
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.icons.Icon
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
@@ -27,9 +27,10 @@ object HtmlRunner : FileRunner() {
     override val label = strings.html_preview.getString()
     override val description = strings.html_preview_desc.getString()
 
-    override fun matcher(fileObject: FileObject): Boolean {
+    override fun matcher(fileEntry: FileEntry): Boolean {
+        val name = fileEntry.snapshot.name
         val htmlExtensions = BuiltinFileType.HTML.extensions.joinToString("|")
-        return Regex(".*\\.($htmlExtensions|svg)$").matches(fileObject.getName())
+        return Regex(".*\\.($htmlExtensions|svg)$").matches(name)
     }
 
     override val hasSettings = true
@@ -38,12 +39,12 @@ object HtmlRunner : FileRunner() {
         settingsNavController.get()?.navigate(SettingsRoutes.HtmlRunner.route)
     }
 
-    override suspend fun run(activity: Activity, fileObject: FileObject) {
+    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
         stop()
 
         val port = Settings.http_server_port
         try {
-            httpServer = HttpServer(activity, port, fileObject.getParentFile() ?: fileObject)
+            httpServer = HttpServer(activity, port, fileEntry.file.getParentFile() ?: fileEntry.file)
         } catch (_: BindException) {
             toast(strings.http_server_port_error.getFilledString(port))
             return
@@ -52,7 +53,8 @@ object HtmlRunner : FileRunner() {
         val address = "http://localhost:$port"
         toast(strings.http_server_at.getFilledString(address))
 
-        val url = "$address/${fileObject.getName()}"
+        val name = fileEntry.snapshot.name
+        val url = "$address/$name"
         if (Settings.launch_in_browser) {
             val intent = Intent(Intent.ACTION_VIEW, url.toUri())
             activity.startActivity(intent)

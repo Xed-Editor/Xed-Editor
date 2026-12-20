@@ -57,7 +57,7 @@ fun FileTreeNodeItem(
     viewModel: FileTreeViewModel,
 ) {
     val file = node.file
-    val isHidden = file.getName().startsWith(".")
+    val isHidden = node.name.startsWith(".")
     if (isHidden && !Settings.show_hidden_files_drawer) return
 
     val expandedNodes by viewModel.expandedNodes.collectAsStateWithLifecycle()
@@ -176,7 +176,9 @@ fun FileTreeNodeItem(
                 Spacer(modifier = Modifier.width(24.dp))
             }
 
-            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(file, isExpanded = isExpanded) }
+            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) {
+                FileIcon(node.fileSnapshot, isExpanded = isExpanded)
+            }
 
             Spacer(modifier = Modifier.width(8.dp))
 

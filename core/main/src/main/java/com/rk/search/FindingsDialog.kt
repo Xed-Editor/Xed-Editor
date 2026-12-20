@@ -30,7 +30,7 @@ import com.rk.utils.rememberNumberFormatter
 
 @Composable
 fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>, onFinish: () -> Unit) {
-    val grouped = codeItems.groupBy { it.file }
+    val grouped = codeItems.groupBy { it.fileEntry }
 
     val numberFormatter = rememberNumberFormatter()
     val resultCount by remember { derivedStateOf { numberFormatter.format(codeItems.size) } }
@@ -44,7 +44,7 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                 Spacer(modifier = Modifier.height(16.dp))
 
                 LazyColumn {
-                    grouped.forEach { (fileObject, codeItems) ->
+                    grouped.forEach { (fileEntry, codeItems) ->
                         item {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -52,7 +52,7 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                                     Modifier.addIf(codeItems.first().isHidden) { alpha(0.5f) }
                                         .padding(top = 8.dp, bottom = 4.dp),
                             ) {
-                                FileIcon(file = fileObject, iconTint = MaterialTheme.colorScheme.primary)
+                                FileIcon(snapshot = fileEntry.snapshot, iconTint = MaterialTheme.colorScheme.primary)
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -60,9 +60,9 @@ fun FindingsDialog(title: String, description: String, codeItems: List<CodeItem>
                                     text =
                                         if (codeItems.first().isOpen) {
                                             stringResource(strings.file_name_opened)
-                                                .fillPlaceholders(fileObject.getName())
+                                                .fillPlaceholders(fileEntry.snapshot.name)
                                         } else {
-                                            fileObject.getName()
+                                            fileEntry.snapshot.name
                                         },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,

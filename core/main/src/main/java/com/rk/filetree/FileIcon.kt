@@ -1,6 +1,5 @@
 package com.rk.filetree
 
-import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -10,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
@@ -29,7 +28,7 @@ private val gradle = drawables.gradle
 private val info = drawables.info
 
 /**
- * Displays a file icon for a given [FileObject].
+ * Displays a file icon for given information about a file.
  *
  * The icon is tinted with the secondary color if it is a file. If it is a folder or archive, it is tinted with the
  * folder surface color.
@@ -38,20 +37,30 @@ private val info = drawables.info
  * - ✔ Icon pack (uses the icon from the icon pack if available, otherwise uses the builtin icon)
  * - ✔ Tint (applyTint property in icon pack or builtin icon tint)
  *
- * @param file The [FileObject] to display the icon for.
+ * @param fileName The name of the file.
+ * @param isFile Whether the file is a file.
+ * @param isDirectory Whether the file is a directory.
+ * @param isSymlink Whether the file is a symlink.
  * @param iconTint Optional override for the icon tint.
  * @param isExpanded Whether the file is expanded.
  */
 @Composable
-fun FileIcon(file: FileObject, iconTint: Color? = null, isExpanded: Boolean = false) {
-    val iconPackFile = currentIconPack.value?.getIconFileForFile(file, isExpanded)
+fun FileIcon(
+    fileName: String,
+    isFile: Boolean,
+    isDirectory: Boolean,
+    isSymlink: Boolean = false,
+    iconTint: Color? = null,
+    isExpanded: Boolean = false,
+) {
+    val iconPackFile = currentIconPack.value?.getIconFileForName(fileName, isDirectory, isExpanded)
     val imageLoader = rememberSvgImageLoader()
 
     val icon =
         when {
-            file.isFile() -> getBuiltInFileIcon(file)
-            file.isDirectory() -> Icon.ResourceIcon(folder)
-            file.isSymlink() -> Icon.ResourceIcon(fileSymlink)
+            isFile -> getBuiltInFileIcon(fileName)
+            isDirectory -> Icon.ResourceIcon(folder)
+            isSymlink -> Icon.ResourceIcon(fileSymlink)
             else -> Icon.ResourceIcon(unknown)
         }
 
@@ -74,6 +83,32 @@ fun FileIcon(file: FileObject, iconTint: Color? = null, isExpanded: Boolean = fa
     } else {
         XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
     }
+}
+
+/**
+ * Displays a file icon for a given [FileSnapshot].
+ *
+ * The icon is tinted with the secondary color if it is a file. If it is a folder or archive, it is tinted with the
+ * folder surface color.
+ *
+ * Supports:
+ * - ✔ Icon pack (uses the icon from the icon pack if available, otherwise uses the builtin icon)
+ * - ✔ Tint (applyTint property in icon pack or builtin icon tint)
+ *
+ * @param snapshot The snapshot of the file.
+ * @param iconTint Optional override for the icon tint.
+ * @param isExpanded Whether the file is expanded.
+ */
+@Composable
+fun FileIcon(snapshot: FileSnapshot, iconTint: Color? = null, isExpanded: Boolean = false) {
+    FileIcon(
+        fileName = snapshot.name,
+        isFile = snapshot.isFile,
+        isDirectory = snapshot.isDirectory,
+        isSymlink = snapshot.isSymlink,
+        iconTint = iconTint,
+        isExpanded = isExpanded,
+    )
 }
 
 /**
@@ -126,7 +161,6 @@ fun FileNameIcon(fileName: String, isDirectory: Boolean, iconTint: Color? = null
  * - ✔ Icon pack (uses the icon from the icon pack if available, otherwise uses the builtin icon)
  * - ✘ Tint (applyTint property in icon pack or builtin icon tint)
  *
- * @param context The [Context] for operations.
  * @param fileName The name of the file.
  * @param isDirectory Whether the file is a directory.
  * @return A [Drawable] representing the file icon.
@@ -156,5 +190,3 @@ private fun getBuiltInFileIcon(fileName: String): Icon =
             type.iconOverride?.get(ext) ?: type.icon ?: Icon.ResourceIcon(plain_file)
         }
     }
-
-private fun getBuiltInFileIcon(file: FileObject): Icon = getBuiltInFileIcon(file.getName())

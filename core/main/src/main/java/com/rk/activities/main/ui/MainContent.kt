@@ -410,7 +410,7 @@ private fun TabItemContent(
             }
         }
 
-        tab.file?.let {
+        tab.fileEntry?.let {
             DropdownMenu(expanded = showFileActionMenu, onDismissRequest = { showFileActionMenu = false }) {
                 val root = (tab as? EditorTab)?.projectRoot
                 val scope = rememberCoroutineScope()
@@ -418,13 +418,13 @@ private fun TabItemContent(
                 var enabledActions by remember(it) { mutableStateOf<Set<BaseFileAction>>(emptySet()) }
 
                 LaunchedEffect(it, root) {
-                    actions = FileActionProvider.getActions(it, root)
+                    actions = FileActionProvider.getActions(it.file, root)
                     enabledActions =
                         actions
                             .filter { action ->
                                 when (action) {
-                                    is FileAction -> action.isEnabled(it, root)
-                                    is MultiFileAction -> action.isEnabled(listOf(it), root)
+                                    is FileAction -> action.isEnabled(it, root?.entry())
+                                    is MultiFileAction -> action.isEnabled(listOf(it.file), root)
                                     else -> true
                                 }
                             }
@@ -439,9 +439,17 @@ private fun TabItemContent(
                                 leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                 enabled = action in enabledActions,
                                 onClick = {
-                                    val context =
-                                        FileActionContext(it, root, fileTreeViewModel, drawerViewModel, context)
-                                    scope.launch { action.execute(context) }
+                                    scope.launch {
+                                        val context =
+                                            FileActionContext(
+                                                it,
+                                                root?.entry(),
+                                                fileTreeViewModel,
+                                                drawerViewModel,
+                                                context,
+                                            )
+                                        action.execute(context)
+                                    }
                                     showFileActionMenu = false
                                 },
                             )
@@ -453,9 +461,17 @@ private fun TabItemContent(
                                 leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                 enabled = action in enabledActions,
                                 onClick = {
-                                    val context =
-                                        MultiFileActionContext(files, root, fileTreeViewModel, drawerViewModel, context)
-                                    scope.launch { action.execute(context) }
+                                    scope.launch {
+                                        val context =
+                                            MultiFileActionContext(
+                                                files,
+                                                root?.entry(),
+                                                fileTreeViewModel,
+                                                drawerViewModel,
+                                                context,
+                                            )
+                                        action.execute(context)
+                                    }
                                     showFileActionMenu = false
                                 },
                             )
@@ -467,15 +483,15 @@ private fun TabItemContent(
     }
 
     val fileColor = getFileColor(tab.file)
-    val file = tab.file
+    val fileSnapshot = tab.fileSnapshot
     val icon = tab.icon
 
-    if (showIcon && file != null) {
+    if (showIcon && fileSnapshot != null) {
         LeadingIconXedTab(
             modifier = tabModifier,
             selected = isSelected,
             onClick = onClick,
-            icon = { FileIcon(file = file, iconTint = LocalContentColor.current) },
+            icon = { FileIcon(snapshot = fileSnapshot, iconTint = LocalContentColor.current) },
             text = tabText,
             selectedContentColor = fileColor,
             unselectedContentColor = fileColor,

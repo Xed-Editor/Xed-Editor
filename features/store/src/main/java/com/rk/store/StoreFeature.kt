@@ -18,7 +18,7 @@ import com.rk.extension.api.IntentHandler
 import com.rk.feature.Feature
 import com.rk.file.FileWrapper
 import com.rk.file.copyToTempDir
-import com.rk.filetree.isXedPackage
+import com.rk.file.isXedPackage
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.getString

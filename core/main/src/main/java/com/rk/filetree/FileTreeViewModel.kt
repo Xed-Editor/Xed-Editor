@@ -6,8 +6,11 @@ import com.rk.activities.main.ui.searchViewModel
 import com.rk.events.Events
 import com.rk.events.FileTreeEvent
 import com.rk.extension.api.XedExtensionPoint
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.ZipFileObject
+import com.rk.file.getAppropriateName
+import com.rk.file.isZip
 import com.rk.search.utils.GlobExcluder
 import com.rk.settings.Settings
 import kotlin.time.Duration.Companion.milliseconds
@@ -19,21 +22,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-fun FileObject.toFileTreeNode(): FileTreeNode {
+suspend fun FileObject.toFileTreeNode(): FileTreeNode {
     return FileTreeNode(
         file = this,
+        fileSnapshot = this.snapshot(),
         isFile = isFile(),
         isExpandable = isDirectory() || isZip(),
         name = getAppropriateName(),
     )
 }
 
-fun FileObject.isZip(): Boolean {
-    return isFile() && getExtension().equals("zip", ignoreCase = true)
-}
-
-fun FileObject.isXedPackage(): Boolean {
-    return isFile() && getExtension().equals("xed", ignoreCase = true)
+fun FileEntry.toFileTreeNode(): FileTreeNode {
+    return FileTreeNode(
+        file = file,
+        fileSnapshot = snapshot,
+        isFile = snapshot.isFile,
+        isExpandable = snapshot.isDirectory || snapshot.isZip(),
+        name = snapshot.getAppropriateName(),
+    )
 }
 
 class FileTreeViewModel : ViewModel() {
@@ -41,8 +47,8 @@ class FileTreeViewModel : ViewModel() {
     private val _showRenameDialog = MutableStateFlow(false)
     val showRenameDialog = _showRenameDialog.asStateFlow()
 
-    private val _renameFile = MutableStateFlow<FileObject?>(null)
-    val renameFile = _renameFile.asStateFlow()
+    private val _renameFileEntry = MutableStateFlow<FileEntry?>(null)
+    val renameFileEntry = _renameFileEntry.asStateFlow()
 
     private val _renameValue = MutableStateFlow("")
     val renameValue = _renameValue.asStateFlow()
@@ -109,17 +115,17 @@ class FileTreeViewModel : ViewModel() {
         _sortMode.value = value
     }
 
-    fun showRenameDialog(file: FileObject) {
+    fun showRenameDialog(fileEntry: FileEntry) {
         _showRenameDialog.value = true
-        _renameValue.value = file.getName()
-        _renameFile.value = file
+        _renameValue.value = fileEntry.file.getAbsolutePath().substringAfterLast('/')
+        _renameFileEntry.value = fileEntry
     }
 
     fun closeRenameDialog() {
         _showRenameDialog.value = false
         _renameValue.value = ""
         _renameError.value = null
-        _renameFile.value = null
+        _renameFileEntry.value = null
     }
 
     fun showDeleteConfirmation(files: List<FileObject>, root: FileObject?) {
@@ -363,16 +369,18 @@ class FileTreeViewModel : ViewModel() {
     }
 
     fun updateCache(parent: FileObject) {
-        if (!parent.isDirectory() && !parent.isZip()) {
-            return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!parent.isDirectory() && !parent.isZip()) {
+                return@launch
+            }
+            searchViewModel.get()?.syncIndex(parent)
+
+            withContext(Dispatchers.Main) { Events.publish(FileTreeEvent.TreeSynchronized(parent)) }
+
+            _collapsedNameCache.update { it - parent }
+            _loadingStates.update { it + (parent to true) } // Mark as loading
+            loadAndCacheChildren(parent)
         }
-        searchViewModel.get()?.syncIndex(parent)
-
-        viewModelScope.launch { Events.publish(FileTreeEvent.TreeSynchronized(parent)) }
-
-        _collapsedNameCache.update { it - parent }
-        _loadingStates.update { it + (parent to true) } // Mark as loading
-        viewModelScope.launch(Dispatchers.IO) { loadAndCacheChildren(parent) }
     }
 
     fun isFileFocused(projectFile: FileObject, fileObject: FileObject) = _focusedFile.value[projectFile] == fileObject
@@ -461,7 +469,7 @@ class FileTreeViewModel : ViewModel() {
         }
     }
 
-    private fun toZipAwareFile(file: FileObject): FileObject {
+    private suspend fun toZipAwareFile(file: FileObject): FileObject {
         val effectiveFile =
             if (file !is ZipFileObject && file.isZip()) {
                 ZipFileObject(file, "")
@@ -498,14 +506,15 @@ class FileTreeViewModel : ViewModel() {
     private suspend fun sortAndFilterFiles(fileObjects: List<FileObject>): List<FileTreeNode> {
         val fileSizes = calculateFileSizes(fileObjects)
         val lastModifiedDates = calculateLastModifiedDates(fileObjects)
+        val nameMap = fileObjects.associateWith { it.getName().lowercase() }
+        val isDirMap = fileObjects.associateWith { it.isDirectory() }
 
         return fileObjects
             .sortedWith(
-                compareBy<FileObject> { !it.isDirectory() }
+                compareBy<FileObject> { !(isDirMap[it] ?: false) }
                     .thenComparator { f1, f2 ->
                         when (sortMode.value) {
-                            SortMode.SORT_BY_NAME ->
-                                f1.getName().lowercase().compareTo(f2.getName().lowercase()) // A -> Z
+                            SortMode.SORT_BY_NAME -> (nameMap[f1] ?: "").compareTo(nameMap[f2] ?: "") // A -> Z
                             SortMode.SORT_BY_SIZE ->
                                 (fileSizes[f2] ?: 0L).compareTo(fileSizes[f1] ?: 0L) // Biggest first
                             SortMode.SORT_BY_DATE ->

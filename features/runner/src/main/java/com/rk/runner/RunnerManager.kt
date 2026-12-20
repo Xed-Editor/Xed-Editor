@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import com.rk.DefaultScope
 import com.rk.events.Events
 import com.rk.extension.api.XedExtensionPoint
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.runner.runners.XedProjectRunner
@@ -51,18 +52,18 @@ object RunnerManager {
         _extensionRunners.remove(runner)
     }
 
-    fun isRunnable(fileObject: FileObject?, projectRoot: FileObject?): Boolean {
-        return getAvailableRunners(fileObject, projectRoot).isNotEmpty()
+    fun isRunnable(fileEntry: FileEntry?, projectRoot: FileObject?): Boolean {
+        return getAvailableRunners(fileEntry, projectRoot).isNotEmpty()
     }
 
-    fun getAvailableRunners(fileObject: FileObject?, projectRoot: FileObject?): List<Runner> {
+    fun getAvailableRunners(fileEntry: FileEntry?, projectRoot: FileObject?): List<Runner> {
         val result = mutableListOf<Runner>()
 
         val runners = builtinRunners + extensionRunners + ShellBasedRunners.runners
         runners.forEach { runner ->
             if (runner.isEnabled()) {
                 when (runner) {
-                    is FileRunner if fileObject != null && runner.matcher(fileObject) -> {
+                    is FileRunner if fileEntry != null && runner.matcher(fileEntry) -> {
                         result.add(runner)
                     }
 
@@ -78,13 +79,13 @@ object RunnerManager {
 
     fun run(
         activity: Activity,
-        fileObject: FileObject?,
         projectRoot: FileObject?,
+        fileEntry: FileEntry?,
         forceSelection: Boolean = false,
         beforeRun: () -> Unit = {},
         onMultipleRunners: (List<RunnableOption>) -> Unit,
     ) {
-        val availableRunners = getAvailableRunners(fileObject, projectRoot)
+        val availableRunners = getAvailableRunners(fileEntry, projectRoot)
 
         if (availableRunners.isEmpty()) {
             errorDialog(activity, msg = "No runners available")
@@ -95,8 +96,8 @@ object RunnerManager {
             DefaultScope.launch {
                 beforeRun()
                 val runner = availableRunners.first()
-                if (runner is FileRunner && fileObject != null) {
-                    runner.run(activity, fileObject)
+                if (runner is FileRunner && fileEntry != null) {
+                    runner.run(activity, fileEntry)
                 } else if (runner is ProjectRunner && projectRoot != null) {
                     runner.run(activity, projectRoot)
                 }
@@ -113,8 +114,8 @@ object RunnerManager {
                     override fun run(activity: Activity) {
                         DefaultScope.launch {
                             beforeRun()
-                            if (runner is FileRunner && fileObject != null) {
-                                runner.run(activity, fileObject)
+                            if (runner is FileRunner && fileEntry != null) {
+                                runner.run(activity, fileEntry)
                             } else if (runner is ProjectRunner && projectRoot != null) {
                                 runner.run(activity, projectRoot)
                             }

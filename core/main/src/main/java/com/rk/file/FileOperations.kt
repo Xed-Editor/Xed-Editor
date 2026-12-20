@@ -44,7 +44,7 @@ object FileOperations {
         MainActivity.instance?.fileManager?.requestOpenDirectoryToSaveFile(file)
     }
 
-    fun addFile(parentFile: FileObject) {
+    suspend fun addFile(parentFile: FileObject) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         intent.addCategory(Intent.CATEGORY_OPENABLE)
         intent.type = "*/*"

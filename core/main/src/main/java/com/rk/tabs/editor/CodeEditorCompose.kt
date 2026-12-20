@@ -96,12 +96,15 @@ fun EditorTab.CodeEditor(
                     ownerTab = this@CodeEditor
 
                     editable = editorState.editable
-                    val isTxtFile = file?.getName()?.endsWith(".txt") ?: (fallbackExtension == "txt")
-                    if (Settings.word_wrap_text && isTxtFile) {
-                        setWordwrap(true, true, true)
-                    }
                     id = View.generateViewId()
                     layoutParams = ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.MATCH_PARENT, 0)
+
+                    scope.launch(Dispatchers.IO) {
+                        val isTxtFile = file?.getName()?.endsWith(".txt") ?: (fallbackExtension == "txt")
+                        if (Settings.word_wrap_text && isTxtFile) {
+                            withContext(Dispatchers.Main) { setWordwrap(true, true, true) }
+                        }
+                    }
 
                     setThemeColors(
                         isDarkMode = isDarkMode,
@@ -145,7 +148,7 @@ fun EditorTab.CodeEditor(
 fun Editor.registerXedFormatter(editorTab: EditorTab) {
     val scope = editorTab.editorState.textmateScope
     val inferredExtension = FileTypeManager.fromScope(scope).extensions.firstOrNull()
-    val fileExtension = editorTab.file?.getExtension()
+    val fileExtension = editorTab.fileSnapshot?.extension
     val extension = fileExtension ?: inferredExtension
 
     extension?.let {
