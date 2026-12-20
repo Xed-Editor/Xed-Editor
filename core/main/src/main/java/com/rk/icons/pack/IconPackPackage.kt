@@ -154,7 +154,7 @@ data class LocalIconPack(
     private val installDir: File
         get() = File(installPath)
 
-    suspend fun getIconFileForFile(file: FileObject, isExpanded: Boolean = false): File? {
+    fun getIconFileForFile(file: FileObject, isExpanded: Boolean = false): File? {
         val fileName = file.getName()
         val isDirectory = file.isDirectory()
         return getIconFileForName(fileName, isDirectory, isExpanded)

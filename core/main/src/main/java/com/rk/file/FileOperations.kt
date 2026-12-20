@@ -117,7 +117,7 @@ object FileOperations {
      * @param folder The [FileObject] to start the calculation from.
      * @return A [ContentProgress] containing total size and total item count.
      */
-    suspend fun calculateMatchedContent(folder: FileObject, matcher: suspend (FileObject) -> Boolean): ContentProgress {
+    suspend fun calculateMatchedContent(folder: FileObject, matcher: (FileObject) -> Boolean): ContentProgress {
         var totalSize = 0L
         var totalItems = 0L
 

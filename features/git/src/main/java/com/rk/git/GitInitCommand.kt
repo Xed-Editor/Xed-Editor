@@ -27,11 +27,9 @@ object GitInitCommand : GlobalCommand() {
     override fun execute(context: ActionContext) {
         val drawerViewModel = commandContext.drawerViewModel
         val currentTab = drawerViewModel.currentDrawerTab as? FileTreeTab ?: return
+        val rootPath = currentTab.root.getAbsolutePath()
 
-        com.rk.DefaultScope.launch(Dispatchers.IO) {
-            val rootPath = currentTab.root.getAbsolutePath()
-            val viewModel = gitViewModel ?: return@launch
-            viewModel.initRepository(File(rootPath)) { viewModel.loadRepository(rootPath) }
-        }
+        val gitViewModel = gitViewModel
+        gitViewModel?.initRepository(File(rootPath)) { gitViewModel.loadRepository(rootPath) }
     }
 }

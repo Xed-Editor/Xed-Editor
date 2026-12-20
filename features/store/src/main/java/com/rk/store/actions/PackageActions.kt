@@ -15,8 +15,9 @@ import com.rk.DefaultScope
 import com.rk.common.PackageManifest
 import com.rk.common.PackageType
 import com.rk.common.XedPackage
-import com.rk.file.snapshot
 import com.rk.file.toFileObject
+import com.rk.filetree.isXedPackage
+import com.rk.filetree.isZip
 import com.rk.packages.InstallState
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
@@ -182,14 +183,15 @@ fun installAutoDetect(scope: CoroutineScope, uri: Uri?, activity: AppCompatActiv
         runCatching {
             if (uri == null) return@runCatching
 
-            val fileObject = withContext(Dispatchers.IO) { uri.toFileObject(expectedIsFile = true) }
-            val snapshot = fileObject.snapshot()
-            if (!snapshot.isFile || !snapshot.canRead) {
-                withContext(Dispatchers.Main) { errorDialog(activity, msg = "Cannot read file: ${snapshot.path}") }
+            val fileObject = uri.toFileObject(expectedIsFile = true)
+            if (!fileObject.exists() || !fileObject.canRead()) {
+                withContext(Dispatchers.Main) {
+                    errorDialog(activity, msg = "Cannot read file: ${fileObject.getAbsolutePath()}")
+                }
                 return@runCatching
             }
 
-            if (snapshot.extension.lowercase() == "json") {
+            if (fileObject.getExtension().lowercase() == "json") {
                 errorDialog(
                     activity = activity,
                     title = strings.attention.getString(),
@@ -199,9 +201,7 @@ fun installAutoDetect(scope: CoroutineScope, uri: Uri?, activity: AppCompatActiv
             }
 
             if (
-                !snapshot.extension.equals("xed", ignoreCase = true) &&
-                    !snapshot.isZip &&
-                    snapshot.extension.lowercase() != "iconpack"
+                !fileObject.isXedPackage() && !fileObject.isZip() && fileObject.getExtension().lowercase() != "iconpack"
             ) {
                 errorDialog(
                     activity = activity,

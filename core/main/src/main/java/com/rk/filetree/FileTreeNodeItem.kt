@@ -1,8 +1,11 @@
 package com.rk.filetree
 
 import androidx.compose.animation.Animatable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.components.compose.utils.addIf
+import com.rk.components.getDrawerWidth
 import com.rk.file.FileObject
 import com.rk.file.ZipFileObject
 import com.rk.resources.drawables
@@ -51,7 +57,7 @@ fun FileTreeNodeItem(
     viewModel: FileTreeViewModel,
 ) {
     val file = node.file
-    val isHidden = node.name.startsWith(".")
+    val isHidden = file.getName().startsWith(".")
     if (isHidden && !Settings.show_hidden_files_drawer) return
 
     val expandedNodes by viewModel.expandedNodes.collectAsStateWithLifecycle()
@@ -62,7 +68,7 @@ fun FileTreeNodeItem(
     val fileListCache by viewModel.fileListCache.collectAsStateWithLifecycle()
 
     val isExpanded = expandedNodes[root]?.contains(file) ?: false
-    val horizontalPadding = FileTreeDimens.indentPerLevel * depth
+    val horizontalPadding = (depth * 16).dp
 
     val isLoading = loadingStates[file] == true
     val isCut = file in cutNodes
@@ -106,13 +112,20 @@ fun FileTreeNodeItem(
             }
         }
 
-    LaunchedEffect(children, Settings.compact_folders_drawer) {
-        if (Settings.compact_folders_drawer && children.size == 1 && children[0].isExpandable) {
-            viewModel.collapseNode(root, node)
-        }
-    }
+    var displayedChildren by remember { mutableStateOf(children) }
+    var displayName by remember { mutableStateOf(node.name) }
 
-    val displayName = if (Settings.compact_folders_drawer) viewModel.getCollapsedName(node) else node.name
+    LaunchedEffect(children, Settings.compact_folders_drawer) {
+        displayedChildren =
+            if (Settings.compact_folders_drawer && children.size == 1 && children[0].isExpandable) {
+                val collapsedNode = viewModel.collapseNode(root, node)
+                viewModel.getNodeChildren(collapsedNode)
+            } else children
+        displayName =
+            if (Settings.compact_folders_drawer) {
+                viewModel.getCollapsedName(node)
+            } else node.name
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -145,7 +158,7 @@ fun FileTreeNodeItem(
                 val rotationDegree by
                     animateFloatAsState(targetValue = if (!isExpanded) 0f else 90f, label = "rotation")
 
-                Box(modifier = Modifier.size(FileTreeDimens.chevronSlot), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(9.dp), strokeWidth = 2.dp)
                     } else {
@@ -158,27 +171,47 @@ fun FileTreeNodeItem(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(FileTreeDimens.chevronSpacing))
+                Spacer(modifier = Modifier.width(4.dp))
             } else {
-                Spacer(modifier = Modifier.width(FileTreeDimens.chevronSlot + FileTreeDimens.chevronSpacing))
+                Spacer(modifier = Modifier.width(24.dp))
             }
 
-            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) {
-                FileIcon(node.snapshot, isExpanded = isExpanded)
-            }
+            Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(file, isExpanded = isExpanded) }
 
-            Spacer(modifier = Modifier.width(FileTreeDimens.iconSpacing))
+            Spacer(modifier = Modifier.width(8.dp))
 
             val underlineColor = getUnderlineColor(context, viewModel, file)
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.width((getDrawerWidth() - 61.dp)), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = displayName,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.addIf(underlineColor != null) { drawErrorUnderline(underlineColor!!) },
-                    color = getFileColor(node.snapshot) ?: MaterialTheme.colorScheme.onSurface,
+                    color = getFileColor(file) ?: MaterialTheme.colorScheme.onSurface,
                 )
+            }
+        }
+
+        AnimatedVisibility(
+            modifier = Modifier.width(getDrawerWidth()),
+            visible = isExpanded && node.isExpandable && children.isNotEmpty(),
+            enter = expandVertically(animationSpec = tween(120)),
+            exit = shrinkVertically(animationSpec = tween(90)),
+        ) {
+            Column {
+                displayedChildren.forEach { childNode ->
+                    key(childNode.file.hashCode(), childNode.name) {
+                        FileTreeNodeItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            root = root,
+                            node = childNode,
+                            depth = depth + 1,
+                            onFileClick = onFileClick,
+                            viewModel = viewModel,
+                        )
+                    }
+                }
             }
         }
     }

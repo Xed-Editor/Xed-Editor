@@ -32,10 +32,10 @@ import com.rk.feature.FeatureViewModel
 import com.rk.file.FileDecoration
 import com.rk.file.FileDecorationProvider
 import com.rk.file.FileDecorationRegistry
+import com.rk.file.FileObject
 import com.rk.file.FilePropertiesProvider
 import com.rk.file.FilePropertiesRegistry
 import com.rk.file.FileProperty
-import com.rk.file.FileSnapshot
 import com.rk.git.template.ExtensionTemplate
 import com.rk.git.template.IconPackTemplate
 import com.rk.git.template.ThemeTemplate
@@ -246,10 +246,11 @@ class GitFeature : Feature {
 
 object GitProperty : FilePropertiesProvider {
     @Composable
-    override fun provideProperties(file: FileSnapshot): List<FileProperty> {
+    override fun provideProperties(file: FileObject): List<FileProperty> {
         val viewModel = FeatureViewModel.get<GitViewModel>() ?: return emptyList()
         val changes by viewModel.changes.collectAsStateWithLifecycle(initialValue = emptyMap())
-        val changeType = changes.values.flatten().find { it.absolutePath == file.path }?.type ?: return emptyList()
+        val changeType =
+            changes.values.flatten().find { it.absolutePath == file.getAbsolutePath() }?.type ?: return emptyList()
         val gitStatus = changeType.name.lowercase().replaceFirstChar { it.uppercase() }
         val color =
             when (changeType) {
@@ -272,11 +273,12 @@ object GitProperty : FilePropertiesProvider {
 
 object GitFileDecorationProvider : FileDecorationProvider {
     @Composable
-    override fun provideDecoration(file: FileSnapshot): FileDecoration? {
+    override fun provideDecoration(file: FileObject): FileDecoration? {
         if (!Settings.git_colorize_names) return null
         val viewModel = FeatureViewModel.get<GitViewModel>() ?: return null
         val changes by viewModel.changes.collectAsStateWithLifecycle(initialValue = emptyMap())
-        val changeType = changes.values.flatten().find { it.absolutePath == file.path }?.type ?: return null
+        val changeType =
+            changes.values.flatten().find { it.absolutePath == file.getAbsolutePath() }?.type ?: return null
         val color =
             when (changeType) {
                 ChangeType.ADDED,
@@ -308,7 +310,8 @@ class GitDiffGutterProvider(private val editor: Editor) : ExtraStylesProvider {
         val viewModel = FeatureViewModel.get<GitViewModel>() ?: return
 
         val tab = editor.ownerTab as? EditorTab ?: return
-        val path = tab.displaySnapshot?.path ?: return
+        val file = tab.file ?: return
+        val path = file.getAbsolutePath()
 
         viewModel.requestLineDiffUpdate(path, editor.text.toString())
     }
@@ -325,7 +328,8 @@ class GitDiffGutterProvider(private val editor: Editor) : ExtraStylesProvider {
         val viewModel = FeatureViewModel.get<GitViewModel>() ?: return
 
         val tab = editor.ownerTab as? EditorTab ?: return
-        val path = tab.displaySnapshot?.path ?: return
+        val file = tab.file ?: return
+        val path = file.getAbsolutePath()
 
         val diffs = viewModel.fileLineDiffs[path] ?: return
         val diffType = diffs[line] ?: return

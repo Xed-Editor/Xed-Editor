@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,19 +41,7 @@ import com.rk.project.ProjectTemplateRegistry
 import com.rk.resources.drawables
 import com.rk.resources.strings
 import com.rk.settings.Settings
-import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-private data class StorageChoice(
-    val root: File,
-    val name: String,
-    val description: Int,
-    val removable: Boolean,
-)
-
-private data class StorageChoices(val showInternal: Boolean, val volumes: List<StorageChoice>)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,72 +82,46 @@ fun AddProjectSheet(
                 },
             )
 
-            val choices by
-                produceState<StorageChoices?>(initialValue = null, key1 = context) {
-                    value =
-                        withContext(Dispatchers.IO) {
-                            val is11Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                            val isManager = is11Plus && Environment.isExternalStorageManager()
-                            val legacyPermission =
-                                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) !=
-                                    PackageManager.PERMISSION_GRANTED ||
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                                    ) != PackageManager.PERMISSION_GRANTED
+            val is11Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            val isManager = is11Plus && Environment.isExternalStorageManager()
+            val legacyPermission =
+                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) !=
+                    PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                        PackageManager.PERMISSION_GRANTED
 
-                            val storage = Environment.getExternalStorageDirectory()
-                            val showInternal =
-                                (isManager || (!is11Plus && legacyPermission)) &&
-                                    storage.canWrite() &&
-                                    storage.canRead()
+            val storage = Environment.getExternalStorageDirectory()
+            if ((isManager || (!is11Plus && legacyPermission)) && storage.canWrite() && storage.canRead()) {
+                AddDialogItem(
+                    icon = Icon.ResourceIcon(drawables.android),
+                    title = stringResource(strings.internal_storage),
+                    description = stringResource(strings.open_internal_storage),
+                    onClick = {
+                        viewModel.addFileTreeTab(FileWrapper(storage))
+                        onDismiss()
+                    },
+                )
+            }
 
-                            val volumes =
-                                if (isManager) {
-                                    val storageManager = context.getSystemService(StorageManager::class.java)
-                                    storageManager.storageVolumes.mapNotNull { volume ->
-                                        val root = volume.directory ?: return@mapNotNull null
-                                        if (root == storage) return@mapNotNull null
-                                        if (!root.canRead() || !root.canWrite() || root.listFiles() == null) {
-                                            return@mapNotNull null
-                                        }
-                                        StorageChoice(
-                                            root = root,
-                                            name = volume.getDescription(context),
-                                            description =
-                                                if (volume.isRemovable) strings.open_removable_storage
-                                                else strings.open_internal_storage,
-                                            removable = volume.isRemovable,
-                                        )
-                                    }
-                                } else {
-                                    emptyList()
-                                }
-                            StorageChoices(showInternal, volumes)
-                        }
-                }
+            if (isManager) {
+                val storageManager = context.getSystemService(StorageManager::class.java)
+                val volumes = storageManager.storageVolumes
 
-            choices?.let { current ->
-                if (current.showInternal) {
-                    val storage = Environment.getExternalStorageDirectory()
-                    AddDialogItem(
-                        icon = Icon.ResourceIcon(drawables.android),
-                        title = stringResource(strings.internal_storage),
-                        description = stringResource(strings.open_internal_storage),
-                        onClick = {
-                            viewModel.addFileTreeTab(FileWrapper(storage))
-                            onDismiss()
-                        },
-                    )
-                }
+                volumes.forEach { volume ->
+                    val root = volume.directory ?: return@forEach
+                    if (root == storage) return@forEach
+                    if (!root.canRead() || !root.canWrite() || root.listFiles() == null) return@forEach
 
-                current.volumes.forEach { volume ->
+                    val name = volume.getDescription(context)
+                    val removable = volume.isRemovable
+                    val description = if (removable) strings.open_removable_storage else strings.open_internal_storage
+
                     AddDialogItem(
                         icon = Icon.ResourceIcon(drawables.sd_card),
-                        title = volume.name,
-                        description = stringResource(volume.description),
+                        title = name,
+                        description = stringResource(description),
                     ) {
-                        viewModel.addFileTreeTab(FileWrapper(volume.root))
+                        viewModel.addFileTreeTab(FileWrapper(root))
                         onDismiss()
                     }
                 }

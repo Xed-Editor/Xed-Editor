@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.rk.activities.settings.SettingsRoutes
-import com.rk.file.snapshot
+import com.rk.filetree.getAppropriateName
 import com.rk.lsp.LspConnectionStatus
 import com.rk.lsp.LspServerInstance
 import com.rk.lsp.StatusIcon
@@ -66,15 +66,11 @@ fun LspInstanceCard(instance: LspServerInstance, navController: NavHostControlle
         tonalElevation = 1.dp,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            val snapshot by
-                produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = instance.projectRoot) {
-                    value = runCatching { instance.projectRoot.snapshot() }.getOrNull()
-                }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = snapshot?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                    Text(text = instance.projectRoot.getAppropriateName(), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = snapshot?.path.orEmpty(),
+                        text = instance.projectRoot.getAbsolutePath(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

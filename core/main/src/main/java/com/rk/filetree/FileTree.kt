@@ -8,16 +8,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
@@ -33,6 +31,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,48 +54,12 @@ import com.rk.resources.strings
 import com.rk.settings.Settings
 import com.rk.utils.application
 import kotlin.math.min
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 enum class SortMode(val stringRes: Int) {
     SORT_BY_NAME(strings.sort_by_name),
     SORT_BY_SIZE(strings.sort_by_size),
     SORT_BY_DATE(strings.sort_by_date),
-}
-
-private data class FileTreeListEntry(val node: FileTreeNode, val depth: Int)
-
-private fun buildVisibleTree(
-    rootNode: FileTreeNode,
-    expandedForRoot: Set<FileObject>,
-    childCache: Map<FileObject, List<FileTreeNode>>,
-    compactFolders: Boolean,
-): List<FileTreeListEntry> {
-    val entries = mutableListOf<FileTreeListEntry>()
-
-    fun visit(node: FileTreeNode, depth: Int) {
-        entries += FileTreeListEntry(node, depth)
-        if (node.file !in expandedForRoot) return
-
-        var cursor = node
-        if (compactFolders) {
-            while (true) {
-                val children = childCache[cursor.file].orEmpty()
-                val onlyChild = children.singleOrNull()
-                if (onlyChild != null && onlyChild.isExpandable && onlyChild.file in expandedForRoot) {
-                    cursor = onlyChild
-                } else {
-                    break
-                }
-            }
-        }
-
-        childCache[cursor.file].orEmpty().forEach { child -> visit(child, depth + 1) }
-    }
-
-    visit(rootNode, 0)
-    return entries
 }
 
 @Composable
@@ -110,8 +73,6 @@ fun FileTree(
 ) {
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val expandedNodes by viewModel.expandedNodes.collectAsStateWithLifecycle()
-    val fileListCache by viewModel.fileListCache.collectAsStateWithLifecycle()
     val selectedFiles by viewModel.selectedFiles.collectAsStateWithLifecycle()
     val fileOperationsCount by viewModel.fileOperationsCount.collectAsStateWithLifecycle()
     val searchVM = searchViewModel.get()
@@ -170,37 +131,22 @@ fun FileTree(
             onRefresh = { viewModel.viewModelScope.launch { viewModel.refreshEverything(wasPulled = true) } },
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
-            val compactFolders = Settings.compact_folders_drawer
-            val visibleNodes =
-                remember(rootNode, expandedNodes, fileListCache, compactFolders) {
-                    buildVisibleTree(
-                        rootNode = rootNode,
-                        expandedForRoot = expandedNodes[rootNode.file].orEmpty(),
-                        childCache = fileListCache,
-                        compactFolders = compactFolders,
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .horizontalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp)
+            ) {
+                key(rootNode.file.hashCode(), rootNode.name) {
+                    FileTreeNodeItem(
+                        modifier = Modifier.fillMaxWidth(),
+                        root = rootNode.file,
+                        node = rootNode,
+                        depth = 0,
+                        onFileClick = { rootNode.onFileClick(it) },
+                        viewModel = viewModel,
                     )
-                }
-
-            val deepestDepth = visibleNodes.maxOfOrNull { it.depth } ?: 0
-            val horizontalScrollState = rememberScrollState()
-
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                // Calculate explicit width for LazyColumn
-                val contentWidth = maxWidth + FileTreeDimens.extraWidthFor(deepestDepth)
-
-                Box(modifier = Modifier.fillMaxSize().horizontalScroll(horizontalScrollState)) {
-                    LazyColumn(modifier = Modifier.width(contentWidth).fillMaxHeight().padding(vertical = 8.dp)) {
-                        items(visibleNodes, key = { "${it.node.file.hashCode()}:${it.depth}" }) { entry ->
-                            FileTreeNodeItem(
-                                modifier = Modifier.fillMaxWidth(),
-                                root = rootNode.file,
-                                node = entry.node,
-                                depth = entry.depth,
-                                onFileClick = { rootNode.onFileClick(it) },
-                                viewModel = viewModel,
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -220,21 +166,17 @@ private fun SelectionActions(
     var expanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedFiles, rootNode.file) {
-        val (newActions, newEnabled) =
-            withContext(Dispatchers.IO) {
-                val actions = FileActionProvider.getActions(selectedFiles, rootNode.file)
-                val enabled =
-                    actions
-                        .filter { action ->
-                            when (action) {
-                                is FileAction -> action.isEnabled(selectedFiles.first(), rootNode.file)
-                                is MultiFileAction -> action.isEnabled(selectedFiles, rootNode.file)
-                                else -> true
-                            }
-                        }
-                        .toSet()
-                actions to enabled
-            }
+        val newActions = FileActionProvider.getActions(selectedFiles, rootNode.file)
+        val newEnabled =
+            newActions
+                .filter { action ->
+                    when (action) {
+                        is FileAction -> action.isEnabled(selectedFiles.first(), rootNode.file)
+                        is MultiFileAction -> action.isEnabled(selectedFiles, rootNode.file)
+                        else -> true
+                    }
+                }
+                .toSet()
 
         actions = newActions
         enabledActions = newEnabled
@@ -456,7 +398,7 @@ private fun FileTreeActions(viewModel: FileTreeViewModel, onSearchClick: () -> U
     }
 }
 
-suspend fun FileObject.getAppropriateName(): String {
+fun FileObject.getAppropriateName(): String {
     return if (getAbsolutePath() == Environment.getExternalStorageDirectory().absolutePath) {
         strings.storage.getString()
     } else if (getAbsolutePath() == application?.filesDir?.parentFile?.absolutePath) {

@@ -23,7 +23,6 @@ import com.rk.activities.main.ui.fileTreeViewModel
 import com.rk.activities.main.ui.searchViewModel
 import com.rk.commands.ToolbarConfiguration
 import com.rk.drawer.DrawerViewModel
-import com.rk.file.snapshot
 import com.rk.file.toFileObject
 import com.rk.filetree.FileTreeTab
 import com.rk.icons.CreateNewFile
@@ -91,7 +90,7 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
             onFinish = { GlobalDialogs.fileSearchDialog.value = false },
             onSelect = { projectFile, fileObject ->
                 scope.launch {
-                    if (runCatching { fileObject.snapshot().isFile }.getOrDefault(false)) {
+                    if (fileObject.isFile()) {
                         viewModel.editorManager.openFile(
                             fileObject = fileObject,
                             projectRoot = projectFile,

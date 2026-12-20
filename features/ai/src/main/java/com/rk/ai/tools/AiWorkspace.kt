@@ -18,7 +18,7 @@ object AiWorkspace {
         return FileWrapper(dir ?: File("/"))
     }
 
-    suspend fun nativeRootPath(): String? = root().nativePathOrNull()
+    fun nativeRootPath(): String? = root().nativePathOrNull()
 
     suspend fun resolve(path: String): FileObject {
         val segments = segmentsOf(path)
@@ -64,7 +64,7 @@ object AiWorkspace {
         return parent to segments.last()
     }
 
-    suspend fun relativize(file: FileObject): String {
+    fun relativize(file: FileObject): String {
         val base = root().getAbsolutePath().trimEnd('/')
         val absolute = file.getAbsolutePath()
         return if (absolute.startsWith("$base/")) absolute.removePrefix("$base/") else absolute

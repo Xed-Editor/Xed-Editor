@@ -96,8 +96,7 @@ fun EditorTab.CodeEditor(
                     ownerTab = this@CodeEditor
 
                     editable = editorState.editable
-                    val isTxtFile =
-                        displaySnapshot?.name?.endsWith(".txt") ?: (file == null && fallbackExtension == "txt")
+                    val isTxtFile = file?.getName()?.endsWith(".txt") ?: (fallbackExtension == "txt")
                     if (Settings.word_wrap_text && isTxtFile) {
                         setWordwrap(true, true, true)
                     }
@@ -146,7 +145,7 @@ fun EditorTab.CodeEditor(
 fun Editor.registerXedFormatter(editorTab: EditorTab) {
     val scope = editorTab.editorState.textmateScope
     val inferredExtension = FileTypeManager.fromScope(scope).extensions.firstOrNull()
-    val fileExtension = editorTab.displaySnapshot?.extension
+    val fileExtension = editorTab.file?.getExtension()
     val extension = fileExtension ?: inferredExtension
 
     extension?.let {
@@ -458,6 +457,6 @@ private suspend fun List<LspServer>.filterActiveLspServers(
     return matchedServers
 }
 
-private suspend fun FileObject.getExternalServers(): List<LspServer> {
+private fun FileObject.getExternalServers(): List<LspServer> {
     return LspRegistry.externalServers.value.filter { server -> server.isSupported(this) }
 }

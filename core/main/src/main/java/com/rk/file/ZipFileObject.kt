@@ -70,14 +70,13 @@ class ZipFileObject(
             children.map { ZipFileObject(zipFileObject, it) }
         }
 
-    override suspend fun isDirectory(): Boolean = entryPath.isEmpty() || entryPath.endsWith("/")
+    override fun isDirectory(): Boolean = entryPath.isEmpty() || entryPath.endsWith("/")
 
-    override suspend fun isFile(): Boolean = !isDirectory()
+    override fun isFile(): Boolean = !isDirectory()
 
-    override suspend fun getName(): String =
-        entryPath.trimEnd('/').substringAfterLast('/').ifEmpty { zipFileObject.getName() }
+    override fun getName(): String = entryPath.trimEnd('/').substringAfterLast('/').ifEmpty { zipFileObject.getName() }
 
-    override suspend fun getExtension(): String = getName().substringAfterLast('.', "")
+    override fun getExtension(): String = getName().substringAfterLast('.', "")
 
     override suspend fun getParentFile(): FileObject? {
         if (entryPath.isEmpty()) return zipFileObject.getParentFile()
@@ -100,7 +99,7 @@ class ZipFileObject(
 
     override suspend fun getCanonicalPath(): String = "${zipFileObject.getCanonicalPath()}!/$entryPath"
 
-    override suspend fun getAbsolutePath(): String = "${zipFileObject.getAbsolutePath()}!/$entryPath"
+    override fun getAbsolutePath(): String = "${zipFileObject.getAbsolutePath()}!/$entryPath"
 
     override suspend fun getInputStream(): InputStream =
         withContext(Dispatchers.IO) {
@@ -160,11 +159,11 @@ class ZipFileObject(
 
     override suspend fun createChild(createFile: Boolean, name: String): FileObject? = null
 
-    override suspend fun canWrite(): Boolean = false
+    override fun canWrite(): Boolean = false
 
-    override suspend fun canRead(): Boolean = true
+    override fun canRead(): Boolean = true
 
-    override suspend fun canExecute(): Boolean = false
+    override fun canExecute(): Boolean = false
 
     private suspend fun getZipEntryMetadata(): ZipEntryMetadata? =
         withContext(Dispatchers.IO) {
@@ -218,13 +217,11 @@ class ZipFileObject(
         return ZipFileObject(zipFileObject, childEntryPath).takeIf { it.exists() }
     }
 
-    override suspend fun readText(): String = useInputStream { it.reader().buffered().readText() }
+    override suspend fun readText(): String = getInputStream().bufferedReader().use { it.readText() }
 
-    override suspend fun readText(charset: Charset): String = useInputStream {
-        it.reader(charset).buffered().readText()
-    }
+    override suspend fun readText(charset: Charset): String = getInputStream().reader(charset).use { it.readText() }
 
-    override suspend fun isSymlink(): Boolean = false
+    override fun isSymlink(): Boolean = false
 
     override fun equals(other: Any?): Boolean {
         if (other !is ZipFileObject) return false

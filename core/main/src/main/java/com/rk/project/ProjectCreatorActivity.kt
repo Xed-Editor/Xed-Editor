@@ -81,7 +81,6 @@ import com.rk.utils.logError
 import com.rk.utils.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private enum class ProjectCreatorPage {
     SELECTION,
@@ -188,10 +187,8 @@ class ProjectCreatorActivity : ComponentActivity() {
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     )
-                    scope.launch {
-                        val folder = uri.toFileObject(expectedIsFile = false)
-                        withContext(Dispatchers.Main) { createProject(folder) }
-                    }
+                    val folder = uri.toFileObject(expectedIsFile = false)
+                    createProject(folder)
                 },
             )
 

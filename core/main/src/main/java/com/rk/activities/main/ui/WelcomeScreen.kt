@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,8 +30,8 @@ import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
 import com.rk.drawer.DrawerViewModel
-import com.rk.file.snapshot
 import com.rk.filetree.FileTreeTab
+import com.rk.filetree.getAppropriateName
 import com.rk.icons.XedIcon
 
 @Composable
@@ -49,12 +48,8 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             currentProject?.let { project ->
-                val projectSnapshot by
-                    produceState<com.rk.file.FileSnapshot?>(initialValue = null, key1 = project) {
-                        value = runCatching { project.snapshot() }.getOrNull()
-                    }
                 Text(
-                    text = projectSnapshot?.name.orEmpty(),
+                    text = project.getAppropriateName(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -67,7 +62,7 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = projectSnapshot?.path.orEmpty(),
+                    text = project.getAbsolutePath(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center,

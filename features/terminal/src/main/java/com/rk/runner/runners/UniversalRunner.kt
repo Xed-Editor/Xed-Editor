@@ -26,7 +26,7 @@ object UniversalRunner : FileRunner() {
     override val label = strings.universal_runner.getString()
     override val description = strings.universal_runner_desc.getString()
 
-    override suspend fun matcher(fileObject: FileObject): Boolean {
+    override fun matcher(fileObject: FileObject): Boolean {
         return Regex(
                 ".*\\.(py|js|ts|java|kt|rs|rb|php|c|cpp|cc|cxx|cs|sh|bash|zsh|fish|pl|lua|r|R|hs|f90|f95|f03|f08|pas|tcl|elm|fsx|fs)$"
             )

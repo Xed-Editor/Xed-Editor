@@ -43,11 +43,9 @@ object SessionManager {
 
     suspend fun preloadSession() = mutex.withLock {
         runCatching {
-            withContext(Dispatchers.IO) {
-                if (tabCacheFile.exists() && tabCacheFile.canRead()) {
-                    ObjectInputStream(FileInputStream(tabCacheFile)).use { ois ->
-                        preloadedSession = ois.readObject() as? SessionState
-                    }
+            if (tabCacheFile.exists() && tabCacheFile.canRead()) {
+                ObjectInputStream(FileInputStream(tabCacheFile)).use { ois ->
+                    preloadedSession = ois.readObject() as? SessionState
                 }
             }
         }

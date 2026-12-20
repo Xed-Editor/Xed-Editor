@@ -46,10 +46,6 @@ object FileActionProvider {
     suspend fun getActions(file: FileObject, root: FileObject?) = getActions(listOf(file), root)
 
     suspend fun getActions(files: List<FileObject>, root: FileObject?): List<BaseFileAction> {
-        return withContext(Dispatchers.IO) { getActionsOnWorker(files, root) }
-    }
-
-    private suspend fun getActionsOnWorker(files: List<FileObject>, root: FileObject?): List<BaseFileAction> {
         if (files.isEmpty()) return emptyList()
 
         val suitableActions = mutableListOf<BaseFileAction>()

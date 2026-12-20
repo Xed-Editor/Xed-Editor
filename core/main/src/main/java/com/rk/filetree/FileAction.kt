@@ -17,7 +17,6 @@ import com.rk.file.FileObject
 import com.rk.file.FileOperations
 import com.rk.file.FileWrapper
 import com.rk.file.UriWrapper
-import com.rk.file.snapshot
 import com.rk.file.unzipTo
 import com.rk.icons.CreateNewFile
 import com.rk.icons.CreateNewFolder
@@ -228,13 +227,6 @@ object CutAction : MultiFileAction() {
     override val importance = 1
 }
 
-private data class PasteOutcome(
-    val source: FileObject,
-    val result: Result<Unit>,
-    val newFile: FileObject?,
-    val parent: FileObject?,
-)
-
 object PasteAction : FileAction() {
     override val icon = Icon.ResourceIcon(drawables.paste)
     override val title = strings.paste.getString()
@@ -245,34 +237,26 @@ object PasteAction : FileAction() {
 
         context.viewModel.viewModelScope.launch {
             context.viewModel.withFileOperation {
-                val outcomes =
-                    withContext(Dispatchers.IO) {
-                        clipboardFiles.map { clipboardFile ->
-                            val result =
-                                FileOperations.pasteFile(
-                                    context = context.context,
-                                    sourceFile = clipboardFile,
-                                    destinationFolder = context.file,
-                                    isCut = isCut,
-                                )
-                            val newFile = if (isCut) context.file.getChild(clipboardFile.getName()) else null
-                            PasteOutcome(clipboardFile, result, newFile, clipboardFile.getParentFile())
-                        }
-                    }
-                for (outcome in outcomes) {
-                    outcome.result
+                for (clipboardFile in clipboardFiles) {
+                    FileOperations.pasteFile(
+                            context = context.context,
+                            sourceFile = clipboardFile,
+                            destinationFolder = context.file,
+                            isCut = isCut,
+                        )
                         .onFailure { toast(it.message ?: strings.paste_failed.getString()) }
                         .onSuccess {
                             if (isCut) {
                                 MainActivity.instance?.apply {
                                     val targetTab =
-                                        viewModel.tabs.find { it is EditorTab && it.file == outcome.source }
+                                        viewModel.tabs.find { it is EditorTab && it.file == clipboardFile }
                                             as? EditorTab
-                                    targetTab?.file = outcome.newFile
+                                    val newFile = context.file.getChild(clipboardFile.getName())
+                                    targetTab?.file = newFile
                                 }
                             }
-                            outcome.parent?.let { context.viewModel.updateCache(it) }
-                            context.viewModel.unmarkNodeAsCut(outcome.source)
+                            clipboardFile.getParentFile()?.let { context.viewModel.updateCache(it) }
+                            context.viewModel.unmarkNodeAsCut(clipboardFile)
                         }
                 }
 
@@ -377,10 +361,7 @@ object UnzipAction : FileAction() {
         }
     }
 
-    override suspend fun isSupported(file: FileObject, root: FileObject?): Boolean {
-        val snapshot = file.snapshot()
-        return snapshot.isZip || snapshot.extension.equals("xed", ignoreCase = true)
-    }
+    override suspend fun isSupported(file: FileObject, root: FileObject?): Boolean = file.isZip() || file.isXedPackage()
 
     override val type = FileActionType(file = true, folder = false, rootFolder = false)
 }
@@ -393,10 +374,7 @@ object InstallPackageAction : FileAction() {
         context.viewModel.viewModelScope.launch { IntentHandleRegistry.handleIntent(context.file) }
     }
 
-    override suspend fun isSupported(file: FileObject, root: FileObject?): Boolean {
-        val snapshot = file.snapshot()
-        return snapshot.isFile && snapshot.extension.equals("xed", ignoreCase = true)
-    }
+    override suspend fun isSupported(file: FileObject, root: FileObject?): Boolean = file.isXedPackage()
 
     override val type = FileActionType(file = true, folder = false, rootFolder = false)
 }

@@ -18,6 +18,7 @@ import java.net.URLDecoder
 import java.nio.charset.Charset
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class UriWrapper : FileObject {
@@ -55,22 +56,23 @@ class UriWrapper : FileObject {
             }
         }
 
-    override suspend fun isDirectory(): Boolean = withContext(Dispatchers.IO) { file.isDirectory }
+    override fun isDirectory(): Boolean = file.isDirectory
 
-    override suspend fun isFile(): Boolean = withContext(Dispatchers.IO) { file.isFile }
+    override fun isFile(): Boolean = file.isFile
 
-    override suspend fun getName(): String = withContext(Dispatchers.IO) { file.name ?: "Invalid" }
+    override fun getName(): String = file.name ?: "Invalid"
 
-    override suspend fun getExtension(): String = MimeTypeMap.getFileExtensionFromUrl(uri)
+    override fun getExtension(): String = MimeTypeMap.getFileExtensionFromUrl(file.uri.toString())
 
-    override suspend fun getParentFile(): FileObject? =
-        withContext(Dispatchers.IO) { file.parentFile?.let { UriWrapper(it) } }
+    override suspend fun getParentFile(): FileObject? = file.parentFile?.let { UriWrapper(it) }
 
-    override suspend fun exists(): Boolean = withContext(Dispatchers.IO) { file.exists() }
+    override suspend fun exists(): Boolean = file.exists()
 
-    suspend fun isTermuxUri(): Boolean = getAbsolutePath().startsWith("content://com.termux")
+    fun isTermuxUri(): Boolean {
+        return getAbsolutePath().startsWith("content://com.termux")
+    }
 
-    suspend fun convertToTermuxFile(): File {
+    fun convertToTermuxFile(): File {
         if (isTermuxUri().not()) {
             throw IllegalStateException("this uri is not a termux uri")
         }
@@ -197,7 +199,7 @@ class UriWrapper : FileObject {
             }
         }
 
-    override suspend fun getAbsolutePath(): String = uri
+    override fun getAbsolutePath(): String = toString()
 
     override suspend fun length(): Long =
         withContext(Dispatchers.IO) {
@@ -222,29 +224,39 @@ class UriWrapper : FileObject {
             return@withContext file.uri
         }
 
-    override suspend fun canWrite(): Boolean =
-        withContext(Dispatchers.IO) {
-            if (file.canWrite()) return@withContext true
-            runCatching {
-                    getOutputStream(true).close()
-                    true
-                }
-                .getOrDefault(false)
+    override fun canWrite(): Boolean {
+        if (file.canWrite()) {
+            return true
         }
 
-    override suspend fun canRead(): Boolean =
-        withContext(Dispatchers.IO) {
-            if (file.canRead()) return@withContext true
-            runCatching {
-                    getInputStream().close()
-                    true
-                }
-                .getOrDefault(false)
+        runCatching {
+            runBlocking { getOutputStream(true).close() }
+            return true
         }
 
-    override suspend fun canExecute(): Boolean = false
+        return false
+    }
 
-    override suspend fun lastModified(): Long? = withContext(Dispatchers.IO) { file.lastModified().takeIf { it != 0L } }
+    override fun canRead(): Boolean {
+        if (file.canRead()) {
+            return true
+        }
+
+        runCatching {
+            runBlocking { getInputStream().close() }
+            return true
+        }
+
+        return false
+    }
+
+    override fun canExecute(): Boolean {
+        return false
+    }
+
+    override suspend fun lastModified(): Long? {
+        return file.lastModified().takeIf { it != 0L }
+    }
 
     override suspend fun getChild(name: String): FileObject? =
         withContext(Dispatchers.IO) {
@@ -284,7 +296,9 @@ class UriWrapper : FileObject {
             return@withContext true
         }
 
-    override suspend fun isSymlink(): Boolean = false
+    override fun isSymlink(): Boolean {
+        return false
+    }
 
     override fun equals(other: Any?): Boolean {
         if (other !is UriWrapper) {
@@ -293,9 +307,13 @@ class UriWrapper : FileObject {
         return other.uri == uri
     }
 
-    override fun hashCode(): Int = uri.hashCode()
+    override fun hashCode(): Int {
+        return file.uri.hashCode()
+    }
 
-    override fun toString(): String = uri
+    override fun toString(): String {
+        return file.uri.toString()
+    }
 
     companion object {
         fun Uri.getDocumentFile(isTree: Boolean): DocumentFile? {

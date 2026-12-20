@@ -35,8 +35,6 @@ import com.github.chrisbanes.photoview.PhotoView
 import com.rk.activities.main.session.FileTabState
 import com.rk.activities.main.session.TabState
 import com.rk.file.FileObject
-import com.rk.file.FileSnapshot
-import com.rk.file.onIo
 import com.rk.icons.Error
 import com.rk.icons.Photo
 import com.rk.icons.XedIcons
@@ -55,14 +53,12 @@ sealed class ImageState {
 }
 
 class ImageTab(
-    snapshot: FileSnapshot,
+    override val file: FileObject,
     override var projectRoot: FileObject? = null,
     override var scopeRoot: FileObject? = null,
 ) : Tab() {
 
-    override val file: FileObject = snapshot.file
-
-    override var title by mutableStateOf(snapshot.name)
+    override var title by mutableStateOf(file.getName())
 
     override val icon: ImageVector
         get() = XedIcons.Photo
@@ -84,7 +80,7 @@ class ImageTab(
                     val drawable =
                         withContext(Dispatchers.IO) {
                             requestManager
-                                .load(file.onIo { toUri() })
+                                .load(file.toUri())
                                 .skipMemoryCache(true)
                                 .diskCacheStrategy(DiskCacheStrategy.NONE)
                                 .submit()

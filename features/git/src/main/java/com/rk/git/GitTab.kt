@@ -968,15 +968,15 @@ class GitTab : ServiceTab() {
         )
     }
 
-    override suspend fun getName(): String {
+    override fun getName(): String {
         return strings.git.getString()
     }
 
-    override suspend fun getIcon(): Icon {
+    override fun getIcon(): Icon {
         return Icon.ResourceIcon(drawables.git)
     }
 
-    override suspend fun isSupported(drawerTab: DrawerTab?): Boolean {
+    override fun isSupported(drawerTab: DrawerTab?): Boolean {
         if (!FeatureRegistry.isEnabled("enable_git")) {
             return false
         }

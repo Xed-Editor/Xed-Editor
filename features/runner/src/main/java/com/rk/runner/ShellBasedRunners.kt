@@ -70,7 +70,7 @@ data class ShellBasedRunner(override val label: String, val regex: String) : Fil
 
     override val id = Random.nextInt().toString()
 
-    override suspend fun matcher(fileObject: FileObject): Boolean {
+    override fun matcher(fileObject: FileObject): Boolean {
         return Regex(regex).matches(fileObject.getName())
     }
 

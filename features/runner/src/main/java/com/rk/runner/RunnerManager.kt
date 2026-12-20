@@ -13,9 +13,7 @@ import com.rk.runner.runners.web.html.HtmlRunner
 import com.rk.runner.runners.web.markdown.MarkdownRunner
 import com.rk.settings.Settings
 import com.rk.utils.errorDialog
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.ApiStatus
 
 object RunnerManager {
@@ -53,11 +51,11 @@ object RunnerManager {
         _extensionRunners.remove(runner)
     }
 
-    suspend fun isRunnable(fileObject: FileObject?, projectRoot: FileObject?): Boolean {
+    fun isRunnable(fileObject: FileObject?, projectRoot: FileObject?): Boolean {
         return getAvailableRunners(fileObject, projectRoot).isNotEmpty()
     }
 
-    suspend fun getAvailableRunners(fileObject: FileObject?, projectRoot: FileObject?): List<Runner> {
+    fun getAvailableRunners(fileObject: FileObject?, projectRoot: FileObject?): List<Runner> {
         val result = mutableListOf<Runner>()
 
         val runners = builtinRunners + extensionRunners + ShellBasedRunners.runners
@@ -86,51 +84,47 @@ object RunnerManager {
         beforeRun: () -> Unit = {},
         onMultipleRunners: (List<RunnableOption>) -> Unit,
     ) {
-        DefaultScope.launch {
-            val availableRunners = withContext(Dispatchers.IO) { getAvailableRunners(fileObject, projectRoot) }
+        val availableRunners = getAvailableRunners(fileObject, projectRoot)
 
-            withContext(Dispatchers.Main) {
-                if (availableRunners.isEmpty()) {
-                    errorDialog(activity, msg = "No runners available")
-                    return@withContext
+        if (availableRunners.isEmpty()) {
+            errorDialog(activity, msg = "No runners available")
+            return
+        }
+
+        if (availableRunners.size == 1 && !forceSelection) {
+            DefaultScope.launch {
+                beforeRun()
+                val runner = availableRunners.first()
+                if (runner is FileRunner && fileObject != null) {
+                    runner.run(activity, fileObject)
+                } else if (runner is ProjectRunner && projectRoot != null) {
+                    runner.run(activity, projectRoot)
                 }
+                Settings.runs += 1
+                Events.publish(RunnerEvent.RunnerRun(runner))
+            }
+        } else {
+            val options = availableRunners.map { runner ->
+                object : RunnableOption {
+                    override val label: String = runner.label
 
-                if (availableRunners.size == 1 && !forceSelection) {
-                    DefaultScope.launch {
-                        beforeRun()
-                        val runner = availableRunners.first()
-                        if (runner is FileRunner && fileObject != null) {
-                            runner.run(activity, fileObject)
-                        } else if (runner is ProjectRunner && projectRoot != null) {
-                            runner.run(activity, projectRoot)
-                        }
-                        Settings.runs += 1
-                        Events.publish(RunnerEvent.RunnerRun(runner))
-                    }
-                } else {
-                    val options = availableRunners.map { runner ->
-                        object : RunnableOption {
-                            override val label: String = runner.label
+                    override fun getIcon(context: Context): Icon? = runner.getIcon(context)
 
-                            override fun getIcon(context: Context): Icon? = runner.getIcon(context)
-
-                            override fun run(activity: Activity) {
-                                DefaultScope.launch {
-                                    beforeRun()
-                                    if (runner is FileRunner && fileObject != null) {
-                                        runner.run(activity, fileObject)
-                                    } else if (runner is ProjectRunner && projectRoot != null) {
-                                        runner.run(activity, projectRoot)
-                                    }
-                                    Settings.runs += 1
-                                    Events.publish(RunnerEvent.RunnerRun(runner))
-                                }
+                    override fun run(activity: Activity) {
+                        DefaultScope.launch {
+                            beforeRun()
+                            if (runner is FileRunner && fileObject != null) {
+                                runner.run(activity, fileObject)
+                            } else if (runner is ProjectRunner && projectRoot != null) {
+                                runner.run(activity, projectRoot)
                             }
+                            Settings.runs += 1
+                            Events.publish(RunnerEvent.RunnerRun(runner))
                         }
                     }
-                    onMultipleRunners.invoke(options)
                 }
             }
+            onMultipleRunners.invoke(options)
         }
     }
 }

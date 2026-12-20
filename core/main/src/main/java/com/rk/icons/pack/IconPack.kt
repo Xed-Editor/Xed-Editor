@@ -39,7 +39,7 @@ data class IconPackList(
 )
 
 data class IconPack(val manifest: IconPackManifest, val installDir: File) {
-    suspend fun getIconFileForFile(file: FileObject, isExpanded: Boolean = false): File? {
+    fun getIconFileForFile(file: FileObject, isExpanded: Boolean = false): File? {
         val fileName = file.getName()
         val isDirectory = file.isDirectory()
         return getIconFileForName(fileName, isDirectory, isExpanded)

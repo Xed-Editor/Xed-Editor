@@ -18,7 +18,7 @@ import com.rk.extension.api.IntentHandler
 import com.rk.feature.Feature
 import com.rk.file.FileWrapper
 import com.rk.file.copyToTempDir
-import com.rk.file.snapshot
+import com.rk.filetree.isXedPackage
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -54,10 +54,7 @@ class StoreFeature : Feature {
 
         intentHandler =
             IntentHandler { file ->
-                val snapshot = file.snapshot()
-                if (!snapshot.isFile || !snapshot.extension.equals("xed", ignoreCase = true)) {
-                    return@IntentHandler false
-                }
+                if (!file.isXedPackage()) return@IntentHandler false
 
                 withContext(Dispatchers.IO) {
                     val context = application.applicationContext

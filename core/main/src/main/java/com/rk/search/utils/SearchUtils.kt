@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.file.FileObject
-import com.rk.file.onIo
 import com.rk.search.CodeItem
 import com.rk.settings.Settings
 import com.rk.utils.hasBinaryChars
@@ -85,7 +84,7 @@ object SearchUtils {
                 .generateSnippet(
                     text = text,
                     highlight = Highlight(charIndex, charIndex + query.length),
-                    fileExt = file.onIo { getExtension() },
+                    fileExt = file.getExtension(),
                 )
 
         val codeItem =

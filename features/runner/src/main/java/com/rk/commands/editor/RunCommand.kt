@@ -63,9 +63,7 @@ object RunCommand : Command() {
         val projectRoot = currentTab?.projectRoot ?: currentDrawerTab?.root
         val fileObject = currentTab?.file
 
-        // Runner discovery reads project files and may run extension matchers. It happens when the command runs,
-        // on a file worker, instead of deciding menu availability by touching the file system here.
-        return fileObject != null || projectRoot != null
+        return RunnerManager.isRunnable(fileObject, projectRoot)
     }
 
     override fun getIcon(): Icon = Icon.ResourceIcon(drawables.run)

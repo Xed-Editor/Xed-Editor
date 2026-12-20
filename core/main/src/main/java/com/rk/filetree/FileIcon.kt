@@ -2,32 +2,22 @@ package com.rk.filetree
 
 import android.content.Context
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rk.file.FileObject
-import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
-import com.rk.file.snapshot
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
 import com.rk.icons.pack.currentIconPack
 import com.rk.icons.rememberSvgImageLoader
 import com.rk.resources.drawables
 import com.rk.utils.loadSvg
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-/** Square size every file icon is rendered at. */
-internal val FileIconSize = 20.dp
 
 private val plain_file = drawables.file
 private val folder = drawables.folder
@@ -54,38 +44,14 @@ private val info = drawables.info
  */
 @Composable
 fun FileIcon(file: FileObject, iconTint: Color? = null, isExpanded: Boolean = false) {
-    val snapshot by
-        produceState<FileSnapshot?>(initialValue = null, key1 = file) {
-            value = runCatching { file.snapshot() }.getOrNull()
-        }
-    FileIcon(snapshot, iconTint, isExpanded)
-}
-
-/**
- * Displays the icon for an already loaded snapshot. Callers that loaded file metadata before showing a row use this
- * overload so the row never renders a placeholder "unknown document" icon first.
- */
-@Composable
-fun FileIcon(snapshot: FileSnapshot?, iconTint: Color? = null, isExpanded: Boolean = false) {
-    if (snapshot == null) {
-        Box(modifier = Modifier.size(FileIconSize))
-        return
-    }
-    val iconPack = currentIconPack.value
-    val iconPackFile by
-        produceState<java.io.File?>(initialValue = null, key1 = snapshot, key2 = iconPack, key3 = isExpanded) {
-            value =
-                withContext(Dispatchers.IO) {
-                    iconPack?.getIconFileForName(snapshot.name, snapshot.isDirectory, isExpanded)
-                }
-        }
+    val iconPackFile = currentIconPack.value?.getIconFileForFile(file, isExpanded)
     val imageLoader = rememberSvgImageLoader()
 
     val icon =
         when {
-            snapshot.isFile -> getBuiltInFileIcon(snapshot.name)
-            snapshot.isDirectory -> Icon.ResourceIcon(folder)
-            snapshot.isSymlink -> Icon.ResourceIcon(fileSymlink)
+            file.isFile() -> getBuiltInFileIcon(file)
+            file.isDirectory() -> Icon.ResourceIcon(folder)
+            file.isSymlink() -> Icon.ResourceIcon(fileSymlink)
             else -> Icon.ResourceIcon(unknown)
         }
 
@@ -103,10 +69,10 @@ fun FileIcon(snapshot: FileSnapshot?, iconTint: Color? = null, isExpanded: Boole
             imageLoader = imageLoader,
             contentDescription = null,
             colorFilter = if (useTint) ColorFilter.tint(tint) else null,
-            modifier = Modifier.size(FileIconSize),
+            modifier = Modifier.size(20.dp),
         )
     } else {
-        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(FileIconSize))
+        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -146,10 +112,10 @@ fun FileNameIcon(fileName: String, isDirectory: Boolean, iconTint: Color? = null
             imageLoader = imageLoader,
             contentDescription = null,
             colorFilter = if (useTint) ColorFilter.tint(tint) else null,
-            modifier = Modifier.size(FileIconSize),
+            modifier = Modifier.size(20.dp),
         )
     } else {
-        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(FileIconSize))
+        XedIcon(icon = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -190,3 +156,5 @@ private fun getBuiltInFileIcon(fileName: String): Icon =
             type.iconOverride?.get(ext) ?: type.icon ?: Icon.ResourceIcon(plain_file)
         }
     }
+
+private fun getBuiltInFileIcon(file: FileObject): Icon = getBuiltInFileIcon(file.getName())

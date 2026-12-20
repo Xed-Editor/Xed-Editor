@@ -9,10 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainActivity
+import com.rk.activities.main.filterWithFiles
 import com.rk.activities.main.ui.drawerStateRef
 import com.rk.components.PropertiesDialog
 import com.rk.components.SingleInputDialog
@@ -21,10 +21,7 @@ import com.rk.events.Events
 import com.rk.events.FileEvent
 import com.rk.file.FileObject
 import com.rk.file.FileOperations
-import com.rk.file.FileSnapshot
 import com.rk.file.FileValidation
-import com.rk.file.onIo
-import com.rk.file.snapshot
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
@@ -33,9 +30,7 @@ import com.rk.settings.Settings
 import com.rk.utils.errorDialog
 import com.rk.utils.toast
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun FileActionDialogs(
@@ -64,18 +59,12 @@ fun FileActionDialogs(
 
     if (showRenameDialog) {
         val file = renameFile ?: return
-        val snapshot by
-            produceState<FileSnapshot?>(initialValue = null, key1 = file) {
-                value = runCatching { file.snapshot() }.getOrNull()
-            }
         SingleInputDialog(
-            title =
-                if (snapshot?.isFile == true) stringResource(strings.rename_file)
-                else stringResource(strings.rename_folder),
+            title = if (file.isFile()) stringResource(strings.rename_file) else stringResource(strings.rename_folder),
             inputLabel = stringResource(id = strings.new_name),
             inputValue = renameValue,
             errorMessage = renameError,
-            confirmEnabled = snapshot != null && renameValue.isNotBlank() && renameValue != snapshot?.name,
+            confirmEnabled = renameValue.isNotBlank() && renameValue != file.getName(),
             confirmText = stringResource(strings.rename),
             onInputValueChange = {
                 viewModel.setRenameValue(it)
@@ -88,20 +77,11 @@ fun FileActionDialogs(
             onConfirm = {
                 val newName = renameValue
                 scope.launch {
-                    val oldPath = file.onIo { getAbsolutePath() }
+                    val oldPath = file.getAbsolutePath()
                     val mainViewModel = MainActivity.instance?.viewModel
-                    val tabs = mainViewModel?.editorTabs?.toList().orEmpty()
                     val tabsToRename =
-                        withContext(Dispatchers.IO) {
-                            tabs.filter { tab ->
-                                val openFile = tab.file ?: return@filter false
-                                try {
-                                    openFile.getAbsolutePath() == oldPath
-                                } catch (_: Exception) {
-                                    false
-                                }
-                            }
-                        }
+                        mainViewModel?.editorTabs?.filterWithFiles { _, file -> file.getAbsolutePath() == oldPath }
+                            ?: emptyList()
 
                     val success = file.renameTo(newName)
                     if (!success) {
@@ -114,10 +94,9 @@ fun FileActionDialogs(
                     val parentFile = file.getParentFile() ?: return@launch
                     viewModel.updateCache(parentFile)
 
-                    val renamed = parentFile.getChild(newName)
                     tabsToRename.forEach {
                         it.title = newName
-                        it.file = renamed
+                        it.file = parentFile.getChild(newName)
                     }
                 }
             },
@@ -133,19 +112,26 @@ fun FileActionDialogs(
             onConfirm = {
                 scope.launch {
                     for (file in files) {
-                        val path = file.onIo { getAbsolutePath() }
-                        val result = file.onIo { FileOperations.deleteFile(this) }
+                        val path = file.getAbsolutePath()
                         viewModel.withFileOperation {
-                            result
+                            FileOperations.deleteFile(file)
                                 .onFailure {
                                     toast(it.message ?: strings.delete_failed.getString())
                                     val parentFile = file.getParentFile()
-                                    viewModel.updateCache(parentFile ?: file)
+                                    if (parentFile != null) {
+                                        viewModel.updateCache(file.getParentFile()!!)
+                                    } else {
+                                        viewModel.updateCache(file)
+                                    }
                                 }
                                 .onSuccess {
                                     Events.publish(FileEvent.Deleted(path))
                                     val parentFile = file.getParentFile()
-                                    viewModel.updateCache(parentFile ?: file)
+                                    if (parentFile != null) {
+                                        viewModel.updateCache(file.getParentFile()!!)
+                                    } else {
+                                        viewModel.updateCache(file)
+                                    }
 
                                     if (file == root) {
                                         drawerViewModel.removeFileTreeTab(file, true)
@@ -198,11 +184,11 @@ fun FileActionDialogs(
             onConfirm = {
                 scope.launch {
                     runCatching {
-                        if (!file.onIo { canWrite() }) {
+                        if (!file.canWrite()) {
                             toast(strings.permission_denied)
                             return@launch
                         }
-                        if (!file.onIo { hasChild(createValue) }) {
+                        if (!file.hasChild(createValue)) {
                             val newChild = file.createChild(isCreateFile, createValue)
 
                             if (newChild == null) {
@@ -244,12 +230,8 @@ fun FileActionDialogs(
 
     if (showCloseProjectConfirmation) {
         val root = projectConfirmationRoot ?: return
-        val projectName by
-            produceState(initialValue = "", key1 = root) {
-                value = runCatching { root.snapshot().name }.getOrDefault("")
-            }
         ProjectCloseConfirmationDialog(
-            projectName = projectName,
+            projectName = root.getAppropriateName(),
             onConfirm = {
                 drawerViewModel.removeFileTreeTab(root)
                 viewModel.closeCloseProjectConfirmation()
@@ -287,15 +269,9 @@ fun DeleteConfirmationDialog(files: List<FileObject>, onConfirm: () -> Unit, onD
         title = { Text(stringResource(strings.delete)) },
         text = {
             Column {
-                val firstName by
-                    produceState(initialValue = "", key1 = files) {
-                        if (files.size == 1) {
-                            value = runCatching { files.first().onIo { getName() } }.getOrDefault("")
-                        }
-                    }
                 val text =
                     if (files.size == 1) {
-                        stringResource(strings.ask_deletion_one).fillPlaceholders(firstName)
+                        stringResource(strings.ask_deletion_one).fillPlaceholders(files.first().getName())
                     } else {
                         stringResource(strings.ask_deletion_many).fillPlaceholders(files.size)
                     }

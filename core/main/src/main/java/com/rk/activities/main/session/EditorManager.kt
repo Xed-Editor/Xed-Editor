@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.extension.api.IntentHandleRegistry
 import com.rk.file.FileObject
-import com.rk.file.snapshot
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
@@ -134,23 +133,14 @@ class EditorManager(private val viewModel: MainViewModel) {
         isReadOnly: Boolean = false,
         customTitle: String? = null,
     ) {
-        if (withContext(Dispatchers.IO) { IntentHandleRegistry.handleIntent(fileObject) }) return
+        if (IntentHandleRegistry.handleIntent(fileObject)) return
 
-        val snapshot = fileObject.snapshot()
-        val function: suspend () -> Unit = {
-            val tab =
-                withContext(Dispatchers.IO) {
-                    TabRegistry.getTab(snapshot, projectRoot, scopeRoot, viewModel, isReadOnly, customTitle)
-                }
+        val function = suspend {
+            val tab = TabRegistry.getTab(fileObject, projectRoot, scopeRoot, viewModel, isReadOnly, customTitle)
             withContext(Dispatchers.Main) { viewModel.tabManager.addTab(tab, switchToTab, checkDuplicate) }
         }
 
-        val size =
-            (withContext(Dispatchers.IO) {
-                val f = fileObject
-                if (f.isDirectory()) null else runCatching { f.length() }.getOrNull()
-            }) ?: 0L
-        if (Settings.oom_prediction && expectOOM(size)) {
+        if (Settings.oom_prediction && expectOOM(fileObject.length())) {
             dialogRes(
                 title = strings.attention.getString(),
                 msg = strings.tab_memory_warning.getString(),

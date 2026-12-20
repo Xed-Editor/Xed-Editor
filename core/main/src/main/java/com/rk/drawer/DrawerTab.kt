@@ -11,11 +11,11 @@ abstract class DrawerTab : Serializable {
 
     @Composable abstract fun Content()
 
-    abstract suspend fun getName(): String
+    abstract fun getName(): String
 
-    abstract suspend fun getIcon(): Icon
+    abstract fun getIcon(): Icon
 
-    open suspend fun isSupported(): Boolean = true
+    open fun isSupported(): Boolean = true
 
     open fun isEnabled(): Boolean = true
 
@@ -31,11 +31,11 @@ abstract class DrawerTab : Serializable {
 abstract class ServiceTab : Serializable {
     @Composable abstract fun Content(drawerTab: DrawerTab?)
 
-    abstract suspend fun getName(): String
+    abstract fun getName(): String
 
-    abstract suspend fun getIcon(): Icon
+    abstract fun getIcon(): Icon
 
-    open suspend fun isSupported(drawerTab: DrawerTab?): Boolean = true
+    open fun isSupported(drawerTab: DrawerTab?): Boolean = true
 
     open fun isEnabled(drawerTab: DrawerTab?): Boolean = true
 

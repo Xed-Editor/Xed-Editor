@@ -36,7 +36,7 @@ class AndroidProcessConnection(private val cmd: Array<String>, instance: LspServ
 
         val pb = ProcessBuilder(*cmd)
 
-        val rootPath = instance.projectPath
+        val rootPath = instance.projectRoot.getAbsolutePath()
         val rootFile = File(rootPath)
         if (rootFile.exists() && rootFile.isDirectory) {
             pb.directory(rootFile)

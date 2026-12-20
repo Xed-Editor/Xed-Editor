@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.DefaultScope
 import com.rk.TerminalLauncher
 import com.rk.activities.main.MainActivity
+import com.rk.activities.main.filterWithFiles
 import com.rk.events.Events
 import com.rk.events.LSPEvent
 import com.rk.file.FileObject
@@ -80,12 +81,11 @@ abstract class LspServer {
         _instances.value.forEach { it.restart() }
     }
 
-    suspend fun connectAllSuitableEditors(excludedEditors: List<EditorTab> = emptyList()) {
+    fun connectAllSuitableEditors(excludedEditors: List<EditorTab> = emptyList()) {
         val viewModel = MainActivity.instance!!.viewModel
         val suitableTabs =
-            viewModel.editorTabs.filter { tab ->
-                val file = tab.file ?: return@filter false
-                !excludedEditors.contains(tab) && supportedExtensions.contains(file.getExtension())
+            viewModel.editorTabs.filterWithFiles { it, file ->
+                !excludedEditors.contains(it) && this@LspServer.supportedExtensions.contains(file.getExtension())
             }
         suitableTabs.forEach { it.applyHighlightingAndConnectLSP() }
     }
@@ -125,7 +125,7 @@ abstract class LspServer {
 
     open fun getInitializationOptions(uri: URI?): Any? = null
 
-    open suspend fun isSupported(file: FileObject): Boolean {
+    open fun isSupported(file: FileObject): Boolean {
         return supportedExtensions.contains(file.getExtension().lowercase())
     }
 

@@ -27,7 +27,7 @@ object HtmlRunner : FileRunner() {
     override val label = strings.html_preview.getString()
     override val description = strings.html_preview_desc.getString()
 
-    override suspend fun matcher(fileObject: FileObject): Boolean {
+    override fun matcher(fileObject: FileObject): Boolean {
         val htmlExtensions = BuiltinFileType.HTML.extensions.joinToString("|")
         return Regex(".*\\.($htmlExtensions|svg)$").matches(fileObject.getName())
     }

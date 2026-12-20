@@ -273,7 +273,7 @@ private fun StorageBarGraph(
 
 private suspend fun calculateStorageDistribution(context: Context): Pair<List<StorageComponent>, Long> =
     withContext(Dispatchers.IO) {
-        data class StorageQuery(val file: File, val matcher: suspend (FileObject) -> Boolean = { true }) {
+        data class StorageQuery(val file: File, val matcher: (FileObject) -> Boolean = { true }) {
             suspend fun sizeOrZero(): Long = runCatching {
                 FileOperations.calculateMatchedContent(FileWrapper(file), matcher).totalSize
             }
