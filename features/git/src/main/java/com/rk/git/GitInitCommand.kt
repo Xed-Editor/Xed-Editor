@@ -8,8 +8,6 @@ import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 object GitInitCommand : GlobalCommand() {
     override val id: String = "git.init"

@@ -6,9 +6,7 @@ import com.rk.file.FileObject
 import com.rk.tabs.base.Tab
 import com.rk.tabs.base.TabRegistry
 import java.io.Serializable
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 sealed interface TabState : Serializable {
     suspend fun toTab(viewModel: MainViewModel): Tab?

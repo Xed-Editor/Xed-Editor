@@ -3,8 +3,6 @@ package com.rk.filetree
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
 import com.rk.project.NewProjectAction
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 object FileActionProvider {
     private val _fileActions =
