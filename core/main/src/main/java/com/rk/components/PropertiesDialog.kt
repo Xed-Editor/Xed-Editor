@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +44,7 @@ import com.rk.file.FileSnapshot
 import com.rk.file.FileWrapper
 import com.rk.file.ZipCompressionMethod
 import com.rk.file.ZipFileObject
+import com.rk.resources.drawables
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -86,82 +88,81 @@ fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
         }
 
     XedDialog(onDismissRequest = onDismiss) {
-        when (val state = propertiesState) {
-            PropertiesState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+        val scrollStates = PropertyRoutes.entries.map { rememberScrollState() }
+        val currentScrollState = scrollStates[pagerState.currentPage]
+        val showHorizontalDivider by
+            remember(pagerState.currentPage) { derivedStateOf { currentScrollState.canScrollForward } }
 
-            is PropertiesState.Error -> {
-                Box(
-                    modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(state.message)
-                }
-            }
+        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f)) {
+            Text(
+                text = stringResource(strings.properties),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp),
+            )
 
-            is PropertiesState.Success -> {
-                val snapshot = state.snapshot
-                val scrollStates = PropertyRoutes.entries.map { rememberScrollState() }
-                val currentScrollState = scrollStates[pagerState.currentPage]
-                val showHorizontalDivider by
-                    remember(pagerState.currentPage) { derivedStateOf { currentScrollState.canScrollForward } }
-
-                Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f)) {
-                    Text(
-                        text = stringResource(strings.properties),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp),
-                    )
-
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = pagerState.currentPage,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ) {
-                        PropertyRoutes.entries.forEachIndexed { index, destination ->
-                            XedTab(
-                                selected = pagerState.currentPage == index,
-                                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = {
-                                    Text(
-                                        text = destination.label,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
+            PrimaryScrollableTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                PropertyRoutes.entries.forEachIndexed { index, destination ->
+                    XedTab(
+                        selected = pagerState.currentPage == index,
+                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                        text = {
+                            Text(
+                                text = destination.label,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
+                        },
+                    )
+                }
+            }
+
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = PropertyRoutes.entries.size,
+                pageSpacing = 16.dp,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            ) { page ->
+                when (val state = propertiesState) {
+                    PropertiesState.Loading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
                         }
                     }
 
-                    HorizontalPager(
-                        state = pagerState,
-                        beyondViewportPageCount = PropertyRoutes.entries.size,
-                        pageSpacing = 16.dp,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                    ) { page ->
+                    is PropertiesState.Error -> {
+                        StateScreen(
+                            painter = painterResource(drawables.error),
+                            text = state.message,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+
+                    is PropertiesState.Success -> {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxSize().verticalScroll(scrollStates[page]).padding(all = 24.dp),
                         ) {
+                            val snapshot = state.snapshot
                             when (PropertyRoutes.entries[page]) {
                                 PropertyRoutes.GENERAL -> GeneralProperties(file, snapshot)
                                 PropertyRoutes.ADVANCED -> AdvancedProperties(file, snapshot)
                             }
                         }
                     }
-
-                    if (showHorizontalDivider) HorizontalDivider()
-
-                    Box(modifier = Modifier.padding(start = 24.dp, bottom = 24.dp, end = 24.dp).align(Alignment.End)) {
-                        TextButton(onClick = onDismiss) { Text(text = stringResource(strings.close)) }
-                    }
                 }
+            }
+
+            if (showHorizontalDivider) HorizontalDivider()
+
+            Box(modifier = Modifier.padding(start = 24.dp, bottom = 24.dp, end = 24.dp).align(Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text(text = stringResource(strings.close)) }
             }
         }
     }
