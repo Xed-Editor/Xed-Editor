@@ -219,22 +219,39 @@ fun SettingsAppScreen(activity: SettingsActivity, navController: NavController) 
                                 val content = uri.toFileObject(true).readText()
                                 val json: Map<String, Any> = gson.fromJson(content, type)
 
-                                Preference.clearData()
-                                json.forEach { (key, value) ->
+                                val values = json.mapValues { (key, value) ->
                                     val expectedType = Preference.preferenceTypes[key]
 
-                                    val fixedValue =
-                                        when (expectedType) {
-                                            Float::class -> (value as Number).toFloat()
-                                            Int::class -> (value as Number).toInt()
-                                            Long::class -> (value as Number).toLong()
-                                            Boolean::class -> value as Boolean
-                                            String::class -> value as String
-                                            else -> value
-                                        }
+                                    when (expectedType) {
+                                        Float::class -> (value as Number).toFloat()
+                                        Int::class -> (value as Number).toInt()
+                                        Long::class -> (value as Number).toLong()
+                                        Boolean::class -> value as Boolean
+                                        String::class -> value as String
 
-                                    Preference.put(key, fixedValue)
+                                        else -> {
+                                            // If target type is unknown, use best and most likely format
+                                            when (value) {
+                                                is Double -> {
+                                                    if (value.isFinite() && value % 1 == 0.0) {
+                                                        value.toInt()
+                                                    } else {
+                                                        value.toFloat()
+                                                    }
+                                                }
+                                                is Long,
+                                                is String,
+                                                is Boolean,
+                                                is Float,
+                                                is Int -> value
+                                                else -> throw IllegalArgumentException("Unsupported value for $key")
+                                            }
+                                        }
+                                    }
                                 }
+
+                                Preference.clearData()
+                                values.forEach { (key, value) -> Preference.put(key, value) }
 
                                 // Update theme in the UI if the setting changed
                                 withContext(Dispatchers.Main) {
