@@ -51,6 +51,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -101,7 +102,7 @@ class MainActivity : AppCompatActivity() {
             if (lspConfigChanges.isNotEmpty()) {
                 val affectedExtensions = lspConfigChanges.flatMap { it.supportedExtensions }
                 viewModel.editorTabs
-                    .filterWithFileEntries { tab, entry -> affectedExtensions.contains(entry.snapshot.extension) }
+                    .filterWithFileEntries { _, entry -> affectedExtensions.contains(entry.snapshot.extension) }
                     .forEach { it.applyHighlightingAndConnectLSP() }
             }
 
@@ -190,7 +191,8 @@ class MainActivity : AppCompatActivity() {
         drawerViewModel = ViewModelProvider(this)[DrawerViewModel::class.java]
 
         val splash = installSplashScreen()
-        splash.setKeepOnScreenCondition { !themeManager.activeThemeReady }
+        var startupComplete = false
+        splash.setKeepOnScreenCondition { !themeManager.activeThemeReady || !startupComplete }
 
         lifecycleScope.launch {
             themeManager.loadActiveTheme()
@@ -202,10 +204,16 @@ class MainActivity : AppCompatActivity() {
             db.documentStateDao().deleteOldestRecords(1000)
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            drawerViewModel.setLoading(true)
-            DrawerPersistence.restoreState(drawerViewModel)
-            drawerViewModel.setLoading(false)
+        lifecycleScope.launch {
+            coroutineScope {
+                launch(Dispatchers.IO) {
+                    drawerViewModel.setLoading(true)
+                    DrawerPersistence.restoreState(drawerViewModel)
+                    drawerViewModel.setLoading(false)
+                }
+                launch { viewModel.awaitSessionRestoration() }
+            }
+            startupComplete = true
         }
 
         enableEdgeToEdge()

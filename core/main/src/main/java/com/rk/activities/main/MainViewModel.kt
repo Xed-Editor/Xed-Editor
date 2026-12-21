@@ -207,8 +207,11 @@ class MainViewModel : ViewModel() {
     private fun restoreSessionsIfNeeded() {
         if (Settings.restore_sessions) {
             viewModelScope.launch(Dispatchers.IO) {
-                restoreTabs()
-                sessionRestored.complete(Unit)
+                try {
+                    restoreTabs()
+                } finally {
+                    sessionRestored.complete(Unit)
+                }
             }
         } else {
             sessionRestored.complete(Unit)

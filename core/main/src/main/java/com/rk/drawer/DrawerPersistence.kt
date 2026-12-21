@@ -26,6 +26,7 @@ object DrawerPersistence {
     private const val DRAWER_STATE = "drawerState"
 
     var stateRestored = false
+        private set
 
     suspend fun saveState(viewModel: DrawerViewModel) {
         if (!stateRestored) return
