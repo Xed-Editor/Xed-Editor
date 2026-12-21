@@ -22,6 +22,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.google.gson.GsonBuilder
+import com.google.gson.ToNumberPolicy
 import com.google.gson.reflect.TypeToken
 import com.rk.activities.settings.SettingsActivity
 import com.rk.activities.settings.SettingsRoutes
@@ -217,24 +218,36 @@ fun SettingsAppScreen(activity: SettingsActivity, navController: NavController) 
                             try {
                                 val type = object : TypeToken<Map<String, Any>>() {}.type
                                 val content = uri.toFileObject(true).readText()
-                                val json: Map<String, Any> = gson.fromJson(content, type)
+                                // Keep whole numbers (Long) apart from decimals (Double)
+                                val json: Map<String, Any> =
+                                    GsonBuilder()
+                                        .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
+                                        .create()
+                                        .fromJson(content, type)
 
-                                Preference.clearData()
-                                json.forEach { (key, value) ->
-                                    val expectedType = Preference.preferenceTypes[key]
-
-                                    val fixedValue =
-                                        when (expectedType) {
+                                // Convert everything before clearing, so a bad file changes nothing
+                                val values =
+                                    json.mapValues { (key, value) ->
+                                        when (Preference.preferenceTypes[key]) {
                                             Float::class -> (value as Number).toFloat()
                                             Int::class -> (value as Number).toInt()
                                             Long::class -> (value as Number).toLong()
                                             Boolean::class -> value as Boolean
                                             String::class -> value as String
-                                            else -> value
+                                            // Keys not declared in Settings (counters, extensions)
+                                            else ->
+                                                when {
+                                                    value is Double -> value.toFloat()
+                                                    value is Long && value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() ->
+                                                        value.toInt()
+                                                    value is Long || value is String || value is Boolean -> value
+                                                    else -> throw IllegalArgumentException("Unsupported value for $key")
+                                                }
                                         }
+                                    }
 
-                                    Preference.put(key, fixedValue)
-                                }
+                                Preference.clearData()
+                                values.forEach { (key, value) -> Preference.put(key, value) }
 
                                 // Update theme in the UI if the setting changed
                                 withContext(Dispatchers.Main) {
