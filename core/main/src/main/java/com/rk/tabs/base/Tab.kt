@@ -43,6 +43,8 @@ abstract class Tab {
 
     abstract val title: String
 
+    open val subtitle: String? = null
+
     open fun onTabRemoved() {}
 
     open fun onTabAdded() {}

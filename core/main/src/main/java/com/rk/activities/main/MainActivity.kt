@@ -183,6 +183,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         AppCompatDelegate.setDefaultNightMode(themeManager.calculateEffectiveNightMode())
         super.onCreate(savedInstanceState)
         instance = this
@@ -190,19 +191,8 @@ class MainActivity : AppCompatActivity() {
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         drawerViewModel = ViewModelProvider(this)[DrawerViewModel::class.java]
 
-        val splash = installSplashScreen()
         var startupComplete = false
         splash.setKeepOnScreenCondition { !themeManager.activeThemeReady || !startupComplete }
-
-        lifecycleScope.launch {
-            themeManager.loadActiveTheme()
-            themeManager.indexLocalThemes()
-        }
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            val db = DocumentStateDatabase.getDatabase(applicationContext)
-            db.documentStateDao().deleteOldestRecords(1000)
-        }
 
         lifecycleScope.launch {
             coroutineScope {
@@ -214,6 +204,16 @@ class MainActivity : AppCompatActivity() {
                 launch { viewModel.awaitSessionRestoration() }
             }
             startupComplete = true
+        }
+
+        lifecycleScope.launch {
+            themeManager.loadActiveTheme()
+            themeManager.indexLocalThemes()
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val db = DocumentStateDatabase.getDatabase(applicationContext)
+            db.documentStateDao().deleteOldestRecords(1000)
         }
 
         enableEdgeToEdge()

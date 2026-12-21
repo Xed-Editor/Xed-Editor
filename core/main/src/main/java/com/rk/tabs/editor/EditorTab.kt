@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -134,6 +135,13 @@ open class EditorTab(
 
     override var title by mutableStateOf(customTitle ?: fileSnapshot?.name ?: strings.temp_file.getString())
 
+    private var parentPath by mutableStateOf<String?>(null)
+
+    override val subtitle by derivedStateOf {
+        val titleAlreadyExists = viewModel.visibleTabs.any { it.title == title && it != this@EditorTab }
+        if (titleAlreadyExists) parentPath else null
+    }
+
     val editorState by mutableStateOf(CodeEditorState(initialContent))
 
     override fun onTabAdded() {
@@ -191,21 +199,15 @@ open class EditorTab(
                 return@launch
             }
 
-            scope.launch(Dispatchers.IO) {
-                val parent = file.getParentFile()
-                val titleAlreadyExists = viewModel.tabs.any { it.title == title && it != this@EditorTab }
-
-                if (titleAlreadyExists && parent != null) {
-                    withContext(Dispatchers.Main) { title = "${parent.getName()}/$title" }
-                }
-            }
+            val parent = file.getParentFile()
+            parentPath = parent?.getAbsolutePath()
 
             if (!file.exists() || !file.canRead()) return@launch
             if (!file.canWrite()) {
                 this@EditorTab.isReadOnly = true
             }
 
-            projectRoot = projectRoot ?: file.getParentFile()
+            projectRoot = projectRoot ?: parent
 
             editorState.editable = !isReadOnly && !Settings.read_only_default
             if (editorState.textmateScope == null) {

@@ -44,6 +44,7 @@ import com.rk.activities.main.MainViewModel
 import com.rk.components.XedDialog
 import com.rk.components.compose.utils.addIf
 import com.rk.file.FileEntry
+import com.rk.file.getAppropriateName
 import com.rk.filetree.FileIcon
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
@@ -69,7 +70,7 @@ fun FileSearchDialog(
     val isIndexingProject = isIndexingMap[projectFileEntry.file] == true
 
     val editorTab = mainViewModel.currentVisibleTab as? EditorTab
-    val appropriateName = projectFileEntry.snapshot.name
+    val appropriateName = projectFileEntry.snapshot.getAppropriateName()
     val textFieldState =
         rememberTextFieldState(editorTab?.editorState?.editor?.get()?.getSelectedText() ?: fileSearchQuery)
 
