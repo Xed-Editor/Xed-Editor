@@ -85,6 +85,10 @@ fun FileActionDialogs(
                     val tabsToRename =
                         mainViewModel?.editorTabs?.filterWithFiles { _, file -> file.getAbsolutePath() == oldPath }
                             ?: emptyList()
+                    val drawerTabsToRefresh =
+                        drawerViewModel.drawerTabs.value.filterIsInstance<FileTreeTab>().filter {
+                            it.root.getAbsolutePath() == oldPath
+                        }
 
                     val success = fileEntry.file.renameTo(newName)
                     if (!success) {
@@ -92,10 +96,7 @@ fun FileActionDialogs(
                         return@launch
                     }
 
-                    drawerViewModel.drawerTabs.value
-                        .filterIsInstance<FileTreeTab>()
-                        .find { it.root.getAbsolutePath() == oldPath }
-                        ?.invalidateSnapshot()
+                    drawerTabsToRefresh.forEach { it.invalidateSnapshot() }
 
                     Events.publish(FileEvent.Renamed(fileEntry.file, oldPath))
 
@@ -103,8 +104,11 @@ fun FileActionDialogs(
                     viewModel.updateCache(parentFile)
 
                     tabsToRename.forEach {
+                        val newFile = parentFile.getChild(newName) ?: return@forEach
+                        val newSnapshot = newFile.snapshot()
                         it.title = newName
-                        it.file = parentFile.getChild(newName)
+                        it.file = newFile
+                        it.fileSnapshot = newSnapshot
                     }
                 }
             },

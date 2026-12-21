@@ -46,6 +46,8 @@ import com.rk.activities.main.ui.searchViewModel
 import com.rk.components.AddDialogItem
 import com.rk.components.GlobalDialogs
 import com.rk.drawer.DrawerTab
+import com.rk.drawer.DrawerTabState
+import com.rk.drawer.FileTreeTabState
 import com.rk.events.Events
 import com.rk.events.FileTreeEvent
 import com.rk.file.FileEntry
@@ -267,8 +269,14 @@ class FileTreeTab(override val root: FileObject, rootSnapshot: FileSnapshot) : D
     }
 
     override fun getName(): String {
-        return rootSnapshot?.getAppropriateName() ?: root.getAbsolutePath().substringAfterLast('/')
+        return rootSnapshot!!.getAppropriateName()
     }
+
+    override fun getState(): DrawerTabState =
+        FileTreeTabState(
+            root = root,
+            expandedNodes = fileTreeViewModel.get()?.getExpandedNodes(root) ?: emptySet(),
+        )
 
     override fun getIcon(): Icon {
         val iconId =

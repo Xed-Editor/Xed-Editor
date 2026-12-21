@@ -91,7 +91,7 @@ import org.ec4j.core.model.PropertyType
 @OptIn(DelicateCoroutinesApi::class)
 open class EditorTab(
     override var file: FileObject?,
-    override var fileSnapshot: FileSnapshot?,
+    fileSnapshot: FileSnapshot?,
     override var projectRoot: FileObject?,
     override var scopeRoot: FileObject? = null,
     val viewModel: MainViewModel,
@@ -101,6 +101,10 @@ open class EditorTab(
     initialContent: Content? = null,
     @Volatile private var diskState: DiskState? = null,
 ) : Tab() {
+
+    init {
+        this.fileSnapshot = fileSnapshot
+    }
 
     var isReadOnly: Boolean = isReadOnly
         private set

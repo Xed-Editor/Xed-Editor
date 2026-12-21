@@ -203,14 +203,14 @@ class FileTreeViewModel : ViewModel() {
     private val excluder: GlobExcluder
         get() = GlobExcluder(Settings.excluded_files_drawer)
 
-    fun getExpandedNodes(): Map<FileObject, Set<FileObject>> {
-        // Convert to java `Set` to make serialization possible
-        return _expandedNodes.value.mapValues { (_, value) -> HashSet(value) }
+    fun getExpandedNodes(projectRoot: FileObject): Set<FileObject> {
+        return _expandedNodes.value[projectRoot] ?: emptySet()
     }
 
-    fun setExpandedNodes(map: Map<FileObject, Set<FileObject>>) {
+    fun setExpandedNodes(projectRoot: FileObject, expandedNodes: Set<FileObject>) {
+        if (expandedNodes.isEmpty()) return
         _expandedNodes.update { current ->
-            map.entries.fold(current) { acc, (key, value) -> acc + (key to (acc[key]?.plus(value) ?: value)) }
+            current + (projectRoot to (current[projectRoot]?.plus(expandedNodes) ?: expandedNodes))
         }
     }
 

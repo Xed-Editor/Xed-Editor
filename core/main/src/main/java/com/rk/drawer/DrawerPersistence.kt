@@ -1,7 +1,5 @@
 package com.rk.drawer
 
-import com.rk.activities.main.ui.fileTreeViewModel
-import com.rk.file.FileObject
 import com.rk.file.FileWrapper
 import com.rk.file.child
 import com.rk.resources.strings
@@ -10,17 +8,22 @@ import com.rk.utils.logError
 import com.rk.utils.readObject
 import com.rk.utils.toast
 import com.rk.utils.writeObject
+import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/**
+ * Represents the persisted state of the drawer, containing the states of all drawer tabs and the currently selected
+ * tab.
+ */
+data class DrawerState(val tabStates: List<DrawerTabState>, val currentTabIndex: Int) : Serializable
+
 object DrawerPersistence {
     private val saveMutex = Mutex()
 
-    private const val DRAWER_TABS = "drawerTabs"
-    private const val CURRENT_DRAWER_TAB = "currentDrawerTab"
-    private const val EXPANDED_FILE_TREE_NODES = "expandedFileTree"
+    private const val DRAWER_STATE = "drawerState"
 
     var stateRestored = false
 
@@ -30,20 +33,14 @@ object DrawerPersistence {
         saveMutex.withLock {
             val filesDir = application?.filesDir ?: return@withLock
 
-            val file = FileWrapper(filesDir.child(DRAWER_TABS))
-            val serializableList = ArrayList(viewModel.drawerTabs.value)
-            file.writeObject(serializableList)
+            val state =
+                DrawerState(
+                    tabStates = viewModel.drawerTabs.value.mapNotNull { it.getState() },
+                    currentTabIndex = viewModel.currentDrawerTabIndex.value,
+                )
 
-            val currentTabFile = FileWrapper(filesDir.child(CURRENT_DRAWER_TAB))
-            val currentTab = viewModel.currentDrawerTab
-            if (currentTab != null) {
-                currentTabFile.writeObject(currentTab)
-            } else {
-                currentTabFile.delete()
-            }
-
-            val expandedNodeFile = FileWrapper(filesDir.child(EXPANDED_FILE_TREE_NODES))
-            fileTreeViewModel.get()?.getExpandedNodes()?.let { expandedNodeFile.writeObject(it) }
+            val file = FileWrapper(filesDir.child(DRAWER_STATE))
+            file.writeObject(state)
         }
     }
 
@@ -54,30 +51,28 @@ object DrawerPersistence {
             val filesDir = application?.filesDir ?: return@withLock
 
             runCatching {
-                val loadedTabs =
+                val state =
                     withContext(Dispatchers.IO) {
-                        val file = FileWrapper(filesDir.child(DRAWER_TABS))
+                        val file = FileWrapper(filesDir.child(DRAWER_STATE))
 
                         if (file.exists() && file.canRead()) {
-                            file.readObject() as? ArrayList<DrawerTab> ?: emptyList()
+                            file.readObject() as? DrawerState
                         } else {
-                            emptyList()
+                            null
                         }
                     }
 
-                // Update the existing state list on Main thread
-                withContext(Dispatchers.Main) { viewModel.forcePushDrawerTabs(loadedTabs) }
+                if (state != null) {
+                    val loadedTabs =
+                        state.tabStates.mapNotNull { tabState ->
+                            runCatching { tabState.toDrawerTab(viewModel) }.onFailure { logError(it) }.getOrNull()
+                        }
 
-                val currentTabFile = FileWrapper(filesDir.child(CURRENT_DRAWER_TAB))
-                if (currentTabFile.exists() && currentTabFile.canRead()) {
-                    viewModel.selectDrawerTab(currentTabFile.readObject() as DrawerTab)
-                }
-
-                val expandedNodeFile = FileWrapper(filesDir.child(EXPANDED_FILE_TREE_NODES))
-                if (expandedNodeFile.exists() && expandedNodeFile.canRead()) {
-                    fileTreeViewModel
-                        .get()
-                        ?.setExpandedNodes(expandedNodeFile.readObject() as Map<FileObject, Set<FileObject>>)
+                    // Update the existing state list on Main thread
+                    withContext(Dispatchers.Main) {
+                        viewModel.forcePushDrawerTabs(loadedTabs)
+                        viewModel.selectDrawerTab(state.currentTabIndex)
+                    }
                 }
             }
                 .onFailure {

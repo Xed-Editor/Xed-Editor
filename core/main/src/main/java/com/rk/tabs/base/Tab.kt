@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
@@ -31,7 +32,7 @@ abstract class Tab {
     open val file: FileObject? = null
 
     /** Can be null if tab is not file-related. */
-    open var fileSnapshot: FileSnapshot? = null
+    var fileSnapshot: FileSnapshot? by mutableStateOf(null)
 
     /** Returns [FileEntry] if both [file] and [fileSnapshot] are present. */
     open val fileEntry: FileEntry?

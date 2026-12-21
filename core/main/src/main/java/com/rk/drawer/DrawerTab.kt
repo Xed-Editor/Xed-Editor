@@ -1,16 +1,15 @@
 package com.rk.drawer
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import com.rk.icons.Icon
-import java.io.Serializable
 
-abstract class DrawerTab : Serializable {
-    companion object {
-        @JvmStatic private val serialVersionUID = 1L
-    }
+abstract class DrawerTab {
 
     @Composable abstract fun Content()
 
@@ -32,13 +31,16 @@ abstract class DrawerTab : Serializable {
 
     open val root: FileObject? = null
 
-    open var rootSnapshot: FileSnapshot? = null
+    open var rootSnapshot: FileSnapshot? by mutableStateOf(null)
 
     open val rootEntry: FileEntry?
         get() = root?.let { r -> rootSnapshot?.let { s -> FileEntry(r, s) } }
+
+    /** Can be null if the tab should not be restored. */
+    open fun getState(): DrawerTabState? = null
 }
 
-abstract class ServiceTab : Serializable {
+abstract class ServiceTab {
     @Composable abstract fun Content(drawerTab: DrawerTab?)
 
     abstract fun getName(): String
