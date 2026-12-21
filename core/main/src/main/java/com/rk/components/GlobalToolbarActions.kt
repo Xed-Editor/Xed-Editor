@@ -89,18 +89,18 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
             searchViewModel = searchViewModel.get()!!,
             projectFileEntry = currentRootEntry,
             onFinish = { GlobalDialogs.fileSearchDialog.value = false },
-            onSelect = { projectFile, fileObject ->
+            onSelect = { projectFileEntry, fileEntry ->
                 scope.launch {
-                    if (fileObject.isFile()) {
+                    if (fileEntry.snapshot.isFile) {
                         viewModel.editorManager.openFile(
-                            fileObject = fileObject,
-                            projectRoot = projectFile,
+                            fileObject = fileEntry.file,
+                            projectRoot = projectFileEntry.file,
                             checkDuplicate = true,
                             switchToTab = true,
                         )
                         drawerStateRef.get()?.close()
                     } else {
-                        fileTreeViewModel.get()?.goToFolder(projectFile, fileObject)
+                        fileTreeViewModel.get()?.goToFolder(projectFileEntry, fileEntry)
                         drawerStateRef.get()?.open()
                     }
                 }

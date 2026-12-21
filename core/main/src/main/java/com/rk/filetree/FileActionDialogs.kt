@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainActivity
@@ -20,7 +19,7 @@ import com.rk.components.SingleInputDialog
 import com.rk.drawer.DrawerViewModel
 import com.rk.events.Events
 import com.rk.events.FileEvent
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.file.FileOperations
 import com.rk.file.FileValidation
 import com.rk.file.getAppropriateName
@@ -95,7 +94,7 @@ fun FileActionDialogs(
 
                     drawerViewModel.drawerTabs.value
                         .filterIsInstance<FileTreeTab>()
-                        .find { it.root == fileEntry.file || it.root.getAbsolutePath() == oldPath }
+                        .find { it.root.getAbsolutePath() == oldPath }
                         ?.invalidateSnapshot()
 
                     Events.publish(FileEvent.Renamed(fileEntry.file, oldPath))
@@ -120,7 +119,7 @@ fun FileActionDialogs(
             files = files,
             onConfirm = {
                 scope.launch {
-                    for (file in files) {
+                    for ((file) in files) {
                         val path = file.getAbsolutePath()
                         viewModel.withFileOperation {
                             FileOperations.deleteFile(file)
@@ -142,7 +141,7 @@ fun FileActionDialogs(
                                         viewModel.updateCache(file)
                                     }
 
-                                    if (file == root) {
+                                    if (file == root?.file) {
                                         drawerViewModel.removeFileTreeTab(file, true)
                                     }
 
@@ -164,13 +163,14 @@ fun FileActionDialogs(
     }
 
     if (showPropertiesDialog) {
-        val file = propertyFile ?: return
-        PropertiesDialog(file = file, onDismiss = { viewModel.closePropertiesDialog() })
+        val fileEntry = propertyFile ?: return
+        PropertiesDialog(file = fileEntry.file, onDismiss = { viewModel.closePropertiesDialog() })
     }
 
     if (showCreateDialog) {
-        val file = createParentFile ?: return
-        val root = createRoot
+        val parentEntry = createParentFile ?: return
+        val file = parentEntry.file
+        val root = createRoot?.file
         SingleInputDialog(
             title = if (isCreateFile) stringResource(strings.new_file) else stringResource(strings.new_folder),
             inputLabel =
@@ -238,8 +238,9 @@ fun FileActionDialogs(
     }
 
     if (showCloseProjectConfirmation) {
-        val root = projectConfirmationRoot ?: return
-        val projectName by produceState("", root) { value = root.getAppropriateName() }
+        val rootEntry = projectConfirmationRoot ?: return
+        val root = rootEntry.file
+        val projectName = rootEntry.snapshot.getAppropriateName()
         ProjectCloseConfirmationDialog(
             projectName = projectName,
             onConfirm = {
@@ -273,7 +274,7 @@ fun ProjectCloseConfirmationDialog(projectName: String, onConfirm: () -> Unit, o
 }
 
 @Composable
-fun DeleteConfirmationDialog(files: List<FileObject>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteConfirmationDialog(files: List<FileEntry>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(strings.delete)) },
@@ -281,8 +282,7 @@ fun DeleteConfirmationDialog(files: List<FileObject>, onConfirm: () -> Unit, onD
             Column {
                 val text =
                     if (files.size == 1) {
-                        stringResource(strings.ask_deletion_one)
-                            .fillPlaceholders(files.first().getAbsolutePath().substringAfterLast('/'))
+                        stringResource(strings.ask_deletion_one).fillPlaceholders(files.first().snapshot.name)
                     } else {
                         stringResource(strings.ask_deletion_many).fillPlaceholders(files.size)
                     }

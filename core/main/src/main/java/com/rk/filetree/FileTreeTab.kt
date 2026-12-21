@@ -99,10 +99,7 @@ class FileTreeTab(override val root: FileObject, rootSnapshot: FileSnapshot) : D
         val mainViewModel = MainActivity.instance?.viewModel
         val drawerViewModel = MainActivity.instance?.drawerViewModel
 
-        LaunchedEffect(root) {
-            invalidateSnapshot()
-            Events.publish(FileTreeEvent.Opened(root))
-        }
+        LaunchedEffect(root) { Events.publish(FileTreeEvent.Opened(root)) }
 
         LaunchedEffect(enableIndexing) {
             if (enableIndexing) {

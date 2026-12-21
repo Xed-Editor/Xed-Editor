@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.components.compose.utils.addIf
 import com.rk.components.getDrawerWidth
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.file.ZipFileObject
 import com.rk.resources.drawables
 import com.rk.settings.Settings
@@ -50,15 +50,18 @@ import com.rk.utils.getUnderlineColor
 @Composable
 fun FileTreeNodeItem(
     modifier: Modifier,
-    root: FileObject,
+    rootEntry: FileEntry,
     node: FileTreeNode,
     depth: Int,
     onFileClick: (FileTreeNode) -> Unit,
     viewModel: FileTreeViewModel,
 ) {
     val file = node.file
+    val fileEntry = node.fileEntry
     val isHidden = node.name.startsWith(".")
     if (isHidden && !Settings.show_hidden_files_drawer) return
+
+    val root = rootEntry.file
 
     val expandedNodes by viewModel.expandedNodes.collectAsStateWithLifecycle()
     val loadingStates by viewModel.loadingStates.collectAsStateWithLifecycle()
@@ -71,10 +74,10 @@ fun FileTreeNodeItem(
     val horizontalPadding = (depth * 16).dp
 
     val isLoading = loadingStates[file] == true
-    val isCut = file in cutNodes
+    val isCut = cutNodes.any { it.file == file }
 
-    val isFileSelected = selectedFiles[root]?.contains(file) == true
-    val isFileFocused = focusedFile[root] == file
+    val isFileSelected = selectedFiles[rootEntry.file]?.any { it.file == file } == true
+    val isFileFocused = focusedFile[rootEntry.file]?.file == file
 
     val context = LocalContext.current
     val surfaceColor =
@@ -135,7 +138,7 @@ fun FileTreeNodeItem(
                     .combinedClickable(
                         onClick = {
                             if (viewModel.isAnyFileSelected(root)) {
-                                viewModel.toggleSelection(root, file)
+                                viewModel.toggleSelection(root, fileEntry)
                                 return@combinedClickable
                             }
 
@@ -146,7 +149,7 @@ fun FileTreeNodeItem(
 
                             onFileClick(node)
                         },
-                        onLongClick = { viewModel.toggleSelection(root, file) },
+                        onLongClick = { viewModel.toggleSelection(root, fileEntry) },
                     )
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
@@ -206,7 +209,7 @@ fun FileTreeNodeItem(
                     key(childNode.file.hashCode(), childNode.name) {
                         FileTreeNodeItem(
                             modifier = Modifier.fillMaxWidth(),
-                            root = root,
+                            rootEntry = rootEntry,
                             node = childNode,
                             depth = depth + 1,
                             onFileClick = onFileClick,

@@ -44,7 +44,6 @@ import com.rk.activities.main.MainViewModel
 import com.rk.components.XedDialog
 import com.rk.components.compose.utils.addIf
 import com.rk.file.FileEntry
-import com.rk.file.FileObject
 import com.rk.filetree.FileIcon
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
@@ -58,7 +57,7 @@ fun FileSearchDialog(
     searchViewModel: SearchViewModel,
     projectFileEntry: FileEntry,
     onFinish: () -> Unit,
-    onSelect: (FileObject, FileObject) -> Unit,
+    onSelect: (FileEntry, FileEntry) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
@@ -128,7 +127,7 @@ fun FileSearchDialog(
                     Box(modifier = Modifier.animateItem()) {
                         SearchItem(
                             fileEntry = fileEntry,
-                            projectFile = projectFileEntry.file,
+                            projectFileEntry = projectFileEntry,
                             onDismissRequest = onFinish,
                             onSelect = onSelect,
                         )
@@ -142,12 +141,13 @@ fun FileSearchDialog(
 @Composable
 fun SearchItem(
     fileEntry: FileEntry,
-    projectFile: FileObject,
+    projectFileEntry: FileEntry,
     onDismissRequest: () -> Unit,
-    onSelect: (FileObject, FileObject) -> Unit,
+    onSelect: (FileEntry, FileEntry) -> Unit,
 ) {
     val fileName = fileEntry.snapshot.name
     val absolutePath = fileEntry.snapshot.absolutePath
+    val projectPath = projectFileEntry.snapshot.absolutePath
 
     val isHidden = fileName.startsWith(".") || absolutePath.contains("/.")
     val fileNameColor = getFileColor(fileEntry.file) ?: Color.Unspecified
@@ -160,7 +160,7 @@ fun SearchItem(
                     enabled = true,
                     onClick = {
                         onDismissRequest()
-                        onSelect(projectFile, fileEntry.file)
+                        onSelect(projectFileEntry, fileEntry)
                     },
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -174,7 +174,7 @@ fun SearchItem(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = "." + absolutePath.removePrefix(projectFile.getAbsolutePath()),
+                text = "." + absolutePath.removePrefix(projectPath),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 12.sp,

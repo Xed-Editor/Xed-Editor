@@ -60,16 +60,16 @@ class FileTreeViewModel : ViewModel() {
     private val _showDeleteConfirmation = MutableStateFlow(false)
     val showDeleteConfirmation = _showDeleteConfirmation.asStateFlow()
 
-    private val _deleteFiles = MutableStateFlow<List<FileObject>?>(null)
+    private val _deleteFiles = MutableStateFlow<List<FileEntry>?>(null)
     val deleteFiles = _deleteFiles.asStateFlow()
 
-    private val _deleteRoot = MutableStateFlow<FileObject?>(null)
+    private val _deleteRoot = MutableStateFlow<FileEntry?>(null)
     val deleteRoot = _deleteRoot.asStateFlow()
 
     private val _showPropertiesDialog = MutableStateFlow(false)
     val showPropertiesDialog = _showPropertiesDialog.asStateFlow()
 
-    private val _propertyFile = MutableStateFlow<FileObject?>(null)
+    private val _propertyFile = MutableStateFlow<FileEntry?>(null)
     val propertyFile = _propertyFile.asStateFlow()
 
     private val _isCreateFile = MutableStateFlow(true)
@@ -84,16 +84,16 @@ class FileTreeViewModel : ViewModel() {
     private val _showCreateDialog = MutableStateFlow(false)
     val showCreateDialog = _showCreateDialog.asStateFlow()
 
-    private val _createParentFile = MutableStateFlow<FileObject?>(null)
+    private val _createParentFile = MutableStateFlow<FileEntry?>(null)
     val createParentFile = _createParentFile.asStateFlow()
 
-    private val _createRoot = MutableStateFlow<FileObject?>(null)
+    private val _createRoot = MutableStateFlow<FileEntry?>(null)
     val createRoot = _createRoot.asStateFlow()
 
     private val _showCloseProjectConfirmation = MutableStateFlow(false)
     val showCloseProjectConfirmation = _showCloseProjectConfirmation.asStateFlow()
 
-    private val _projectConfirmationRoot = MutableStateFlow<FileObject?>(null)
+    private val _projectConfirmationRoot = MutableStateFlow<FileEntry?>(null)
     val projectConfirmationRoot = _projectConfirmationRoot.asStateFlow()
 
     fun setRenameValue(value: String) {
@@ -118,7 +118,7 @@ class FileTreeViewModel : ViewModel() {
 
     fun showRenameDialog(fileEntry: FileEntry) {
         _showRenameDialog.value = true
-        _renameValue.value = fileEntry.file.getAbsolutePath().substringAfterLast('/')
+        _renameValue.value = fileEntry.snapshot.name
         _renameFileEntry.value = fileEntry
     }
 
@@ -129,7 +129,7 @@ class FileTreeViewModel : ViewModel() {
         _renameFileEntry.value = null
     }
 
-    fun showDeleteConfirmation(files: List<FileObject>, root: FileObject?) {
+    fun showDeleteConfirmation(files: List<FileEntry>, root: FileEntry?) {
         _showDeleteConfirmation.value = true
         _deleteFiles.value = files
         _deleteRoot.value = root
@@ -141,9 +141,9 @@ class FileTreeViewModel : ViewModel() {
         _deleteRoot.value = null
     }
 
-    fun showPropertiesDialog(file: FileObject) {
+    fun showPropertiesDialog(fileEntry: FileEntry) {
         _showPropertiesDialog.value = true
-        _propertyFile.value = file
+        _propertyFile.value = fileEntry
     }
 
     fun closePropertiesDialog() {
@@ -151,11 +151,11 @@ class FileTreeViewModel : ViewModel() {
         _propertyFile.value = null
     }
 
-    fun showCreateDialog(isCreateFile: Boolean, parentFile: FileObject, root: FileObject?) {
+    fun showCreateDialog(isCreateFile: Boolean, parentEntry: FileEntry, rootEntry: FileEntry?) {
         _isCreateFile.value = isCreateFile
         _showCreateDialog.value = true
-        _createParentFile.value = parentFile
-        _createRoot.value = root
+        _createParentFile.value = parentEntry
+        _createRoot.value = rootEntry
     }
 
     fun closeCreateDialog() {
@@ -165,9 +165,9 @@ class FileTreeViewModel : ViewModel() {
         _createRoot.value = null
     }
 
-    fun showCloseProjectConfirmation(root: FileObject) {
+    fun showCloseProjectConfirmation(rootEntry: FileEntry) {
         _showCloseProjectConfirmation.value = true
-        _projectConfirmationRoot.value = root
+        _projectConfirmationRoot.value = rootEntry
     }
 
     fun closeCloseProjectConfirmation() {
@@ -182,10 +182,10 @@ class FileTreeViewModel : ViewModel() {
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing = _isRefreshing.asStateFlow()
 
-    private val _selectedFiles = MutableStateFlow<Map<FileObject, List<FileObject>>>(emptyMap())
+    private val _selectedFiles = MutableStateFlow<Map<FileObject, List<FileEntry>>>(emptyMap())
     val selectedFiles = _selectedFiles.asStateFlow()
 
-    private val _focusedFile = MutableStateFlow<Map<FileObject, FileObject>>(emptyMap())
+    private val _focusedFile = MutableStateFlow<Map<FileObject, FileEntry>>(emptyMap())
     val focusedFile = _focusedFile.asStateFlow()
 
     private val _fileListCache = MutableStateFlow<Map<FileObject, List<FileTreeNode>>>(emptyMap())
@@ -214,24 +214,31 @@ class FileTreeViewModel : ViewModel() {
         }
     }
 
-    fun toggleSelection(projectRoot: FileObject, fileObject: FileObject) {
-        if (isFileSelected(projectRoot, fileObject)) {
-            unselectFile(projectRoot, fileObject)
+    fun toggleSelection(projectRoot: FileObject, fileEntry: FileEntry) {
+        if (isFileSelected(projectRoot, fileEntry)) {
+            unselectFile(projectRoot, fileEntry)
         } else {
-            selectFile(projectRoot, fileObject)
+            selectFile(projectRoot, fileEntry)
         }
         viewModelScope.launch {
-            Events.publish(FileTreeEvent.SelectionChanged(projectRoot, getSelectedFiles(projectRoot)))
+            Events.publish(FileTreeEvent.SelectionChanged(projectRoot, getSelectedFiles(projectRoot).map { it.file }))
         }
     }
 
-    fun selectFile(projectRoot: FileObject, fileObject: FileObject) {
-        _selectedFiles.update { map -> map + (projectRoot to ((map[projectRoot] ?: emptyList()) + fileObject)) }
+    fun selectFile(projectRoot: FileObject, fileEntry: FileEntry) {
+        _selectedFiles.update { map ->
+            val current = map[projectRoot] ?: emptyList()
+            if (current.any { it.file == fileEntry.file }) {
+                map
+            } else {
+                map + (projectRoot to current + fileEntry)
+            }
+        }
     }
 
-    fun unselectFile(projectRoot: FileObject, fileObject: FileObject) {
+    fun unselectFile(projectRoot: FileObject, fileEntry: FileEntry) {
         _selectedFiles.update { map ->
-            val newList = (map[projectRoot] ?: emptyList()) - fileObject
+            val newList = (map[projectRoot] ?: emptyList()).filterNot { it.file == fileEntry.file }
             if (newList.isEmpty()) map - projectRoot else map + (projectRoot to newList)
         }
     }
@@ -241,8 +248,8 @@ class FileTreeViewModel : ViewModel() {
         viewModelScope.launch { Events.publish(FileTreeEvent.SelectionChanged(projectRoot, emptyList())) }
     }
 
-    fun isFileSelected(projectRoot: FileObject, fileObject: FileObject): Boolean {
-        return _selectedFiles.value[projectRoot]?.contains(fileObject) == true
+    fun isFileSelected(projectRoot: FileObject, fileEntry: FileEntry): Boolean {
+        return _selectedFiles.value[projectRoot]?.any { it.file == fileEntry.file } == true
     }
 
     fun isAnyFileSelected(projectRoot: FileObject): Boolean {
@@ -253,7 +260,7 @@ class FileTreeViewModel : ViewModel() {
         return _selectedFiles.value[projectRoot]?.size ?: 0
     }
 
-    fun getSelectedFiles(projectRoot: FileObject): List<FileObject> {
+    fun getSelectedFiles(projectRoot: FileObject): List<FileEntry> {
         return _selectedFiles.value[projectRoot] ?: emptyList()
     }
 
@@ -279,7 +286,7 @@ class FileTreeViewModel : ViewModel() {
         return _fileOperationsCount.value > 0
     }
 
-    private val _cutNodes = MutableStateFlow<List<FileObject>>(emptyList())
+    private val _cutNodes = MutableStateFlow<List<FileEntry>>(emptyList())
     val cutNodes = _cutNodes.asStateFlow()
 
     // File -> Error severity (see DiagnosticRegion.java)
@@ -295,15 +302,19 @@ class FileTreeViewModel : ViewModel() {
 
     fun isNodeLoading(fileObject: FileObject): Boolean = _loadingStates.value[fileObject] == true
 
-    fun isNodeCut(fileObject: FileObject): Boolean = _cutNodes.value.contains(fileObject)
+    fun isNodeCut(fileObject: FileObject): Boolean = _cutNodes.value.any { it.file == fileObject }
 
-    fun markNodeAsCut(fileObject: FileObject) {
-        _cutNodes.update { it + fileObject }
+    fun isNodeCut(fileEntry: FileEntry): Boolean = isNodeCut(fileEntry.file)
+
+    fun markNodeAsCut(fileEntry: FileEntry) {
+        _cutNodes.update { nodes -> if (nodes.any { it.file == fileEntry.file }) nodes else nodes + fileEntry }
     }
 
     fun unmarkNodeAsCut(fileObject: FileObject) {
-        _cutNodes.update { it - fileObject }
+        _cutNodes.update { nodes -> nodes.filterNot { it.file == fileObject } }
     }
+
+    fun unmarkNodeAsCut(fileEntry: FileEntry) = unmarkNodeAsCut(fileEntry.file)
 
     fun diagnoseNode(fileObject: FileObject, severity: Int) {
         _diagnosedNodes.update { it + (fileObject to severity) }
@@ -383,7 +394,7 @@ class FileTreeViewModel : ViewModel() {
                     ?.drawerTabs
                     ?.value
                     ?.filterIsInstance<FileTreeTab>()
-                    ?.find { it.root == parent || it.root.getAbsolutePath() == parent.getAbsolutePath() }
+                    ?.find { it.root == parent }
                     ?.let { tab -> launch { tab.invalidateSnapshot() } }
             }
 
@@ -393,19 +404,20 @@ class FileTreeViewModel : ViewModel() {
         }
     }
 
-    fun isFileFocused(projectFile: FileObject, fileObject: FileObject) = _focusedFile.value[projectFile] == fileObject
+    fun isFileFocused(projectFile: FileEntry, fileEntry: FileEntry) =
+        _focusedFile.value[projectFile.file]?.file == fileEntry.file
 
-    suspend fun goToFolder(projectFile: FileObject, fileObject: FileObject) {
-        _focusedFile.update { it + (projectFile to fileObject) }
+    suspend fun goToFolder(projectFile: FileEntry, fileEntry: FileEntry) {
+        _focusedFile.update { it + (projectFile.file to fileEntry) }
         viewModelScope.launch {
-            Events.publish(FileTreeEvent.Focused(projectFile, fileObject))
+            Events.publish(FileTreeEvent.Focused(projectFile.file, fileEntry.file))
             delay(1000.milliseconds)
-            _focusedFile.update { it - projectFile }
+            _focusedFile.update { it - projectFile.file }
         }
 
-        var currentFile: FileObject? = fileObject
-        while (currentFile != null && currentFile != projectFile) {
-            expandFile(projectFile, currentFile)
+        var currentFile: FileObject? = fileEntry.file
+        while (currentFile != null && currentFile != projectFile.file) {
+            expandFile(projectFile.file, currentFile)
 
             // If we're expanding and haven't loaded yet, trigger a load
             if (!_fileListCache.value.containsKey(currentFile)) {
@@ -415,7 +427,7 @@ class FileTreeViewModel : ViewModel() {
             currentFile = currentFile.getParentFile()
         }
 
-        expandFile(projectFile, projectFile)
+        expandFile(projectFile.file, projectFile.file)
     }
 
     suspend fun refreshEverything(wasPulled: Boolean = false) =

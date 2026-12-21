@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +45,7 @@ import com.rk.activities.main.ui.searchViewModel
 import com.rk.components.DrawerToolbar
 import com.rk.components.XedDropdownMenuItem
 import com.rk.drawer.DrawerViewModel
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.icons.XedIcon
 import com.rk.resources.strings
 import com.rk.settings.Settings
@@ -76,8 +75,9 @@ fun FileTree(
     val isIndexingMap =
         searchVM?.isIndexing?.collectAsStateWithLifecycle(initialValue = emptyMap())?.value ?: emptyMap()
     val isIndexingRoot = isIndexingMap[rootNode.file] == true
-    val isAnyFileSelected = selectedFiles[rootNode.file]?.isNotEmpty() == true
-    val selectionCount = selectedFiles[rootNode.file]?.size ?: 0
+    val selectedFilesForRoot = selectedFiles[rootNode.file]
+    val isAnyFileSelected = selectedFilesForRoot?.isNotEmpty() == true
+    val selectionCount = selectedFilesForRoot?.size ?: 0
     val isFileOperationInProgress = fileOperationsCount > 0
 
     // Auto-expand root node on first composition
@@ -112,8 +112,8 @@ fun FileTree(
                         SelectionActions(
                             viewModel,
                             drawerViewModel,
-                            rootNode,
-                            selectedFiles[rootNode.file] ?: emptyList(),
+                            rootNode.fileEntry,
+                            selectedFilesForRoot,
                         )
                     } else {
                         FileTreeActions(viewModel, onSearchClick)
@@ -138,7 +138,7 @@ fun FileTree(
                 key(rootNode.file.hashCode(), rootNode.name) {
                     FileTreeNodeItem(
                         modifier = Modifier.fillMaxWidth(),
-                        root = rootNode.file,
+                        rootEntry = rootNode.fileEntry,
                         node = rootNode,
                         depth = 0,
                         onFileClick = { rootNode.onFileClick(it) },
@@ -154,36 +154,25 @@ fun FileTree(
 private fun SelectionActions(
     viewModel: FileTreeViewModel,
     drawerViewModel: DrawerViewModel,
-    rootNode: FileTreeNode,
-    selectedFiles: List<FileObject>,
+    rootEntry: FileEntry,
+    selectedFiles: List<FileEntry>,
 ) {
-    val scope = rememberCoroutineScope()
-    var actions by remember { mutableStateOf<List<BaseFileAction>>(emptyList()) }
-    var enabledActions by remember { mutableStateOf<Set<BaseFileAction>>(emptySet()) }
     var expanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
-    LaunchedEffect(selectedFiles, rootNode.file) {
-        val newActions = FileActionProvider.getActions(selectedFiles, rootNode.file)
-        val newEnabled =
-            newActions
+    val actions = remember(selectedFiles, rootEntry) { FileActionProvider.getActions(selectedFiles, rootEntry) }
+    val enabledActions =
+        remember(actions, selectedFiles, rootEntry) {
+            actions
                 .filter { action ->
                     when (action) {
-                        is FileAction ->
-                            action.isEnabled(
-                                selectedFiles.first().entry(),
-                                rootNode.fileEntry,
-                            )
-                        is MultiFileAction -> action.isEnabled(selectedFiles, rootNode.file)
+                        is FileAction -> action.isEnabled(selectedFiles.first(), rootEntry)
+                        is MultiFileAction -> action.isEnabled(selectedFiles, rootEntry)
                         else -> true
                     }
                 }
                 .toSet()
-
-        actions = newActions
-        enabledActions = newEnabled
-    }
-
-    val context = LocalContext.current
+        }
 
     BoxWithConstraints {
         val itemWidth = 64.dp
@@ -206,23 +195,25 @@ private fun SelectionActions(
                 when (action) {
                     is FileAction -> {
                         // Is safe because of the check in getActions()
-                        val file = selectedFiles.first()
+                        val fileEntry = selectedFiles.first()
                         IconButton(
                             enabled = action in enabledActions,
                             onClick = {
-                                scope.launch {
-                                    val context =
-                                        FileActionContext(
-                                            file.entry(),
-                                            rootNode.fileEntry,
-                                            viewModel,
-                                            drawerViewModel,
-                                            context,
-                                        )
-                                    action.execute(context)
+                                viewModel.viewModelScope.launch {
+                                    try {
+                                        val actionContext =
+                                            FileActionContext(
+                                                fileEntry,
+                                                rootEntry,
+                                                viewModel,
+                                                drawerViewModel,
+                                                context,
+                                            )
+                                        action.execute(actionContext)
+                                    } finally {
+                                        viewModel.unselectAllFiles(rootEntry.file)
+                                    }
                                 }
-
-                                viewModel.unselectAllFiles(rootNode.file)
                             },
                         ) {
                             XedIcon(action.icon, contentDescription = action.title)
@@ -232,19 +223,21 @@ private fun SelectionActions(
                         IconButton(
                             enabled = action in enabledActions,
                             onClick = {
-                                scope.launch {
-                                    val context =
-                                        MultiFileActionContext(
-                                            selectedFiles.map { it.entry() },
-                                            rootNode.fileEntry,
-                                            viewModel,
-                                            drawerViewModel,
-                                            context,
-                                        )
-                                    action.execute(context)
+                                viewModel.viewModelScope.launch {
+                                    try {
+                                        val actionContext =
+                                            MultiFileActionContext(
+                                                selectedFiles,
+                                                rootEntry,
+                                                viewModel,
+                                                drawerViewModel,
+                                                context,
+                                            )
+                                        action.execute(actionContext)
+                                    } finally {
+                                        viewModel.unselectAllFiles(rootEntry.file)
+                                    }
                                 }
-
-                                viewModel.unselectAllFiles(rootNode.file)
                             },
                         ) {
                             XedIcon(action.icon, contentDescription = action.title)
@@ -263,26 +256,29 @@ private fun SelectionActions(
                         dropdownActions.forEach { action ->
                             when (action) {
                                 is FileAction -> {
-                                    val file = selectedFiles.first() // Is safe because of the check in getActions()
+                                    val fileEntry =
+                                        selectedFiles.first() // Is safe because of the check in getActions()
                                     XedDropdownMenuItem(
                                         text = { Text(action.title) },
                                         leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                         enabled = action in enabledActions,
                                         onClick = {
-                                            scope.launch {
-                                                val context =
-                                                    FileActionContext(
-                                                        file.entry(),
-                                                        rootNode.fileEntry,
-                                                        viewModel,
-                                                        drawerViewModel,
-                                                        context,
-                                                    )
-                                                action.execute(context)
-                                            }
-
-                                            viewModel.unselectAllFiles(rootNode.file)
                                             expanded = false
+                                            viewModel.viewModelScope.launch {
+                                                try {
+                                                    val actionContext =
+                                                        FileActionContext(
+                                                            fileEntry,
+                                                            rootEntry,
+                                                            viewModel,
+                                                            drawerViewModel,
+                                                            context,
+                                                        )
+                                                    action.execute(actionContext)
+                                                } finally {
+                                                    viewModel.unselectAllFiles(rootEntry.file)
+                                                }
+                                            }
                                         },
                                     )
                                 }
@@ -292,20 +288,22 @@ private fun SelectionActions(
                                         leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                         enabled = action in enabledActions,
                                         onClick = {
-                                            scope.launch {
-                                                val context =
-                                                    MultiFileActionContext(
-                                                        selectedFiles.map { it.entry() },
-                                                        rootNode.fileEntry,
-                                                        viewModel,
-                                                        drawerViewModel,
-                                                        context,
-                                                    )
-                                                action.execute(context)
-                                            }
-
-                                            viewModel.unselectAllFiles(rootNode.file)
                                             expanded = false
+                                            viewModel.viewModelScope.launch {
+                                                try {
+                                                    val actionContext =
+                                                        MultiFileActionContext(
+                                                            selectedFiles,
+                                                            rootEntry,
+                                                            viewModel,
+                                                            drawerViewModel,
+                                                            context,
+                                                        )
+                                                    action.execute(actionContext)
+                                                } finally {
+                                                    viewModel.unselectAllFiles(rootEntry.file)
+                                                }
+                                            }
                                         },
                                     )
                                 }

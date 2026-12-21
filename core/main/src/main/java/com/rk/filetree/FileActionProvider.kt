@@ -1,7 +1,7 @@
 package com.rk.filetree
 
 import com.rk.extension.api.XedExtensionPoint
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.project.NewProjectAction
 
 object FileActionProvider {
@@ -41,9 +41,9 @@ object FileActionProvider {
         _fileActions.remove(action)
     }
 
-    suspend fun getActions(file: FileObject, root: FileObject?) = getActions(listOf(file), root)
+    fun getActions(fileEntry: FileEntry, rootEntry: FileEntry?) = getActions(listOf(fileEntry), rootEntry)
 
-    suspend fun getActions(files: List<FileObject>, root: FileObject?): List<BaseFileAction> {
+    fun getActions(files: List<FileEntry>, root: FileEntry?): List<BaseFileAction> {
         if (files.isEmpty()) return emptyList()
 
         val suitableActions = mutableListOf<BaseFileAction>()
@@ -55,9 +55,9 @@ object FileActionProvider {
                 val isSupported = action.isSupported(files, root)
                 if (!isSupported) return@forEach
 
-                val hasFolders = files.any { it.isDirectory() }
-                val hasFiles = files.any { it.isFile() }
-                val hasRoot = files.any { it == root }
+                val hasFolders = files.any { it.snapshot.isDirectory }
+                val hasFiles = files.any { it.snapshot.isFile }
+                val hasRoot = files.any { it.file == root?.file }
 
                 val folderValid = if (!hasFolders) true else action.type.folder
                 val fileValid = if (!hasFiles) true else action.type.file
@@ -67,15 +67,15 @@ object FileActionProvider {
                     suitableActions.add(action)
                 }
             } else if (!isBulkAction) {
-                val file = files.first()
+                val fileEntry = files.first()
                 val action = action as FileAction
 
-                val isSupported = action.isSupported(file.entry(), root?.entry())
+                val isSupported = action.isSupported(fileEntry, root)
                 if (!isSupported) return@forEach
 
-                val isRootAction = file == root && action.type.rootFolder
-                val isFileAction = file.isFile() && action.type.file
-                val isFolderAction = file.isDirectory() && action.type.folder
+                val isRootAction = fileEntry.file == root?.file && action.type.rootFolder
+                val isFileAction = fileEntry.snapshot.isFile && action.type.file
+                val isFolderAction = fileEntry.snapshot.isDirectory && action.type.folder
 
                 if (isRootAction || isFileAction || isFolderAction) {
                     suitableActions.add(action)

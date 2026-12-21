@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -392,10 +391,8 @@ private fun TabItemContent(
                 },
             )
             tab.file?.let {
-                val fileExists by produceState(false) { value = it.exists() }
                 XedDropdownMenuItem(
                     text = { Text(stringResource(strings.file_actions)) },
-                    enabled = fileExists,
                     trailingIcon = {
                         Icon(
                             painter = painterResource(drawables.chevron_right),
@@ -410,21 +407,22 @@ private fun TabItemContent(
             }
         }
 
-        tab.fileEntry?.let {
+        tab.fileEntry?.let { fileEntry ->
             DropdownMenu(expanded = showFileActionMenu, onDismissRequest = { showFileActionMenu = false }) {
                 val root = (tab as? EditorTab)?.projectRoot
                 val scope = rememberCoroutineScope()
-                var actions by remember(it) { mutableStateOf<List<BaseFileAction>>(emptyList()) }
-                var enabledActions by remember(it) { mutableStateOf<Set<BaseFileAction>>(emptySet()) }
+                var actions by remember(fileEntry, root) { mutableStateOf<List<BaseFileAction>>(emptyList()) }
+                var enabledActions by remember(fileEntry, root) { mutableStateOf<Set<BaseFileAction>>(emptySet()) }
 
-                LaunchedEffect(it, root) {
-                    actions = FileActionProvider.getActions(it.file, root)
+                LaunchedEffect(fileEntry, root) {
+                    val rootEntry = root?.entry()
+                    actions = FileActionProvider.getActions(fileEntry, rootEntry)
                     enabledActions =
                         actions
                             .filter { action ->
                                 when (action) {
-                                    is FileAction -> action.isEnabled(it, root?.entry())
-                                    is MultiFileAction -> action.isEnabled(listOf(it.file), root)
+                                    is FileAction -> action.isEnabled(fileEntry, rootEntry)
+                                    is MultiFileAction -> action.isEnabled(listOf(fileEntry), rootEntry)
                                     else -> true
                                 }
                             }
@@ -440,29 +438,29 @@ private fun TabItemContent(
                                 enabled = action in enabledActions,
                                 onClick = {
                                     scope.launch {
-                                        val context =
+                                        val actionContext =
                                             FileActionContext(
-                                                it,
+                                                fileEntry,
                                                 root?.entry(),
                                                 fileTreeViewModel,
                                                 drawerViewModel,
                                                 context,
                                             )
-                                        action.execute(context)
+                                        action.execute(actionContext)
                                     }
                                     showFileActionMenu = false
                                 },
                             )
                         }
                         is MultiFileAction -> {
-                            val files = listOf(it)
+                            val files = listOf(fileEntry)
                             XedDropdownMenuItem(
                                 text = { Text(action.title) },
                                 leadingIcon = { XedIcon(action.icon, contentDescription = action.title) },
                                 enabled = action in enabledActions,
                                 onClick = {
                                     scope.launch {
-                                        val context =
+                                        val actionContext =
                                             MultiFileActionContext(
                                                 files,
                                                 root?.entry(),
@@ -470,7 +468,7 @@ private fun TabItemContent(
                                                 drawerViewModel,
                                                 context,
                                             )
-                                        action.execute(context)
+                                        action.execute(actionContext)
                                     }
                                     showFileActionMenu = false
                                 },

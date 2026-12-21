@@ -9,12 +9,12 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainActivity
 import com.rk.drawer.DrawerViewModel
 import com.rk.extension.api.IntentHandleRegistry
 import com.rk.file.FileEntry
-import com.rk.file.FileObject
 import com.rk.file.FileOperations
 import com.rk.file.FileWrapper
 import com.rk.file.UriWrapper
@@ -91,14 +91,14 @@ abstract class MultiFileAction : BaseFileAction {
 
     abstract suspend fun execute(context: MultiFileActionContext)
 
-    open suspend fun isSupported(
-        files: List<FileObject>,
-        root: FileObject?,
+    open fun isSupported(
+        files: List<FileEntry>,
+        root: FileEntry?,
     ): Boolean = true
 
-    open suspend fun isEnabled(
-        files: List<FileObject>,
-        root: FileObject?,
+    open fun isEnabled(
+        files: List<FileEntry>,
+        root: FileEntry?,
     ): Boolean = true
 
     abstract override val type: FileActionType
@@ -110,7 +110,7 @@ object CloseAction : FileAction() {
     override val title = strings.close.getString()
 
     override suspend fun execute(context: FileActionContext) =
-        context.viewModel.showCloseProjectConfirmation(context.fileEntry.file)
+        context.viewModel.showCloseProjectConfirmation(context.fileEntry)
 
     override val type = FileActionType(file = false, folder = false, rootFolder = true)
 }
@@ -131,7 +131,7 @@ object CreateNewFileAction : FileAction() {
     override val title = strings.new_file.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showCreateDialog(true, context.fileEntry.file, context.rootEntry?.file)
+        context.viewModel.showCreateDialog(true, context.fileEntry, context.rootEntry)
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)
@@ -142,7 +142,7 @@ object CreateNewFolderAction : FileAction() {
     override val title = strings.new_folder.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showCreateDialog(false, context.fileEntry.file, context.rootEntry?.file)
+        context.viewModel.showCreateDialog(false, context.fileEntry, context.rootEntry)
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)
@@ -166,7 +166,7 @@ object DeleteAction : MultiFileAction() {
     override val importance = 3
 
     override suspend fun execute(context: MultiFileActionContext) {
-        context.viewModel.showDeleteConfirmation(context.fileEntries.map { it.file }, context.rootEntry?.file)
+        context.viewModel.showDeleteConfirmation(context.fileEntries, context.rootEntry)
     }
 
     /*
@@ -174,13 +174,13 @@ object DeleteAction : MultiFileAction() {
      * Some idiots delete their whole storage
      * In this function we determine if the directory is protected or not (e.g. root of the internal storage or sdcard)
      * */
-    private suspend fun FileObject.isProtected(): Boolean {
-        return when (this) {
+    private fun FileEntry.isProtected(): Boolean {
+        return when (val fileObject = file) {
             is FileWrapper -> {
-                val path = runCatching { getCanonicalPath() }.getOrNull()
+                val path = runCatching { fileObject.file.canonicalPath }.getOrNull()
                 path in protectedPaths
             }
-            is UriWrapper -> isProtectedUri(toUri())
+            is UriWrapper -> isProtectedUri(snapshot.absolutePath.toUri())
             else -> false
         }
     }
@@ -189,7 +189,7 @@ object DeleteAction : MultiFileAction() {
         return uri.toString() in protectedUris
     }
 
-    override suspend fun isEnabled(files: List<FileObject>, root: FileObject?): Boolean {
+    override fun isEnabled(files: List<FileEntry>, root: FileEntry?): Boolean {
         return files.none { it.isProtected() }
     }
 
@@ -222,7 +222,7 @@ object CutAction : MultiFileAction() {
 
     override suspend fun execute(context: MultiFileActionContext) {
         FileOperations.copyToClipboard(context.fileEntries.map { it.file }, isCut = true)
-        context.fileEntries.forEach { context.viewModel.markNodeAsCut(it.file) }
+        context.fileEntries.forEach { context.viewModel.markNodeAsCut(it) }
     }
 
     override val type = FileActionType.All
@@ -335,7 +335,7 @@ object PropertiesAction : FileAction() {
     override val title = strings.properties.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showPropertiesDialog(context.fileEntry.file)
+        context.viewModel.showPropertiesDialog(context.fileEntry)
     }
 
     override val type = FileActionType.All
