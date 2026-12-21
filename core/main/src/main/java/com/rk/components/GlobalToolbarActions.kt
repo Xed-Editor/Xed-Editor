@@ -24,7 +24,6 @@ import com.rk.activities.main.ui.searchViewModel
 import com.rk.commands.ToolbarConfiguration
 import com.rk.drawer.DrawerViewModel
 import com.rk.file.toFileObject
-import com.rk.filetree.FileTreeTab
 import com.rk.icons.CreateNewFile
 import com.rk.icons.XedIcons
 import com.rk.resources.drawables
@@ -83,7 +82,7 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
     val codeSearchDialog by GlobalDialogs.codeSearchDialog.collectAsStateWithLifecycle()
     val currentRootEntry = currentDrawerTab?.rootEntry
 
-    if (fileSearchDialog && currentDrawerTab is FileTreeTab && currentRootEntry != null) {
+    if (fileSearchDialog && currentRootEntry != null) {
         FileSearchDialog(
             mainViewModel = viewModel,
             searchViewModel = searchViewModel.get()!!,
@@ -108,7 +107,7 @@ fun GlobalDialogHost(viewModel: MainViewModel, drawerViewModel: DrawerViewModel)
         )
     }
 
-    if (codeSearchDialog && currentDrawerTab is FileTreeTab && currentRootEntry != null) {
+    if (codeSearchDialog && currentRootEntry != null) {
         CodeSearchDialog(
             mainViewModel = viewModel,
             searchViewModel = searchViewModel.get()!!,

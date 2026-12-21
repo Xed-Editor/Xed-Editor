@@ -42,18 +42,20 @@ class DrawerViewModel : ViewModel() {
     }
 
     fun addFileTreeTab(fileObject: FileObject, save: Boolean = false) {
-        val existingIndex = _drawerTabs.value.indexOfFirst { it is FileTreeTab && it.root == fileObject }
-
-        if (existingIndex != -1) {
-            selectDrawerTab(existingIndex)
-            return
-        }
-
         viewModelScope.launch(Dispatchers.IO) {
             val snapshot = fileObject.snapshot()
-            val tab = FileTreeTab(fileObject, snapshot)
 
-            withContext(Dispatchers.Main) { addDrawerTab(tab, save) }
+            withContext(Dispatchers.Main) {
+                val existingIndex = _drawerTabs.value.indexOfFirst { it.root == fileObject }
+
+                if (existingIndex != -1) {
+                    selectDrawerTab(existingIndex)
+                    return@withContext
+                }
+
+                val tab = FileTreeTab(fileObject, snapshot)
+                addDrawerTab(tab, save)
+            }
         }
     }
 
@@ -103,7 +105,7 @@ class DrawerViewModel : ViewModel() {
         val tab = tabs[index]
         tab.onUnselect()
 
-        if (Settings.scoped_tabs && tab is FileTreeTab) {
+        if (Settings.scoped_tabs) {
             val mainViewModel = MainActivity.instance?.viewModel
             mainViewModel?.tabs?.filter { it.scopeRoot == tab.root }?.forEach { mainViewModel.tabManager.removeTab(it) }
         }

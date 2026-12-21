@@ -175,12 +175,9 @@ object DeleteAction : MultiFileAction() {
      * In this function we determine if the directory is protected or not (e.g. root of the internal storage or sdcard)
      * */
     private fun FileEntry.isProtected(): Boolean {
-        return when (val fileObject = file) {
-            is FileWrapper -> {
-                val path = runCatching { fileObject.file.canonicalPath }.getOrNull()
-                path in protectedPaths
-            }
-            is UriWrapper -> isProtectedUri(snapshot.absolutePath.toUri())
+        return when (file) {
+            is FileWrapper -> this.snapshot.canonicalPath in protectedPaths
+            is UriWrapper -> isProtectedUri(snapshot.canonicalPath.toUri())
             else -> false
         }
     }
@@ -324,7 +321,7 @@ object OpenAsProjectAction : FileAction() {
 
     override fun isEnabled(fileEntry: FileEntry, rootEntry: FileEntry?): Boolean {
         val drawerViewModel = MainActivity.instance?.drawerViewModel ?: return false
-        return drawerViewModel.drawerTabs.value.none { it is FileTreeTab && it.root == fileEntry.file }
+        return drawerViewModel.drawerTabs.value.none { it.root == fileEntry.file }
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)

@@ -284,6 +284,7 @@ interface FileObject : Serializable {
         withContext(Dispatchers.IO) {
             FileSnapshot(
                 absolutePath = getAbsolutePath(),
+                canonicalPath = getCanonicalPath(),
                 name = getName(),
                 extension = getExtension(),
                 isFile = isFile(),
