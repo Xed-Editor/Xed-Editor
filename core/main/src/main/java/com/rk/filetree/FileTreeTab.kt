@@ -48,7 +48,9 @@ import com.rk.components.GlobalDialogs
 import com.rk.drawer.DrawerTab
 import com.rk.events.Events
 import com.rk.events.FileTreeEvent
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.file.FileWrapper
 import com.rk.file.UriWrapper
 import com.rk.file.getAppropriateName
@@ -66,21 +68,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class FileTreeTab(override val root: FileObject) : DrawerTab() {
+class FileTreeTab(override val root: FileObject, rootSnapshot: FileSnapshot) : DrawerTab() {
+
     init {
-        onRestored()
-    }
-
-    override fun onRestored() {
-        DefaultScope.launch(Dispatchers.IO) {
-            val snapshot = root.snapshot()
-
-            withContext(Dispatchers.Main) { rootSnapshot = snapshot }
-        }
+        this.rootSnapshot = rootSnapshot
     }
 
     val indexingPreferenceKey
         get() = "enable_indexing_${root.hashCode()}"
+
+    override val rootEntry: FileEntry
+        get() {
+            val snapshot = rootSnapshot ?: error("Root snapshot missing")
+            return FileEntry(root, snapshot)
+        }
+
+    suspend fun invalidateSnapshot() {
+        withContext(Dispatchers.Main) { rootSnapshot = withContext(Dispatchers.IO) { root.snapshot() } }
+    }
 
     @Composable
     override fun Content() {
@@ -94,7 +99,10 @@ class FileTreeTab(override val root: FileObject) : DrawerTab() {
         val mainViewModel = MainActivity.instance?.viewModel
         val drawerViewModel = MainActivity.instance?.drawerViewModel
 
-        LaunchedEffect(root) { Events.publish(FileTreeEvent.Opened(root)) }
+        LaunchedEffect(root) {
+            invalidateSnapshot()
+            Events.publish(FileTreeEvent.Opened(root))
+        }
 
         LaunchedEffect(enableIndexing) {
             if (enableIndexing) {
@@ -104,8 +112,8 @@ class FileTreeTab(override val root: FileObject) : DrawerTab() {
             }
         }
 
-        val rootNode = rootEntry?.toFileTreeNode()
-        rootNode?.let { node ->
+        val rootNode = rootEntry.toFileTreeNode()
+        rootNode.let { node ->
             val viewModel = fileTreeViewModel.get()!!
 
             FileTree(

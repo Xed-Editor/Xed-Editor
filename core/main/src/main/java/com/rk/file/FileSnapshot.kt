@@ -1,5 +1,7 @@
 package com.rk.file
 
+import java.io.Serializable
+
 data class FileSnapshot(
     val absolutePath: String,
     val name: String,
@@ -13,9 +15,17 @@ data class FileSnapshot(
     val length: Long,
     val lastModified: Long?,
     val mimeType: String?,
-)
+) : Serializable {
+    companion object {
+        @JvmStatic private val serialVersionUID = 1L
+    }
+}
 
 data class FileEntry(
     val file: FileObject,
     val snapshot: FileSnapshot,
-)
+) : Serializable {
+    companion object {
+        @JvmStatic private val serialVersionUID = 1L
+    }
+}

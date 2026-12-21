@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DrawerViewModel : ViewModel() {
     private val _isLoading = MutableStateFlow(true)
@@ -48,8 +49,12 @@ class DrawerViewModel : ViewModel() {
             return
         }
 
-        val tab = FileTreeTab(fileObject)
-        addDrawerTab(tab, save)
+        viewModelScope.launch(Dispatchers.IO) {
+            val snapshot = fileObject.snapshot()
+            val tab = FileTreeTab(fileObject, snapshot)
+
+            withContext(Dispatchers.Main) { addDrawerTab(tab, save) }
+        }
     }
 
     fun addDrawerTab(tab: DrawerTab, save: Boolean = false) {

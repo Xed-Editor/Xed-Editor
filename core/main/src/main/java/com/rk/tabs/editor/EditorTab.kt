@@ -45,6 +45,7 @@ import com.rk.events.EditorTabEvent
 import com.rk.events.Events
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
 import com.rk.lsp.LspConnector
 import com.rk.resources.drawables
@@ -90,6 +91,7 @@ import org.ec4j.core.model.PropertyType
 @OptIn(DelicateCoroutinesApi::class)
 open class EditorTab(
     override var file: FileObject?,
+    override var fileSnapshot: FileSnapshot?,
     override var projectRoot: FileObject?,
     override var scopeRoot: FileObject? = null,
     val viewModel: MainViewModel,
@@ -126,12 +128,7 @@ open class EditorTab(
 
     val scope = CoroutineScope(Dispatchers.Default)
 
-    override var title by
-        mutableStateOf(
-            customTitle
-                ?: file?.let { fileSnapshot?.name ?: strings.loading.getString() }
-                ?: strings.temp_file.getString()
-        )
+    override var title by mutableStateOf(customTitle ?: fileSnapshot?.name ?: strings.temp_file.getString())
 
     val editorState by mutableStateOf(CodeEditorState(initialContent))
 
@@ -188,10 +185,6 @@ open class EditorTab(
                 editorState.editable = !isReadOnly
                 editorState.textmateScope = FileTypeManager.fromExtension(fallbackExtension).textmateScope
                 return@launch
-            }
-
-            scope.launch(Dispatchers.IO) {
-                fileSnapshot = file.snapshot().also { snapshot -> title = customTitle ?: snapshot.name }
             }
 
             scope.launch(Dispatchers.IO) {

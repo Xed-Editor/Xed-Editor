@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.rk.activities.main.MainViewModel
 import com.rk.extension.api.IntentHandleRegistry
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
@@ -25,6 +26,7 @@ class EditorManager(private val viewModel: MainViewModel) {
 
     fun createEditorTab(
         file: FileObject?,
+        fileSnapshot: FileSnapshot? = null,
         projectRoot: FileObject? = null,
         scopeRoot: FileObject? = null, // If null, it will be automatically determined
         isReadOnly: Boolean = false,
@@ -35,6 +37,7 @@ class EditorManager(private val viewModel: MainViewModel) {
     ): EditorTab {
         return EditorTab(
             file = file,
+            fileSnapshot = fileSnapshot,
             projectRoot = projectRoot,
             scopeRoot = scopeRoot,
             viewModel = viewModel,
@@ -58,18 +61,22 @@ class EditorManager(private val viewModel: MainViewModel) {
         initialContent: String? = null,
         diskState: DiskState? = null,
     ) {
-        val editorTab =
-            createEditorTab(
-                file,
-                projectRoot,
-                scopeRoot,
-                isReadOnly,
-                customTitle,
-                fallbackExtension,
-                initialContent,
-                diskState,
-            )
-        viewModel.tabManager.addTab(editorTab, switchToTab, checkDuplicate)
+        viewModel.viewModelScope.launch(Dispatchers.IO) {
+            val fileSnapshot = file?.snapshot()
+            val editorTab =
+                createEditorTab(
+                    file = file,
+                    fileSnapshot = fileSnapshot,
+                    projectRoot = projectRoot,
+                    scopeRoot = scopeRoot,
+                    isReadOnly = isReadOnly,
+                    customTitle = customTitle,
+                    fallbackExtension = fallbackExtension,
+                    initialContent = initialContent,
+                    diskState = diskState,
+                )
+            withContext(Dispatchers.Main) { viewModel.tabManager.addTab(editorTab, switchToTab, checkDuplicate) }
+        }
     }
 
     suspend fun jumpToPosition(

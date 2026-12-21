@@ -33,7 +33,8 @@ object TabRegistry {
         readOnly: Boolean,
         customTitle: String?,
     ): Tab {
-        val ext = file.getExtension()
+        val snapshot = file.snapshot()
+        val ext = snapshot.extension
         val type = FileTypeManager.fromExtension(ext)
 
         if (registeredTabs.containsKey(ext)) {
@@ -41,10 +42,11 @@ object TabRegistry {
         }
 
         return when (type) {
-            BuiltinFileType.IMAGE -> ImageTab(file, projectRoot, scopeRoot)
+            BuiltinFileType.IMAGE -> ImageTab(file, snapshot, projectRoot, scopeRoot)
             else ->
                 viewModel.editorManager.createEditorTab(
                     file = file,
+                    fileSnapshot = snapshot,
                     projectRoot = projectRoot,
                     scopeRoot = scopeRoot,
                     isReadOnly = readOnly,

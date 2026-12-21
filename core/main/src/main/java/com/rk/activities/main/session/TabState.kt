@@ -28,9 +28,12 @@ data class EditorTabState(
     override suspend fun toTab(viewModel: MainViewModel): Tab? {
         if (fileObject != null && !fileObject.exists() && !fileObject.canRead()) return null
 
+        val snapshot = fileObject?.snapshot()
+
         val editorTab =
             viewModel.editorManager.createEditorTab(
                 file = fileObject,
+                fileSnapshot = snapshot,
                 projectRoot = projectRoot,
                 scopeRoot = scopeRoot,
                 isReadOnly = isReadOnly,

@@ -32,10 +32,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.github.chrisbanes.photoview.PhotoView
-import com.rk.DefaultScope
 import com.rk.activities.main.session.FileTabState
 import com.rk.activities.main.session.TabState
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.icons.Error
 import com.rk.icons.Photo
 import com.rk.icons.XedIcons
@@ -43,7 +43,6 @@ import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.tabs.base.Tab
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed class ImageState {
@@ -56,15 +55,17 @@ sealed class ImageState {
 
 class ImageTab(
     override val file: FileObject,
+    fileSnapshot: FileSnapshot,
     override var projectRoot: FileObject? = null,
     override var scopeRoot: FileObject? = null,
 ) : Tab() {
+
     init {
-        DefaultScope.launch(Dispatchers.IO) { fileSnapshot = file.snapshot() }
+        this.fileSnapshot = fileSnapshot
     }
 
     override val title: String
-        get() = fileSnapshot?.name ?: strings.loading.getString()
+        get() = fileSnapshot!!.name
 
     override val icon: ImageVector
         get() = XedIcons.Photo

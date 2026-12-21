@@ -93,6 +93,11 @@ fun FileActionDialogs(
                         return@launch
                     }
 
+                    drawerViewModel.drawerTabs.value
+                        .filterIsInstance<FileTreeTab>()
+                        .find { it.root == fileEntry.file || it.root.getAbsolutePath() == oldPath }
+                        ?.invalidateSnapshot()
+
                     Events.publish(FileEvent.Renamed(fileEntry.file, oldPath))
 
                     val parentFile = fileEntry.file.getParentFile() ?: return@launch

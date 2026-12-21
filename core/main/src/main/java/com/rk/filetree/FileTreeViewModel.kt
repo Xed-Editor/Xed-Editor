@@ -2,6 +2,7 @@ package com.rk.filetree
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rk.activities.main.MainActivity
 import com.rk.activities.main.ui.searchViewModel
 import com.rk.events.Events
 import com.rk.events.FileTreeEvent
@@ -375,7 +376,16 @@ class FileTreeViewModel : ViewModel() {
             }
             searchViewModel.get()?.syncIndex(parent)
 
-            withContext(Dispatchers.Main) { Events.publish(FileTreeEvent.TreeSynchronized(parent)) }
+            withContext(Dispatchers.Main) {
+                Events.publish(FileTreeEvent.TreeSynchronized(parent))
+                MainActivity.instance
+                    ?.drawerViewModel
+                    ?.drawerTabs
+                    ?.value
+                    ?.filterIsInstance<FileTreeTab>()
+                    ?.find { it.root == parent || it.root.getAbsolutePath() == parent.getAbsolutePath() }
+                    ?.let { tab -> launch { tab.invalidateSnapshot() } }
+            }
 
             _collapsedNameCache.update { it - parent }
             _loadingStates.update { it + (parent to true) } // Mark as loading
@@ -412,6 +422,12 @@ class FileTreeViewModel : ViewModel() {
         withContext(Dispatchers.IO) {
             if (wasPulled) _isRefreshing.value = true
             _fileListCache.value.keys.toList().forEach { updateCache(it) }
+            withContext(Dispatchers.Main) {
+                MainActivity.instance?.drawerViewModel?.drawerTabs?.value?.filterIsInstance<FileTreeTab>()?.forEach {
+                    tab ->
+                    launch { tab.invalidateSnapshot() }
+                }
+            }
             _isRefreshing.value = false
         }
 
