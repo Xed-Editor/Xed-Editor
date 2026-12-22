@@ -383,7 +383,7 @@
     <string name="auto_open_new_files_desc">Yeni oluşturulan dosyaları otomatik olarak aç</string>
     <string name="reset_consent">Onay durumunu sıfırla</string>
     <string name="reset_consent_desc">Bir sonraki açılışta kullanım koşulları feragatnamesini göster</string>
-    <string name="extra_key_bg">Extra tuş arka planı</string>
+    <string name="extra_key_bg">Ekstra tuş arka planı</string>
     <string name="extra_key_bg_desc">Ek tuşlar için arka planı göster</string>
     <string name="actions">Eylemler</string>
     <string name="enjoying_xed">Xed-Editor\'ü beğeniyor musun?</string>
@@ -1041,4 +1041,6 @@
     <string name="ai_effort_medium">Orta</string>
     <string name="ai_effort_high">Yüksek</string>
     <string name="ai_effort_max">Maksimum</string>
+    <string name="file_watching">Dosya izleme</string>
+    <string name="file_watching_desc">Dosya ağacını ve açık dosyaları, düzenleyici dışında değiştirildiklerinde otomatik olarak yenile</string>
 </resources>
