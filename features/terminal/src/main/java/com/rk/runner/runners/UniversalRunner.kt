@@ -36,15 +36,15 @@ object UniversalRunner : FileRunner() {
     }
 
     @SuppressLint("SdCardPath")
-    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
+    override suspend fun run(activity: Activity, fileObject: FileObject) {
         setupAssetFile("universal_runner")
 
-        if (fileEntry.file !is FileWrapper) {
+        if (fileObject !is FileWrapper) {
             dialogRes(title = strings.attention.getString(), msg = strings.non_native_filetype.getString(), onOk = {})
             return
         }
 
-        val path = fileEntry.file.getAbsolutePath()
+        val path = fileObject.getAbsolutePath()
         if (
             path.startsWith("/sdcard") ||
                 path.startsWith("/storage/") ||
@@ -55,12 +55,12 @@ object UniversalRunner : FileRunner() {
                 msg = strings.sdcard_filetype.getString(),
                 okRes = strings.continue_action,
                 onCancel = {},
-                onOk = { DefaultScope.launch { launchUniversalRunner(activity, fileEntry.file) } },
+                onOk = { DefaultScope.launch { launchUniversalRunner(activity, fileObject) } },
             )
             return
         }
 
-        launchUniversalRunner(activity, fileEntry.file)
+        launchUniversalRunner(activity, fileObject)
     }
 
     suspend fun launchUniversalRunner(activity: Activity, fileObject: FileObject) {

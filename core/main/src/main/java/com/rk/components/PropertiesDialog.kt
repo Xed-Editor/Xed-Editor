@@ -11,7 +11,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,19 +31,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.file.FileOperations
 import com.rk.file.FilePropertiesRegistry
 import com.rk.file.FileSnapshot
 import com.rk.file.FileWrapper
 import com.rk.file.ZipCompressionMethod
 import com.rk.file.ZipFileObject
-import com.rk.resources.drawables
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -64,28 +61,10 @@ enum class PropertyRoutes(val label: String, val route: String) {
     ADVANCED(strings.advanced.getString(), "advanced"),
 }
 
-sealed class PropertiesState {
-    object Loading : PropertiesState()
-
-    data class Success(val snapshot: FileSnapshot) : PropertiesState()
-
-    data class Error(val message: String) : PropertiesState()
-}
-
 @Composable
-fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
+fun PropertiesDialog(fileEntry: FileEntry, onDismiss: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = 0) { PropertyRoutes.entries.size }
     val scope = rememberCoroutineScope()
-
-    val propertiesState by
-        produceState<PropertiesState>(PropertiesState.Loading, file) {
-            value =
-                runCatching { file.snapshot() }
-                    .fold(
-                        onSuccess = { PropertiesState.Success(it) },
-                        onFailure = { PropertiesState.Error(it.message.orEmpty()) },
-                    )
-        }
 
     XedDialog(onDismissRequest = onDismiss) {
         val scrollStates = PropertyRoutes.entries.map { rememberScrollState() }
@@ -126,35 +105,13 @@ fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
                 pageSpacing = 16.dp,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) { page ->
-                when (val state = propertiesState) {
-                    PropertiesState.Loading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-
-                    is PropertiesState.Error -> {
-                        StateScreen(
-                            painter = painterResource(drawables.error),
-                            text = state.message,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-
-                    is PropertiesState.Success -> {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxSize().verticalScroll(scrollStates[page]).padding(all = 24.dp),
-                        ) {
-                            val snapshot = state.snapshot
-                            when (PropertyRoutes.entries[page]) {
-                                PropertyRoutes.GENERAL -> GeneralProperties(file, snapshot)
-                                PropertyRoutes.ADVANCED -> AdvancedProperties(file, snapshot)
-                            }
-                        }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(scrollStates[page]).padding(all = 24.dp),
+                ) {
+                    when (PropertyRoutes.entries[page]) {
+                        PropertyRoutes.GENERAL -> GeneralProperties(fileEntry)
+                        PropertyRoutes.ADVANCED -> AdvancedProperties(fileEntry)
                     }
                 }
             }
@@ -169,14 +126,14 @@ fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun GeneralProperties(file: FileObject, snapshot: FileSnapshot) {
+fun GeneralProperties(fileEntry: FileEntry) {
     var size by remember { mutableStateOf(strings.calculating.getString()) }
     var itemsCount by remember { mutableStateOf("0") }
     val numberFormatter = rememberNumberFormatter()
 
     val lastModified by
-        produceState(stringResource(strings.loading), file) {
-            val lastModified = snapshot.lastModified ?: file.lastModified()
+        produceState(stringResource(strings.loading), fileEntry) {
+            val lastModified = fileEntry.snapshot.lastModified
 
             if (lastModified == null) {
                 value = strings.unknown.getString()
@@ -192,29 +149,29 @@ fun GeneralProperties(file: FileObject, snapshot: FileSnapshot) {
                     .format(Date(lastModified))
         }
 
-    LaunchedEffect(file, snapshot) {
-        if (snapshot.isFile) {
-            size = formatFileSize(snapshot.length)
+    LaunchedEffect(fileEntry) {
+        if (fileEntry.snapshot.isFile) {
+            size = formatFileSize(fileEntry.snapshot.length)
         } else {
-            FileOperations.calculateContent(file) {
+            FileOperations.calculateContent(fileEntry.file) {
                 size = formatFileSize(it.totalSize)
                 itemsCount = numberFormatter.format(it.totalItems)
             }
         }
     }
 
-    InfoRow(stringResource(strings.name), snapshot.name)
-    InfoRow(stringResource(strings.path), file.getAbsolutePath())
+    InfoRow(stringResource(strings.name), fileEntry.snapshot.name)
+    InfoRow(stringResource(strings.path), fileEntry.snapshot.canonicalPath)
     InfoRow(
         label = stringResource(strings.type),
         value =
-            if (snapshot.isDirectory) {
+            if (fileEntry.snapshot.isDirectory) {
                 stringResource(strings.folder)
             } else {
                 stringResource(strings.file)
             },
     )
-    if (snapshot.isDirectory) {
+    if (fileEntry.snapshot.isDirectory) {
         InfoRow(
             label = stringResource(strings.content),
             value = stringResource(strings.content_property).fillPlaceholders(itemsCount, size),
@@ -226,15 +183,15 @@ fun GeneralProperties(file: FileObject, snapshot: FileSnapshot) {
 }
 
 @Composable
-fun AdvancedProperties(file: FileObject, snapshot: FileSnapshot) {
-    InfoRow(stringResource(strings.permissions), getPseudoPermissions(snapshot))
-    InfoRow(stringResource(strings.wrapper_type), file.javaClass.simpleName)
+fun AdvancedProperties(fileEntry: FileEntry) {
+    InfoRow(stringResource(strings.permissions), getPseudoPermissions(fileEntry.snapshot))
+    InfoRow(stringResource(strings.wrapper_type), fileEntry.file.javaClass.simpleName)
 
-    if (file is ZipFileObject) {
-        ZipProperties(file, snapshot)
+    if (fileEntry.file is ZipFileObject) {
+        ZipProperties(fileEntry.file, fileEntry.snapshot)
     }
 
-    FilePropertiesRegistry.getProperties(file).forEach { property ->
+    FilePropertiesRegistry.getProperties(fileEntry.file).forEach { property ->
         InfoRow(
             label = property.label,
             value = property.value,
@@ -242,15 +199,15 @@ fun AdvancedProperties(file: FileObject, snapshot: FileSnapshot) {
         )
     }
 
-    if (file is FileWrapper && snapshot.isFile) {
+    if (fileEntry.file is FileWrapper && fileEntry.snapshot.isFile) {
         var fileInfo by remember { mutableStateOf(strings.loading.getString()) }
         InfoRow(label = stringResource(strings.file_type), fileInfo)
 
-        LaunchedEffect(file) {
+        LaunchedEffect(fileEntry) {
             val result =
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        val process = ProcessBuilder("file", file.getAbsolutePath()).start()
+                        val process = ProcessBuilder("file", fileEntry.snapshot.absolutePath).start()
                         val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
                         val error = process.errorStream.bufferedReader().use { it.readText() }.trim()
                         val code = process.waitFor()
@@ -262,8 +219,8 @@ fun AdvancedProperties(file: FileObject, snapshot: FileSnapshot) {
             fileInfo =
                 if (result.first == 0) {
                     result.second
-                        .removePrefix(file.getAbsolutePath())
-                        .removePrefix(file.getCanonicalPath())
+                        .removePrefix(fileEntry.snapshot.absolutePath)
+                        .removePrefix(fileEntry.snapshot.canonicalPath)
                         .removePrefix(":")
                 } else {
                     result.third

@@ -34,12 +34,12 @@ object RunCommand : Command() {
 
         val currentTab = mainViewModel.currentVisibleTab as? EditorTab
         val currentDrawerTab = drawerViewModel.currentDrawerTab as? FileTreeTab
-        val projectRoot = currentTab?.projectRoot ?: currentDrawerTab?.root
+        val projectEntry = currentTab?.projectEntry ?: currentDrawerTab?.rootEntry
         val fileEntry = currentTab?.fileEntry
 
         RunnerManager.run(
             activity = context.currentActivity,
-            projectRoot = projectRoot,
+            projectEntry = projectEntry,
             fileEntry = fileEntry,
             forceSelection = forceSelection,
             beforeRun = {
@@ -60,9 +60,9 @@ object RunCommand : Command() {
 
         val currentTab = mainViewModel.currentVisibleTab as? EditorTab
         val currentDrawerTab = drawerViewModel.currentDrawerTab as? FileTreeTab
-        val projectRoot = currentTab?.projectRoot ?: currentDrawerTab?.root
+        val projectEntry = currentTab?.projectEntry ?: currentDrawerTab?.rootEntry
         val fileEntry = currentTab?.fileEntry
-        return RunnerManager.isRunnable(fileEntry, projectRoot)
+        return RunnerManager.isRunnable(fileEntry, projectEntry)
     }
 
     override fun getIcon(): Icon = Icon.ResourceIcon(drawables.run)

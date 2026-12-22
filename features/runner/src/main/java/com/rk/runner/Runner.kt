@@ -34,11 +34,11 @@ abstract class Runner {
 abstract class FileRunner : Runner() {
     abstract fun matcher(fileEntry: FileEntry): Boolean
 
-    abstract suspend fun run(activity: Activity, fileEntry: FileEntry)
+    abstract suspend fun run(activity: Activity, fileObject: FileObject)
 }
 
 abstract class ProjectRunner : Runner() {
-    abstract fun matcher(projectRoot: FileObject): Boolean
+    abstract fun matcher(projectEntry: FileEntry): Boolean
 
     abstract suspend fun run(activity: Activity, projectRoot: FileObject)
 }

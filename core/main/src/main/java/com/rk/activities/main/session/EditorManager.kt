@@ -28,6 +28,7 @@ class EditorManager(private val viewModel: MainViewModel) {
         file: FileObject?,
         fileSnapshot: FileSnapshot? = null,
         projectRoot: FileObject? = null,
+        projectSnapshot: FileSnapshot? = null,
         scopeRoot: FileObject? = null, // If null, it will be automatically determined
         isReadOnly: Boolean = false,
         customTitle: String? = null,
@@ -39,6 +40,7 @@ class EditorManager(private val viewModel: MainViewModel) {
             file = file,
             fileSnapshot = fileSnapshot,
             projectRoot = projectRoot,
+            projectSnapshot = projectSnapshot,
             scopeRoot = scopeRoot,
             viewModel = viewModel,
             isReadOnly = isReadOnly,
@@ -63,11 +65,13 @@ class EditorManager(private val viewModel: MainViewModel) {
     ) {
         viewModel.viewModelScope.launch(Dispatchers.IO) {
             val fileSnapshot = file?.snapshot()
+            val projectSnapshot = projectRoot?.snapshot()
             val editorTab =
                 createEditorTab(
                     file = file,
                     fileSnapshot = fileSnapshot,
                     projectRoot = projectRoot,
+                    projectSnapshot = projectSnapshot,
                     scopeRoot = scopeRoot,
                     isReadOnly = isReadOnly,
                     customTitle = customTitle,

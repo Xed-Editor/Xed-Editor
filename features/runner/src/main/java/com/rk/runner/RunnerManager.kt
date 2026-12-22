@@ -7,7 +7,6 @@ import com.rk.DefaultScope
 import com.rk.events.Events
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileEntry
-import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.runner.runners.XedProjectRunner
 import com.rk.runner.runners.web.html.HtmlRunner
@@ -52,11 +51,11 @@ object RunnerManager {
         _extensionRunners.remove(runner)
     }
 
-    fun isRunnable(fileEntry: FileEntry?, projectRoot: FileObject?): Boolean {
-        return getAvailableRunners(fileEntry, projectRoot).isNotEmpty()
+    fun isRunnable(fileEntry: FileEntry?, projectEntry: FileEntry?): Boolean {
+        return getAvailableRunners(fileEntry, projectEntry).isNotEmpty()
     }
 
-    fun getAvailableRunners(fileEntry: FileEntry?, projectRoot: FileObject?): List<Runner> {
+    fun getAvailableRunners(fileEntry: FileEntry?, projectEntry: FileEntry?): List<Runner> {
         val result = mutableListOf<Runner>()
 
         val runners = builtinRunners + extensionRunners + ShellBasedRunners.runners
@@ -67,7 +66,7 @@ object RunnerManager {
                         result.add(runner)
                     }
 
-                    is ProjectRunner if projectRoot != null && runner.matcher(projectRoot) -> {
+                    is ProjectRunner if projectEntry != null && runner.matcher(projectEntry) -> {
                         result.add(runner)
                     }
                 }
@@ -79,13 +78,13 @@ object RunnerManager {
 
     fun run(
         activity: Activity,
-        projectRoot: FileObject?,
         fileEntry: FileEntry?,
+        projectEntry: FileEntry?,
         forceSelection: Boolean = false,
         beforeRun: () -> Unit = {},
         onMultipleRunners: (List<RunnableOption>) -> Unit,
     ) {
-        val availableRunners = getAvailableRunners(fileEntry, projectRoot)
+        val availableRunners = getAvailableRunners(fileEntry, projectEntry)
 
         if (availableRunners.isEmpty()) {
             errorDialog(activity, msg = "No runners available")
@@ -97,9 +96,9 @@ object RunnerManager {
                 beforeRun()
                 val runner = availableRunners.first()
                 if (runner is FileRunner && fileEntry != null) {
-                    runner.run(activity, fileEntry)
-                } else if (runner is ProjectRunner && projectRoot != null) {
-                    runner.run(activity, projectRoot)
+                    runner.run(activity, fileEntry.file)
+                } else if (runner is ProjectRunner && projectEntry != null) {
+                    runner.run(activity, projectEntry.file)
                 }
                 Settings.runs += 1
                 Events.publish(RunnerEvent.RunnerRun(runner))
@@ -115,9 +114,9 @@ object RunnerManager {
                         DefaultScope.launch {
                             beforeRun()
                             if (runner is FileRunner && fileEntry != null) {
-                                runner.run(activity, fileEntry)
-                            } else if (runner is ProjectRunner && projectRoot != null) {
-                                runner.run(activity, projectRoot)
+                                runner.run(activity, fileEntry.file)
+                            } else if (runner is ProjectRunner && projectEntry != null) {
+                                runner.run(activity, projectEntry.file)
                             }
                             Settings.runs += 1
                             Events.publish(RunnerEvent.RunnerRun(runner))

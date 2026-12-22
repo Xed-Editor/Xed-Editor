@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.rk.file.BuiltinFileType
 import com.rk.file.FileEntry
+import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -27,9 +28,9 @@ object MarkdownRunner : FileRunner() {
         return Regex(".*\\.($markdownExtensions)$").matches(name)
     }
 
-    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
+    override suspend fun run(activity: Activity, fileObject: FileObject) {
         val intent = Intent(activity, MDViewer::class.java)
-        toPreviewFileEntry = fileEntry
+        toPreviewFileEntry = fileObject.entry()
         activity.startActivity(intent)
     }
 

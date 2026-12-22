@@ -168,7 +168,7 @@ fun FileActionDialogs(
 
     if (showPropertiesDialog) {
         val fileEntry = propertyFile ?: return
-        PropertiesDialog(file = fileEntry.file, onDismiss = { viewModel.closePropertiesDialog() })
+        PropertiesDialog(fileEntry = fileEntry, onDismiss = { viewModel.closePropertiesDialog() })
     }
 
     if (showCreateDialog) {

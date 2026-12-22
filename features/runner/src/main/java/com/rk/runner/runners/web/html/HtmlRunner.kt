@@ -9,6 +9,7 @@ import com.rk.activities.settings.SettingsRoutes
 import com.rk.activities.settings.settingsNavController
 import com.rk.file.BuiltinFileType
 import com.rk.file.FileEntry
+import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
@@ -39,12 +40,12 @@ object HtmlRunner : FileRunner() {
         settingsNavController.get()?.navigate(SettingsRoutes.HtmlRunner.route)
     }
 
-    override suspend fun run(activity: Activity, fileEntry: FileEntry) {
+    override suspend fun run(activity: Activity, fileObject: FileObject) {
         stop()
 
         val port = Settings.http_server_port
         try {
-            httpServer = HttpServer(activity, port, fileEntry.file.getParentFile() ?: fileEntry.file)
+            httpServer = HttpServer(activity, port, fileObject.getParentFile() ?: fileObject)
         } catch (_: BindException) {
             toast(strings.http_server_port_error.getFilledString(port))
             return
@@ -53,7 +54,7 @@ object HtmlRunner : FileRunner() {
         val address = "http://localhost:$port"
         toast(strings.http_server_at.getFilledString(address))
 
-        val name = fileEntry.snapshot.name
+        val name = fileObject.getName()
         val url = "$address/$name"
         if (Settings.launch_in_browser) {
             val intent = Intent(Intent.ACTION_VIEW, url.toUri())

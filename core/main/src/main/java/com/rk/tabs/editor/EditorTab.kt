@@ -94,6 +94,7 @@ open class EditorTab(
     override var file: FileObject?,
     fileSnapshot: FileSnapshot?,
     override var projectRoot: FileObject?,
+    projectSnapshot: FileSnapshot?,
     override var scopeRoot: FileObject? = null,
     val viewModel: MainViewModel,
     isReadOnly: Boolean = false,
@@ -105,6 +106,7 @@ open class EditorTab(
 
     init {
         this.fileSnapshot = fileSnapshot
+        this.projectSnapshot = projectSnapshot
     }
 
     var isReadOnly: Boolean = isReadOnly

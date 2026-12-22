@@ -15,6 +15,7 @@ import com.rk.activities.main.MainActivity
 import com.rk.drawer.DrawerViewModel
 import com.rk.extension.api.IntentHandleRegistry
 import com.rk.file.FileEntry
+import com.rk.file.FileObject
 import com.rk.file.FileOperations
 import com.rk.file.FileWrapper
 import com.rk.file.UriWrapper
@@ -37,16 +38,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 data class FileActionContext(
-    val fileEntry: FileEntry,
-    val rootEntry: FileEntry?,
+    val fileObject: FileObject,
+    val projectRoot: FileObject?,
     val viewModel: FileTreeViewModel,
     val drawerViewModel: DrawerViewModel,
     val context: Context,
 )
 
 data class MultiFileActionContext(
-    val fileEntries: List<FileEntry>,
-    val rootEntry: FileEntry?,
+    val fileObjects: List<FileObject>,
+    val projectRoot: FileObject?,
     val viewModel: FileTreeViewModel,
     val drawerViewModel: DrawerViewModel,
     val context: Context,
@@ -110,7 +111,7 @@ object CloseAction : FileAction() {
     override val title = strings.close.getString()
 
     override suspend fun execute(context: FileActionContext) =
-        context.viewModel.showCloseProjectConfirmation(context.fileEntry)
+        context.viewModel.showCloseProjectConfirmation(context.fileObject.entry())
 
     override val type = FileActionType(file = false, folder = false, rootFolder = true)
 }
@@ -120,7 +121,7 @@ object RefreshAction : MultiFileAction() {
     override val title = strings.refresh.getString()
 
     override suspend fun execute(context: MultiFileActionContext) {
-        context.fileEntries.forEach { context.viewModel.updateCache(it.file) }
+        context.fileObjects.forEach { context.viewModel.updateCache(it) }
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)
@@ -131,7 +132,11 @@ object CreateNewFileAction : FileAction() {
     override val title = strings.new_file.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showCreateDialog(true, context.fileEntry, context.rootEntry)
+        context.viewModel.showCreateDialog(
+            isCreateFile = true,
+            parentEntry = context.fileObject.entry(),
+            rootEntry = context.projectRoot?.entry(),
+        )
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)
@@ -142,7 +147,7 @@ object CreateNewFolderAction : FileAction() {
     override val title = strings.new_folder.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showCreateDialog(false, context.fileEntry, context.rootEntry)
+        context.viewModel.showCreateDialog(false, context.fileObject.entry(), context.projectRoot?.entry())
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)
@@ -153,7 +158,7 @@ object RenameAction : FileAction() {
     override val title = strings.rename.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showRenameDialog(context.fileEntry)
+        context.viewModel.showRenameDialog(context.fileObject.entry())
     }
 
     override val type = FileActionType.All
@@ -166,7 +171,7 @@ object DeleteAction : MultiFileAction() {
     override val importance = 3
 
     override suspend fun execute(context: MultiFileActionContext) {
-        context.viewModel.showDeleteConfirmation(context.fileEntries, context.rootEntry)
+        context.viewModel.showDeleteConfirmation(context.fileObjects.map { it.entry() }, context.projectRoot?.entry())
     }
 
     /*
@@ -205,7 +210,7 @@ object CopyAction : MultiFileAction() {
     override val title = strings.copy.getString()
 
     override suspend fun execute(context: MultiFileActionContext) {
-        FileOperations.copyToClipboard(context.fileEntries.map { it.file })
+        FileOperations.copyToClipboard(context.fileObjects)
         toast(context.context.getString(strings.copied))
     }
 
@@ -218,8 +223,8 @@ object CutAction : MultiFileAction() {
     override val title = strings.cut.getString()
 
     override suspend fun execute(context: MultiFileActionContext) {
-        FileOperations.copyToClipboard(context.fileEntries.map { it.file }, isCut = true)
-        context.fileEntries.forEach { context.viewModel.markNodeAsCut(it) }
+        FileOperations.copyToClipboard(context.fileObjects, isCut = true)
+        context.fileObjects.forEach { context.viewModel.markNodeAsCut(it.entry()) }
     }
 
     override val type = FileActionType.All
@@ -240,7 +245,7 @@ object PasteAction : FileAction() {
                     FileOperations.pasteFile(
                             context = context.context,
                             sourceFile = clipboardFile,
-                            destinationFolder = context.fileEntry.file,
+                            destinationFolder = context.fileObject,
                             isCut = isCut,
                         )
                         .onFailure { toast(it.message ?: strings.paste_failed.getString()) }
@@ -250,7 +255,7 @@ object PasteAction : FileAction() {
                                     val targetTab =
                                         viewModel.tabs.find { it is EditorTab && it.file == clipboardFile }
                                             as? EditorTab
-                                    val newFile = context.fileEntry.file.getChild(clipboardFile.getName())
+                                    val newFile = context.fileObject.getChild(clipboardFile.getName())
                                     targetTab?.file = newFile
                                 }
                             }
@@ -259,7 +264,7 @@ object PasteAction : FileAction() {
                         }
                 }
 
-                context.viewModel.updateCache(context.fileEntry.file)
+                context.viewModel.updateCache(context.fileObject)
                 if (isCut) {
                     FileOperations.clearClipboard()
                 }
@@ -282,7 +287,7 @@ object OpenWithAction : FileAction() {
 
     override suspend fun execute(context: FileActionContext) {
         context.viewModel.viewModelScope.launch {
-            FileOperations.openWithExternalApp(context.context, context.fileEntry.file)
+            FileOperations.openWithExternalApp(context.context, context.fileObject)
         }
     }
 
@@ -294,7 +299,7 @@ object SaveAsAction : FileAction() {
     override val title = strings.save_as.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        FileOperations.saveAs(context.fileEntry.file)
+        FileOperations.saveAs(context.fileObject)
     }
 
     override val type = FileActionType.All
@@ -305,7 +310,7 @@ object AddFileAction : FileAction() {
     override val title = strings.add_file.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        FileOperations.addFile(context.fileEntry.file)
+        FileOperations.addFile(context.fileObject)
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)
@@ -316,7 +321,7 @@ object OpenAsProjectAction : FileAction() {
     override val title = strings.open_as_project.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.drawerViewModel.addFileTreeTab(context.fileEntry.file, true)
+        context.drawerViewModel.addFileTreeTab(context.fileObject, true)
     }
 
     override fun isEnabled(fileEntry: FileEntry, rootEntry: FileEntry?): Boolean {
@@ -332,7 +337,7 @@ object PropertiesAction : FileAction() {
     override val title = strings.properties.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.showPropertiesDialog(context.fileEntry)
+        context.viewModel.showPropertiesDialog(context.fileObject.entry())
     }
 
     override val type = FileActionType.All
@@ -344,14 +349,14 @@ object UnzipAction : FileAction() {
 
     override suspend fun execute(context: FileActionContext) {
         context.viewModel.viewModelScope.launch(Dispatchers.IO) {
-            val zipFile = File(context.fileEntry.file.getAbsolutePath())
+            val zipFile = File(context.fileObject.getAbsolutePath())
             val targetDir = File(zipFile.parentFile, zipFile.nameWithoutExtension).apply { mkdirs() }
 
             runCatching {
                 context.viewModel.withFileOperation { zipFile.unzipTo(targetDir) }
             }
                 .onSuccess {
-                    val parent = context.fileEntry.file.getParentFile()
+                    val parent = context.fileObject.getParentFile()
                     parent?.let { context.viewModel.updateCache(it) }
                     toast(strings.unzip_success.getString())
                 }
@@ -373,7 +378,7 @@ object InstallPackageAction : FileAction() {
     override val title = strings.install.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        context.viewModel.viewModelScope.launch { IntentHandleRegistry.handleIntent(context.fileEntry.file) }
+        context.viewModel.viewModelScope.launch { IntentHandleRegistry.handleIntent(context.fileObject) }
     }
 
     override fun isSupported(fileEntry: FileEntry, rootEntry: FileEntry?): Boolean = fileEntry.snapshot.isXedPackage()

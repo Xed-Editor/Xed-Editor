@@ -19,6 +19,13 @@ abstract class Tab {
     val id = UUID.randomUUID().toString()
 
     open var projectRoot: FileObject? = null
+
+    var projectSnapshot: FileSnapshot? by mutableStateOf(null)
+
+    /** Returns [FileEntry] if both [projectRoot] and [projectSnapshot] are present. */
+    open val projectEntry: FileEntry?
+        get() = projectRoot?.let { file -> projectSnapshot?.let { snapshot -> FileEntry(file, snapshot) } }
+
     open var scopeRoot: FileObject? = null
 
     var refreshKey by mutableIntStateOf(0)
