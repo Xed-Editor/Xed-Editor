@@ -1049,4 +1049,5 @@
     <string name="ubuntu" translatable="false">Ubuntu</string>
     <string name="update_version_msg">A new update is available (%s)!</string>
     <string name="no_release_notes">No release notes available.</string>
+    <string name="extensions_update_available">Some extensions have updates available.</string>
 </resources>
