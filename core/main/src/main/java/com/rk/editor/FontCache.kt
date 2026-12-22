@@ -19,7 +19,6 @@ object FontCache {
     private fun doLoadFont(context: Context, path: String, isAsset: Boolean) = runCatching {
         val font =
             if (isAsset) {
-                context.assets.open(path).close()
                 val typeface = Typeface.createFromAsset(context.assets, path)
                 val composeFont = Font(path, context.assets)
                 CachedFont(typeface, composeFont)

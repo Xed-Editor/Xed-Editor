@@ -83,26 +83,28 @@ open class App : Application() {
         logInfo("App.onCreate")
         registerActivityLifecycleCallbacks(ActivityProvider)
 
-        LspPersistence.restoreServers()
-
         MarkdownImageProvider.register()
         FileIconProvider.register()
 
         CommandProvider.buildCommands()
-        KeybindingsManager.loadKeybindings()
 
         val currentLocale = Locale.forLanguageTag(Settings.current_lang)
         val appLocale = LocaleListCompat.create(currentLocale)
         AppCompatDelegate.setApplicationLocales(appLocale)
 
         GlobalScope.launch(Dispatchers.IO) {
-            launch(Dispatchers.IO) {
-                iconPackManager.indexLocalPacks()
-                iconPackManager.indexStoreIconPacks()
-            }
-            launch(Dispatchers.IO) {
+            launch { LspPersistence.restoreServers() }
+            launch { KeybindingsManager.loadKeybindings() }
+
+            launch {
+                themeManager.loadActiveTheme()
                 themeManager.indexLocalThemes()
                 themeManager.indexStoreThemes()
+            }
+
+            launch {
+                iconPackManager.indexLocalPacks()
+                iconPackManager.indexStoreIconPacks()
             }
 
             launch { LanguageManager.initGrammarRegistry() }
@@ -111,30 +113,30 @@ open class App : Application() {
 
             launch { CodeHighlighter.registerMarkdownCodeHighlighter(this@App) }
 
-            launch(Dispatchers.IO) { SessionManager.preloadSession() }
+            launch { SessionManager.preloadSession() }
 
-            launch(Dispatchers.IO) {
+            launch {
                 val editorFontPath = Settings.editor_font_path.ifEmpty { DEFAULT_EDITOR_FONT_PATH }
-                val isEditorAsset = if (editorFontPath.isNotEmpty()) Settings.is_editor_font_asset else true
+                val isEditorAsset = Settings.editor_font_path.isEmpty() || Settings.is_editor_font_asset
 
                 val appFontPath = Settings.app_font_path.ifEmpty { DEFAULT_APP_FONT_PATH }
-                val isAppAsset = if (editorFontPath.isNotEmpty()) Settings.is_app_font_asset else true
+                val isAppAsset = Settings.app_font_path.isEmpty() || Settings.is_app_font_asset
 
                 val terminalFontPath = Settings.terminal_font_path.ifEmpty { DEFAULT_TERMINAL_FONT_PATH }
-                val isTerminalAsset = if (terminalFontPath.isNotEmpty()) Settings.is_terminal_font_asset else true
+                val isTerminalAsset = Settings.terminal_font_path.isEmpty() || Settings.is_terminal_font_asset
 
                 FontCache.loadFont(this@App, editorFontPath, isEditorAsset)
                 FontCache.loadFont(this@App, appFontPath, isAppAsset)
                 FontCache.loadFont(this@App, terminalFontPath, isTerminalAsset)
             }
 
-            launch(Dispatchers.IO) { Preference.preloadAllSettings() }
+            launch { Preference.preloadAllSettings() }
 
-            launch(Dispatchers.IO) { AccountManager.initialize() }
+            launch { AccountManager.initialize() }
 
             launch { DocumentProvider.setDocumentProviderEnabled(this@App, Settings.expose_home_dir) }
 
-            launch(Dispatchers.IO) {
+            launch {
                 getTempDir().apply {
                     if (exists() && listFiles().isNullOrEmpty().not()) {
                         deleteRecursively()
@@ -142,7 +144,7 @@ open class App : Application() {
                 }
             }
 
-            launch { runCatching { UpdateChecker.checkForUpdates("main") } }
+            launch { UpdateChecker.notifyAvailableUpdate(applicationContext) }
 
             // wait until UpdateManager is done, it should only take few milliseconds
             UpdateManager.inspect()

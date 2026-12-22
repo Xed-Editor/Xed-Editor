@@ -40,6 +40,7 @@ import com.rk.settings.editor.refreshEditors
 import com.rk.utils.application
 import com.rk.utils.logError
 import com.rk.utils.toast
+import com.rk.xededitor.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,6 +70,7 @@ fun SettingsAppScreen(activity: SettingsActivity, navController: NavController) 
             SettingsItem(
                 label = stringResource(strings.check_for_updates),
                 description = stringResource(strings.check_for_updates_desc),
+                isEnabled = !BuildConfig.DEBUG,
                 default = Settings.check_for_update,
                 sideEffect = { Settings.check_for_update = it },
             )

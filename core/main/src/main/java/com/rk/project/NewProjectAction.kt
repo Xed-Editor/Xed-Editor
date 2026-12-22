@@ -20,7 +20,7 @@ object NewProjectAction : FileAction() {
         DefaultScope.launch {
             val intent =
                 Intent(context.context, ProjectCreatorActivity::class.java).apply {
-                    putExtra("root", context.fileEntry.file)
+                    putExtra("root", context.fileObject)
                 }
             context.context.startActivity(intent)
         }

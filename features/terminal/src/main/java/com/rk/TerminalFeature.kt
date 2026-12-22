@@ -172,7 +172,7 @@ object TerminalAction : FileAction() {
     override val title = strings.open_in_terminal.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        val file = context.fileEntry.file
+        val file = context.fileObject
         val ctx = context.context
 
         val intent = Intent(ctx, Terminal::class.java)

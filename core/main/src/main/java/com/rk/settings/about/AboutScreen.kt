@@ -1,7 +1,6 @@
 package com.rk.settings.about
 
 import android.content.Intent
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +38,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AboutScreen() {
     val context = LocalContext.current

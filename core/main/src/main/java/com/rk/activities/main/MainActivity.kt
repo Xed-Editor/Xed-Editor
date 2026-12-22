@@ -206,12 +206,6 @@ class MainActivity : AppCompatActivity() {
             startupComplete = true
         }
 
-        // TODO: Benchmark all startup tasks / increase performance / remove duplicate/redundant calls
-        lifecycleScope.launch {
-            themeManager.loadActiveTheme()
-            themeManager.indexLocalThemes()
-        }
-
         lifecycleScope.launch(Dispatchers.IO) {
             val db = DocumentStateDatabase.getDatabase(applicationContext)
             db.documentStateDao().deleteOldestRecords(1000)

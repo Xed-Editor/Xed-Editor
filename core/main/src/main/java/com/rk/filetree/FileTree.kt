@@ -203,8 +203,8 @@ private fun SelectionActions(
                                     try {
                                         val actionContext =
                                             FileActionContext(
-                                                fileEntry,
-                                                rootEntry,
+                                                fileEntry.file,
+                                                rootEntry.file,
                                                 viewModel,
                                                 drawerViewModel,
                                                 context,
@@ -227,8 +227,8 @@ private fun SelectionActions(
                                     try {
                                         val actionContext =
                                             MultiFileActionContext(
-                                                selectedFiles,
-                                                rootEntry,
+                                                selectedFiles.map { it.file },
+                                                rootEntry.file,
                                                 viewModel,
                                                 drawerViewModel,
                                                 context,
@@ -268,8 +268,8 @@ private fun SelectionActions(
                                                 try {
                                                     val actionContext =
                                                         FileActionContext(
-                                                            fileEntry,
-                                                            rootEntry,
+                                                            fileEntry.file,
+                                                            rootEntry.file,
                                                             viewModel,
                                                             drawerViewModel,
                                                             context,
@@ -293,8 +293,8 @@ private fun SelectionActions(
                                                 try {
                                                     val actionContext =
                                                         MultiFileActionContext(
-                                                            selectedFiles,
-                                                            rootEntry,
+                                                            selectedFiles.map { it.file },
+                                                            rootEntry.file,
                                                             viewModel,
                                                             drawerViewModel,
                                                             context,

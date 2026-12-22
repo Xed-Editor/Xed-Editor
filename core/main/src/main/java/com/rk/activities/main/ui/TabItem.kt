@@ -305,8 +305,8 @@ private fun TabItemContent(
                                     scope.launch {
                                         val actionContext =
                                             FileActionContext(
-                                                fileEntry,
-                                                root?.entry(),
+                                                fileEntry.file,
+                                                root,
                                                 fileTreeViewModel,
                                                 drawerViewModel,
                                                 context,
@@ -333,8 +333,8 @@ private fun TabItemContent(
                                     scope.launch {
                                         val actionContext =
                                             MultiFileActionContext(
-                                                files,
-                                                root?.entry(),
+                                                files.map { it.file },
+                                                root,
                                                 fileTreeViewModel,
                                                 drawerViewModel,
                                                 context,

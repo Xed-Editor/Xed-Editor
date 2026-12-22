@@ -212,6 +212,13 @@ fun origin(): String {
     }
 }
 
+fun openInStore(context: Context, packageName: String) {
+    val marketUri = "market://details?id=$packageName".toUri()
+    val marketIntent = Intent(Intent.ACTION_VIEW, marketUri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+
+    context.startActivity(marketIntent)
+}
+
 fun copyToClipboard(label: String, text: String, showToast: Boolean = true) {
     val clipboard = application!!.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = ClipData.newPlainText(label, text)

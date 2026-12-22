@@ -89,51 +89,56 @@ object CommandProvider {
 
     fun buildCommands() =
         synchronized(this) {
-            registerBuiltin(DocumentationCommand()) { DocumentationCommand = it }
-            registerBuiltin(BrowseProjectCommand()) { BrowseProjectCommand = it }
-            registerBuiltin(SettingsCommand()) { SettingsCommand = it }
-            registerBuiltin(NewFileCommand()) { NewFileCommand = it }
-            registerBuiltin(CommandPaletteCommand()) { CommandPaletteCommand = it }
-            registerBuiltin(SearchFileFolderCommand()) { SearchFileFolderCommand = it }
-            registerBuiltin(SearchCodeCommand()) { SearchCodeCommand = it }
-            registerBuiltin(CutCommand()) { CutCommand = it }
-            registerBuiltin(CopyCommand()) { CopyCommand = it }
-            registerBuiltin(PasteCommand()) { PasteCommand = it }
-            registerBuiltin(SelectAllCommand()) { SelectAllCommand = it }
-            registerBuiltin(SelectWordCommand()) { SelectWordCommand = it }
-            registerBuiltin(DuplicateLineCommand()) { DuplicateLineCommand = it }
-            registerBuiltin(LowerCaseCommand()) { LowerCaseCommand = it }
-            registerBuiltin(UpperCaseCommand()) { UpperCaseCommand = it }
-            registerBuiltin(SaveCommand()) { SaveCommand = it }
-            registerBuiltin(SaveAsCommand()) { SaveAsCommand = it }
-            registerBuiltin(SaveAllCommand()) { SaveAllCommand = it }
-            registerBuiltin(UndoCommand()) { UndoCommand = it }
-            registerBuiltin(RedoCommand()) { RedoCommand = it }
-            registerBuiltin(ToggleReadOnlyCommand()) { ToggleReadOnlyCommand = it }
-            registerBuiltin(SearchCommand()) { SearchCommand = it }
-            registerBuiltin(ReplaceCommand()) { ReplaceCommand = it }
-            registerBuiltin(RefreshCommand()) { RefreshCommand = it }
-            registerBuiltin(SyntaxHighlightingCommand()) { SyntaxHighlightingCommand = it }
-            registerBuiltin(ToggleWordWrapCommand()) { ToggleWordWrapCommand = it }
-            registerBuiltin(JumpToLineCommand()) { JumpToLineCommand = it }
-            registerBuiltin(SortLinesAscendingCommand()) { SortLinesAscendingCommand = it }
-            registerBuiltin(SortLinesDescendingCommand()) { SortLinesDescendingCommand = it }
-            registerBuiltin(ShareCommand()) { ShareCommand = it }
-            registerBuiltin(EmulateKeyCommand()) { EmulateKeyCommand = it }
-            registerBuiltin(GoToDefinitionCommand()) { GoToDefinitionCommand = it }
-            registerBuiltin(GoToReferencesCommand()) { GoToReferencesCommand = it }
-            registerBuiltin(RenameSymbolCommand()) { RenameSymbolCommand = it }
-            registerBuiltin(FormatDocumentCommand()) { FormatDocumentCommand = it }
-            registerBuiltin(FormatDocumentLspCommand()) { FormatDocumentLspCommand = it }
-            registerBuiltin(FormatSelectionCommand()) { FormatSelectionCommand = it }
-        }
+            val list = mutableListOf<Command>()
+            fun <T : Command> addBuiltin(command: T, assign: (T) -> Unit) {
+                assign(command)
+                list.add(command)
+            }
 
-    private fun <T : Command> registerBuiltin(command: T, assign: (T) -> Unit) {
-        if (_commandList.value.contains(command)) return
-        assign(command)
-        _commandList.update { it + command }
-        KeybindingsManager.invalidate()
-    }
+            addBuiltin(DocumentationCommand()) { DocumentationCommand = it }
+            addBuiltin(BrowseProjectCommand()) { BrowseProjectCommand = it }
+            addBuiltin(SettingsCommand()) { SettingsCommand = it }
+            addBuiltin(NewFileCommand()) { NewFileCommand = it }
+            addBuiltin(CommandPaletteCommand()) { CommandPaletteCommand = it }
+            addBuiltin(SearchFileFolderCommand()) { SearchFileFolderCommand = it }
+            addBuiltin(SearchCodeCommand()) { SearchCodeCommand = it }
+            addBuiltin(CutCommand()) { CutCommand = it }
+            addBuiltin(CopyCommand()) { CopyCommand = it }
+            addBuiltin(PasteCommand()) { PasteCommand = it }
+            addBuiltin(SelectAllCommand()) { SelectAllCommand = it }
+            addBuiltin(SelectWordCommand()) { SelectWordCommand = it }
+            addBuiltin(DuplicateLineCommand()) { DuplicateLineCommand = it }
+            addBuiltin(LowerCaseCommand()) { LowerCaseCommand = it }
+            addBuiltin(UpperCaseCommand()) { UpperCaseCommand = it }
+            addBuiltin(SaveCommand()) { SaveCommand = it }
+            addBuiltin(SaveAsCommand()) { SaveAsCommand = it }
+            addBuiltin(SaveAllCommand()) { SaveAllCommand = it }
+            addBuiltin(UndoCommand()) { UndoCommand = it }
+            addBuiltin(RedoCommand()) { RedoCommand = it }
+            addBuiltin(ToggleReadOnlyCommand()) { ToggleReadOnlyCommand = it }
+            addBuiltin(SearchCommand()) { SearchCommand = it }
+            addBuiltin(ReplaceCommand()) { ReplaceCommand = it }
+            addBuiltin(RefreshCommand()) { RefreshCommand = it }
+            addBuiltin(SyntaxHighlightingCommand()) { SyntaxHighlightingCommand = it }
+            addBuiltin(ToggleWordWrapCommand()) { ToggleWordWrapCommand = it }
+            addBuiltin(JumpToLineCommand()) { JumpToLineCommand = it }
+            addBuiltin(SortLinesAscendingCommand()) { SortLinesAscendingCommand = it }
+            addBuiltin(SortLinesDescendingCommand()) { SortLinesDescendingCommand = it }
+            addBuiltin(ShareCommand()) { ShareCommand = it }
+            addBuiltin(EmulateKeyCommand()) { EmulateKeyCommand = it }
+            addBuiltin(GoToDefinitionCommand()) { GoToDefinitionCommand = it }
+            addBuiltin(GoToReferencesCommand()) { GoToReferencesCommand = it }
+            addBuiltin(RenameSymbolCommand()) { RenameSymbolCommand = it }
+            addBuiltin(FormatDocumentCommand()) { FormatDocumentCommand = it }
+            addBuiltin(FormatDocumentLspCommand()) { FormatDocumentLspCommand = it }
+            addBuiltin(FormatSelectionCommand()) { FormatSelectionCommand = it }
+
+            _commandList.update { current ->
+                val newCommands = list.filterNot { current.contains(it) }
+                if (newCommands.isEmpty()) current else current + newCommands
+            }
+            KeybindingsManager.invalidate()
+        }
 
     @XedExtensionPoint
     fun registerCommand(command: Command) {
