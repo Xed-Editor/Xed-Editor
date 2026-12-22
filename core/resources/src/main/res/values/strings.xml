@@ -604,6 +604,8 @@
     <string name="index_project_desc">Indexing can improve search times for large projects</string>
     <string name="always_index_projects">Always index projects</string>
     <string name="always_index_projects_desc">Index projects automatically by default. This may consume a significant amount of device storage.</string>
+    <string name="file_watching">File watching</string>
+    <string name="file_watching_desc">Automatically refresh the file tree and open files when they are changed outside the editor</string>
     <string name="warn_dont_leave_setup">⚠ Do not leave this screen while setup is in progress</string>
     <string name="indexing_stats">%1$s files indexed, database size %2$s</string>
     <string name="instances">Instances</string>
