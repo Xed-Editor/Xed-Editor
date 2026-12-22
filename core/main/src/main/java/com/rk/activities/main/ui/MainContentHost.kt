@@ -18,6 +18,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,6 +29,9 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rk.activities.main.MainActivity
 import com.rk.components.DialogRegistry
@@ -35,6 +39,7 @@ import com.rk.components.GlobalDialogHost
 import com.rk.components.ResponsiveDrawer
 import com.rk.drawer.DrawerContent
 import com.rk.filetree.FileTreeViewModel
+import com.rk.filetree.WorkspaceFileWatcher
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.search.SearchViewModel
@@ -59,6 +64,32 @@ fun MainActivity.MainContentHost(
 ) {
     com.rk.activities.main.ui.fileTreeViewModel = WeakReference(fileTreeViewModel)
     com.rk.activities.main.ui.searchViewModel = WeakReference(searchViewModel)
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val fileWatchingEnabled = Settings.file_watching
+    DisposableEffect(lifecycleOwner, viewModel, drawerViewModel, fileTreeViewModel, fileWatchingEnabled) {
+        val watcher =
+            if (fileWatchingEnabled) WorkspaceFileWatcher(viewModel, drawerViewModel, fileTreeViewModel) else null
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> watcher?.start()
+                Lifecycle.Event.ON_PAUSE -> watcher?.stop()
+                else -> Unit
+            }
+        }
+        if (watcher != null) {
+            lifecycleOwner.lifecycle.addObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                watcher.start()
+            }
+        }
+        onDispose {
+            if (watcher != null) {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                watcher.stop()
+            }
+        }
+    }
 
     XedTheme {
         Surface(modifier = Modifier.fillMaxSize()) {

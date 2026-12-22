@@ -450,6 +450,13 @@ fun SettingsEditorScreen(navController: NavController) {
                 sideEffect = { Settings.always_index_projects = it },
             )
 
+            EditorSettingsItem(
+                label = stringResource(strings.file_watching),
+                description = stringResource(strings.file_watching_desc),
+                default = Settings.file_watching,
+                sideEffect = { Settings.file_watching = it },
+            )
+
             NextScreenCard(
                 label = stringResource(strings.exclude_files_search),
                 description = stringResource(strings.exclude_files_search_desc),

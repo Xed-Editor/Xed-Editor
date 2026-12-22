@@ -7,9 +7,11 @@ import com.rk.events.Events
 import com.rk.events.FileTreeEvent
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
+import com.rk.file.FileWrapper
 import com.rk.file.ZipFileObject
 import com.rk.search.utils.GlobExcluder
 import com.rk.settings.Settings
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -362,17 +364,42 @@ class FileTreeViewModel : ViewModel() {
         return currentNode
     }
 
-    fun updateCache(parent: FileObject) {
+    fun updateCache(parent: FileObject, syncSearchIndex: Boolean = true) {
         if (!parent.isDirectory() && !parent.isZip()) {
             return
         }
-        searchViewModel.get()?.syncIndex(parent)
+        if (syncSearchIndex) {
+            searchViewModel.get()?.syncIndex(parent)
+        }
 
         viewModelScope.launch { Events.publish(FileTreeEvent.TreeSynchronized(parent)) }
 
         _collapsedNameCache.update { it - parent }
         _loadingStates.update { it + (parent to true) } // Mark as loading
         viewModelScope.launch(Dispatchers.IO) { loadAndCacheChildren(parent) }
+    }
+
+    /**
+     * Drops cached tree state for [path] and everything below it. Used when the file system reports that a directory
+     * was deleted or moved away, so a directory later recreated at the same path is loaded fresh instead of showing
+     * stale children.
+     */
+    fun pruneCacheForPath(path: String) {
+        val prefix = if (path.endsWith(File.separator)) path else path + File.separator
+        fun affects(file: FileObject?): Boolean =
+            file is FileWrapper && file.getAbsolutePath().let { it == path || it.startsWith(prefix) }
+
+        _fileListCache.update { cache -> cache.filterKeys { !affects(it) } }
+        _collapsedNameCache.update { cache -> cache.filterKeys { !affects(it) } }
+        _loadingStates.update { states -> states.filterKeys { !affects(it) } }
+        _diagnosedNodes.update { nodes -> nodes.filterKeys { !affects(it) } }
+        _cutNodes.update { nodes -> nodes.filterNot { affects(it) } }
+        _selectedFiles.update { selections ->
+            selections.mapValues { (_, files) -> files.filterNot { affects(it) } }.filterValues { it.isNotEmpty() }
+        }
+        _expandedNodes.update { expanded ->
+            expanded.mapValues { (_, nodes) -> nodes.filterNot { affects(it) }.toSet() }
+        }
     }
 
     fun isFileFocused(projectFile: FileObject, fileObject: FileObject) = _focusedFile.value[projectFile] == fileObject
