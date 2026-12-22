@@ -27,6 +27,7 @@ class LocalFileWatcher(private val onEvent: (directory: String, path: String?, e
         const val STRUCTURAL_EVENTS: Int =
             FileObserver.CREATE or FileObserver.DELETE or FileObserver.MOVED_FROM or FileObserver.MOVED_TO
         const val REMOVED_EVENTS: Int = FileObserver.DELETE or FileObserver.MOVED_FROM
+        const val CREATED_EVENTS: Int = FileObserver.CREATE or FileObserver.MOVED_TO
     }
 
     private class Watch(val directory: String, val observer: FileObserver)

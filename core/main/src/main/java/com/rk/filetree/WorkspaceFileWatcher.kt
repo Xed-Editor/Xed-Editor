@@ -2,6 +2,7 @@ package com.rk.filetree
 
 import android.os.SystemClock
 import com.rk.activities.main.MainViewModel
+import com.rk.activities.main.ui.searchViewModel
 import com.rk.drawer.DrawerViewModel
 import com.rk.events.DrawerEvent
 import com.rk.events.EditorTabEvent
@@ -150,17 +151,21 @@ class WorkspaceFileWatcher(
         val directories = mutableSetOf<String>()
 
         val root = (drawerViewModel.currentDrawerTab as? FileTreeTab)?.root as? FileWrapper
-        if (root != null && root.file.isDirectory) {
+        if (root != null) {
             val rootPath = root.file.absolutePath
-            directories.add(rootPath)
-            fileTreeViewModel.fileListCache.value.keys.forEach { key ->
-                if (key is FileWrapper && key.file.isDirectory) {
-                    val path = key.file.absolutePath
-                    if (isPathWithin(path, rootPath)) {
-                        directories.add(path)
+            if (root.file.isDirectory) {
+                directories.add(rootPath)
+                fileTreeViewModel.fileListCache.value.keys.forEach { key ->
+                    if (key is FileWrapper && key.file.isDirectory) {
+                        val path = key.file.absolutePath
+                        if (isPathWithin(path, rootPath)) {
+                            directories.add(path)
+                        }
                     }
                 }
             }
+            // Watch the surviving parent so a removed root can be re-detected and its watch restarted.
+            root.file.parentFile?.let { directories.add(it.absolutePath) }
         }
 
         mainViewModel.editorTabs.forEach { tab ->
@@ -169,6 +174,8 @@ class WorkspaceFileWatcher(
             if (parent.isDirectory) {
                 directories.add(parent.absolutePath)
             }
+            // Watch the parent's parent so a removed tab parent can be re-detected and its watch restarted.
+            parent.parentFile?.let { directories.add(it.absolutePath) }
         }
 
         return directories
@@ -176,7 +183,8 @@ class WorkspaceFileWatcher(
 
     private fun processBatch(events: List<FileSystemEvent>) {
         if (!Settings.file_watching) return
-        val rootPath = ((drawerViewModel.currentDrawerTab as? FileTreeTab)?.root as? FileWrapper)?.file?.absolutePath
+        val root = (drawerViewModel.currentDrawerTab as? FileTreeTab)?.root as? FileWrapper
+        val rootPath = root?.file?.absolutePath
         val cachedDirectories = mutableMapOf<String, FileWrapper>()
         fileTreeViewModel.fileListCache.value.keys.forEach { key ->
             if (key is FileWrapper && key.file.isDirectory) {
@@ -187,7 +195,14 @@ class WorkspaceFileWatcher(
         // Directory -> whether its cache should sync the search index (structural changes only).
         val treeDirsToRefresh = linkedMapOf<FileWrapper, Boolean>()
         val tabsToCheck = linkedSetOf<EditorTab>()
+        val filesToSync = linkedSetOf<FileWrapper>()
         val editorTabs = mainViewModel.editorTabs.toList()
+
+        // Directories whose return should restart watching: a removed project root or an open tab's parent.
+        val restorableDirectories = buildSet {
+            rootPath?.let { add(it) }
+            editorTabs.forEach { tab -> (tab.file as? FileWrapper)?.file?.parentFile?.absolutePath?.let { add(it) } }
+        }
 
         fun refreshTree(dir: FileWrapper, structural: Boolean) {
             treeDirsToRefresh[dir] = (treeDirsToRefresh[dir] ?: false) || structural
@@ -218,6 +233,20 @@ class WorkspaceFileWatcher(
                 if (dirCached != null) {
                     refreshTree(dirCached, structural = isStructural)
                 }
+                if (!isStructural) {
+                    // Content events (MODIFY, CLOSE_WRITE, ATTRIB) update the changed file's search index instead of
+                    // skipping the index or rescanning its parent directory.
+                    val changedFile = File(childPath)
+                    if (changedFile.isFile) {
+                        filesToSync += FileWrapper(changedFile)
+                    }
+                } else if (event.event and LocalFileWatcher.CREATED_EVENTS != 0 && childPath in restorableDirectories) {
+                    // A previously removed root or open-tab parent came back: restart its watch and reload the root.
+                    if (childPath == rootPath && root != null) {
+                        refreshTree(root, structural = true)
+                    }
+                    scheduleWatchRefresh()
+                }
             } else if (dirCached != null) {
                 refreshTree(dirCached, structural = false)
             }
@@ -242,6 +271,11 @@ class WorkspaceFileWatcher(
         treeDirsToRefresh.forEach { (dir, structural) ->
             runCatching { fileTreeViewModel.updateCache(dir, syncSearchIndex = structural) }
                 .onFailure { logError(it, "Failed to refresh file tree for ${dir.getAbsolutePath()}") }
+        }
+
+        filesToSync.forEach { file ->
+            runCatching { searchViewModel.get()?.syncIndex(file) }
+                .onFailure { logError(it, "Failed to sync search index for ${file.getAbsolutePath()}") }
         }
 
         val currentScope = scope
