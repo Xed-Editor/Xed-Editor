@@ -9,6 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.rk.activities.main.MainActivity
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -26,6 +29,20 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/**
+ * Runs [action] once: now if this lifecycle is already started, otherwise on its next start. Must be called on main.
+ */
+internal fun Lifecycle.doOnFirstStart(action: () -> Unit) {
+    addObserver(
+        object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                removeObserver(this)
+                action()
+            }
+        }
+    )
+}
 
 class LogcatService : Service() {
 

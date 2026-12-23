@@ -6,6 +6,7 @@ import android.os.StrictMode
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.github.anrwatchdog.ANRWatchDog
 import com.rk.account.AccountManager
 import com.rk.activities.main.session.SessionManager
@@ -25,6 +26,7 @@ import com.rk.resources.Res
 import com.rk.settings.Preference
 import com.rk.settings.Settings
 import com.rk.settings.debugOptions.LogcatService
+import com.rk.settings.debugOptions.doOnFirstStart
 import com.rk.settings.debugOptions.startThemeFlipperIfNotRunning
 import com.rk.settings.editor.DEFAULT_APP_FONT_PATH
 import com.rk.settings.editor.DEFAULT_EDITOR_FONT_PATH
@@ -149,8 +151,13 @@ open class App : Application() {
 
             // debug options
             startThemeFlipperIfNotRunning()
-            if (Settings.enable_logcat) {
-                LogcatService.start(this@App)
+            launch(Dispatchers.Main) {
+                // Android forbids startService() while the app is in the background, so wait for the foreground.
+                ProcessLifecycleOwner.get().lifecycle.doOnFirstStart {
+                    if (Settings.enable_logcat) {
+                        LogcatService.start(this@App)
+                    }
+                }
             }
         }
 
