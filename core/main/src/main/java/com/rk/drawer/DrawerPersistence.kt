@@ -25,11 +25,8 @@ object DrawerPersistence {
 
     private const val DRAWER_STATE = "drawerState"
 
-    var stateRestored = false
-        private set
-
     suspend fun saveState(viewModel: DrawerViewModel) {
-        if (!stateRestored) return
+        if (!viewModel.stateRestored) return
 
         saveMutex.withLock {
             val filesDir = application?.filesDir ?: return@withLock
@@ -52,7 +49,7 @@ object DrawerPersistence {
     }
 
     suspend fun restoreState(viewModel: DrawerViewModel) {
-        if (stateRestored) return
+        if (viewModel.stateRestored) return
 
         saveMutex.withLock {
             val filesDir = application?.filesDir ?: return@withLock
@@ -64,9 +61,7 @@ object DrawerPersistence {
 
                         if (file.exists() && file.canRead()) {
                             file.readObject() as? DrawerState
-                        } else {
-                            null
-                        }
+                        } else null
                     }
 
                 if (state != null) {
@@ -94,7 +89,7 @@ object DrawerPersistence {
                     toast(strings.project_restore_failed)
                 }
 
-            stateRestored = true
+            viewModel.stateRestored = true
         }
     }
 }

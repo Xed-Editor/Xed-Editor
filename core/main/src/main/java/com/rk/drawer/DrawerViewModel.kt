@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DrawerViewModel : ViewModel() {
-    private val _isLoading = MutableStateFlow(true)
+    private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
 
     private val _drawerTabs = MutableStateFlow<List<DrawerTab>>(emptyList())
@@ -36,6 +36,9 @@ class DrawerViewModel : ViewModel() {
 
     val currentServiceTab: ServiceTab?
         get() = _serviceTabs.value.getOrNull(_currentServiceTabIndex.value)
+
+    var stateRestored = false
+        internal set
 
     fun setLoading(value: Boolean) {
         _isLoading.value = value

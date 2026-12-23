@@ -199,11 +199,7 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             coroutineScope {
-                launch(Dispatchers.IO) {
-                    drawerViewModel.setLoading(true)
-                    DrawerPersistence.restoreState(drawerViewModel)
-                    drawerViewModel.setLoading(false)
-                }
+                launch(Dispatchers.IO) { DrawerPersistence.restoreState(drawerViewModel) }
                 launch { viewModel.awaitSessionRestoration() }
             }
             startupComplete = true
