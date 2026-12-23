@@ -332,9 +332,9 @@ fun CodeSearchDialog(
                                     text =
                                         if (codeItems.first().isOpen) {
                                             stringResource(strings.file_name_opened)
-                                                .fillPlaceholders(projectFileEntry.snapshot.name)
+                                                .fillPlaceholders(fileEntry.snapshot.name)
                                         } else {
-                                            projectFileEntry.snapshot.name
+                                            fileEntry.snapshot.name
                                         },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,
