@@ -34,10 +34,16 @@ object DrawerPersistence {
         saveMutex.withLock {
             val filesDir = application?.filesDir ?: return@withLock
 
+            // Store (old tab index -> tab), to later convert old index to new index
+            // after taking non-persistent tabs into account
+            val indexedTabStates =
+                viewModel.drawerTabs.value.mapIndexedNotNull { index, tab -> tab.getState()?.let { index to it } }
+
             val state =
                 DrawerState(
-                    tabStates = viewModel.drawerTabs.value.mapNotNull { it.getState() },
-                    currentTabIndex = viewModel.currentDrawerTabIndex.value,
+                    tabStates = indexedTabStates.map { it.second },
+                    currentTabIndex =
+                        indexedTabStates.indexOfFirst { it.first == viewModel.currentDrawerTabIndex.value },
                 )
 
             val file = FileWrapper(filesDir.child(DRAWER_STATE))
@@ -64,15 +70,22 @@ object DrawerPersistence {
                     }
 
                 if (state != null) {
-                    val loadedTabs =
-                        state.tabStates.mapNotNull { tabState ->
-                            runCatching { tabState.toDrawerTab(viewModel) }.onFailure { logError(it) }.getOrNull()
+                    // Store (saved tab index -> tab), to later convert saved index to new index
+                    // after taking non-restorable tabs into account
+                    val indexedTabs =
+                        state.tabStates.mapIndexedNotNull { index, tabState ->
+                            runCatching { tabState.toDrawerTab(viewModel) }
+                                .onFailure { logError(it) }
+                                .getOrNull()
+                                ?.let { tab -> index to tab }
                         }
+                    val loadedTabs = indexedTabs.map { it.second }
+                    val selectedIndex = indexedTabs.indexOfFirst { it.first == state.currentTabIndex }
 
                     // Update the existing state list on Main thread
                     withContext(Dispatchers.Main) {
                         viewModel.forcePushDrawerTabs(loadedTabs)
-                        viewModel.selectDrawerTab(state.currentTabIndex)
+                        viewModel.selectDrawerTab(selectedIndex)
                     }
                 }
             }

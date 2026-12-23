@@ -226,11 +226,18 @@ class MainViewModel : ViewModel() {
         SessionManager.mutex.withLock {
             val session = SessionManager.preloadedSession ?: return
 
-            val deferredRestoredTabs = session.tabStates.mapNotNull { tabState -> tabState.toTab(this) }
+            // Store (saved tab index -> tab), to later convert saved index to new index
+            // after taking non-restorable tabs into account
+            val indexedRestoredTabs =
+                session.tabStates.mapIndexedNotNull { index, tabState ->
+                    tabState.toTab(this)?.let { tab -> index to tab }
+                }
+            val restoredTabs = indexedRestoredTabs.map { it.second }
+            val selectedIndex = indexedRestoredTabs.indexOfFirst { it.first == session.currentTabIndex }
 
             withContext(Dispatchers.Main) {
-                deferredRestoredTabs.forEach { tabManager.addTab(it, false) }
-                tabManager.setCurrentTab(session.currentTabIndex)
+                restoredTabs.forEach { tabManager.addTab(it, false) }
+                tabManager.setCurrentTab(selectedIndex)
             }
         }
     }
