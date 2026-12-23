@@ -209,7 +209,10 @@ open class EditorTab(
                 this@EditorTab.isReadOnly = true
             }
 
-            projectRoot = projectRoot ?: parent
+            if (projectRoot == null) {
+                projectRoot = parent
+                this@EditorTab.projectSnapshot = parent?.snapshot()
+            }
 
             editorState.editable = !isReadOnly && !Settings.read_only_default
             if (editorState.textmateScope == null) {

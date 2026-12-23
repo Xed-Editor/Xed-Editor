@@ -80,7 +80,7 @@ object UpdateChecker {
         val parsedCurrentVersion = Version.parse(currentVersion, strict = false)
         val parsedLatestVersion = Version.parse(latestVersion, strict = false)
 
-        if (parsedCurrentVersion <= parsedLatestVersion) {
+        if (parsedCurrentVersion < parsedLatestVersion) {
             showUpdatePrompt(latestVersion, releaseNotes, releaseUrl, releaseName)
         }
     }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Turns a [FileObject] into its file tree node representation. */
 suspend fun FileObject.toFileTreeNode(): FileTreeNode {
     return FileTreeNode(
         file = this,
@@ -33,6 +34,7 @@ suspend fun FileObject.toFileTreeNode(): FileTreeNode {
     )
 }
 
+/** Turns a [FileEntry] into its file tree node representation. */
 fun FileEntry.toFileTreeNode(): FileTreeNode {
     return FileTreeNode(
         file = file,
@@ -551,6 +553,6 @@ class FileTreeViewModel : ViewModel() {
                     }
             )
             .filter { !excluder.isExcluded(it.getAbsolutePath()) }
-            .map { it.toFileTreeNode() }
+            .mapNotNull { runCatching { it.toFileTreeNode() }.getOrNull() }
     }
 }

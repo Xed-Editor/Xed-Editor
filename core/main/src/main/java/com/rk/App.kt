@@ -93,7 +93,6 @@ open class App : Application() {
         AppCompatDelegate.setApplicationLocales(appLocale)
 
         GlobalScope.launch(Dispatchers.IO) {
-            launch { LspPersistence.restoreServers() }
             launch { KeybindingsManager.loadKeybindings() }
 
             launch {
@@ -113,7 +112,10 @@ open class App : Application() {
 
             launch { CodeHighlighter.registerMarkdownCodeHighlighter(this@App) }
 
-            launch { SessionManager.preloadSession() }
+            launch {
+                LspPersistence.restoreServers()
+                SessionManager.preloadSession()
+            }
 
             launch {
                 val editorFontPath = Settings.editor_font_path.ifEmpty { DEFAULT_EDITOR_FONT_PATH }

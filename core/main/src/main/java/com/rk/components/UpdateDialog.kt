@@ -53,7 +53,8 @@ fun UpdateDialog(
 
                         // Open in store if it was installed by FDroid/Google Play, otherwise open GitHub Releases page
                         if (isPlayStore || isFDroid) {
-                            openInStore(context, packageId)
+                            runCatching { openInStore(context, packageId) }
+                                .onFailure { context.openUrl(updateData.releaseUrl) }
                         } else {
                             context.openUrl(updateData.releaseUrl)
                         }
