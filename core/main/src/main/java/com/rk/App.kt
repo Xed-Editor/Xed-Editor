@@ -110,10 +110,9 @@ open class App : Application() {
 
             launch { CodeHighlighter.registerMarkdownCodeHighlighter(this@App) }
 
-            launch {
-                LspPersistence.restoreServers()
-                SessionManager.preloadSession()
-            }
+            launch { SessionManager.preloadSession() }
+
+            launch { LspPersistence.restoreServers() }
 
             launch {
                 val editorFontPath = Settings.editor_font_path.ifEmpty { DEFAULT_EDITOR_FONT_PATH }

@@ -6,7 +6,6 @@ import android.view.KeyEvent
 import android.view.View
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import com.rk.file.FileTypeManager
 import com.rk.file.FileWrapper
 import com.rk.lsp.LspConnectionConfig
 import com.rk.lsp.LspConnector
+import com.rk.lsp.LspPersistence
 import com.rk.lsp.LspRegistry
 import com.rk.lsp.LspServer
 import com.rk.lsp.createLspTextActions
@@ -66,13 +66,12 @@ import io.github.rosemoe.sora.text.CharPosition
 import io.github.rosemoe.sora.text.TextRange
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-@OptIn(DelicateCoroutinesApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditorTab.CodeEditor(
     modifier: Modifier = Modifier,
@@ -319,6 +318,7 @@ private suspend fun Editor.connectLsp(
     scope: CoroutineScope,
 ) {
     val activity = context as? Activity ?: return
+    LspPersistence.serversRestored.await()
 
     val extension = file.getExtensionServers(activity, scope)
     val external = file.getExternalServers()
