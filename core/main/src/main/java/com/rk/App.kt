@@ -24,8 +24,6 @@ import com.rk.lsp.MarkdownImageProvider
 import com.rk.resources.Res
 import com.rk.settings.Preference
 import com.rk.settings.Settings
-import com.rk.settings.debugOptions.LogcatService
-import com.rk.settings.debugOptions.startThemeFlipperIfNotRunning
 import com.rk.settings.editor.DEFAULT_APP_FONT_PATH
 import com.rk.settings.editor.DEFAULT_EDITOR_FONT_PATH
 import com.rk.settings.editor.DEFAULT_TERMINAL_FONT_PATH
@@ -146,16 +144,8 @@ open class App : Application() {
                 }
             }
 
-            launch { UpdateChecker.notifyAvailableUpdate(applicationContext) }
-
             // wait until UpdateManager is done, it should only take few milliseconds
             UpdateManager.inspect()
-
-            // debug options
-            startThemeFlipperIfNotRunning()
-            if (Settings.enable_logcat) {
-                LogcatService.start(this@App)
-            }
         }
 
         if (Settings.anr_watchdog) {

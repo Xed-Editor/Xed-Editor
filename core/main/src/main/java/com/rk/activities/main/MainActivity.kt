@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rk.App.Companion.themeManager
+import com.rk.UpdateChecker
 import com.rk.account.AccountManager
 import com.rk.activities.main.navigation.MainRouteRegistry
 import com.rk.activities.main.navigation.MainRoutes
@@ -41,6 +42,8 @@ import com.rk.resources.getFilledString
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
+import com.rk.settings.debugOptions.LogcatService
+import com.rk.settings.debugOptions.startThemeFlipperIfNotRunning
 import com.rk.settings.support.handleSupport
 import com.rk.tabs.editor.applyHighlightingAndConnectLSP
 import com.rk.utils.LoadingPopup
@@ -209,6 +212,16 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val db = DocumentStateDatabase.getDatabase(applicationContext)
             db.documentStateDao().deleteOldestRecords(1000)
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) { UpdateChecker.notifyAvailableUpdate(applicationContext) }
+
+        lifecycleScope.launch(Dispatchers.Default) {
+            // Debug options
+            startThemeFlipperIfNotRunning()
+            if (Settings.enable_logcat) {
+                LogcatService.start(this@MainActivity)
+            }
         }
 
         enableEdgeToEdge()
