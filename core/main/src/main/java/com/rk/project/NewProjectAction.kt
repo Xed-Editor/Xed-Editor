@@ -2,7 +2,7 @@ package com.rk.project
 
 import android.content.Intent
 import com.rk.DefaultScope
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.filetree.FileAction
 import com.rk.filetree.FileActionContext
 import com.rk.filetree.FileActionType
@@ -19,12 +19,14 @@ object NewProjectAction : FileAction() {
     override suspend fun execute(context: FileActionContext) {
         DefaultScope.launch {
             val intent =
-                Intent(context.context, ProjectCreatorActivity::class.java).apply { putExtra("root", context.file) }
+                Intent(context.context, ProjectCreatorActivity::class.java).apply {
+                    putExtra("root", context.fileObject)
+                }
             context.context.startActivity(intent)
         }
     }
 
-    override suspend fun isSupported(file: FileObject, root: FileObject?): Boolean {
+    override fun isSupported(fileEntry: FileEntry, rootEntry: FileEntry?): Boolean {
         return ProjectTemplateRegistry.categories.value.any { it.templates.isNotEmpty() }
     }
 

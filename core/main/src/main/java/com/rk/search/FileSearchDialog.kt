@@ -43,24 +43,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainViewModel
 import com.rk.components.XedDialog
 import com.rk.components.compose.utils.addIf
-import com.rk.file.FileObject
-import com.rk.file.toFileWrapper
+import com.rk.file.FileEntry
+import com.rk.file.getAppropriateName
 import com.rk.filetree.FileIcon
-import com.rk.filetree.getAppropriateName
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
 import com.rk.tabs.editor.EditorTab
 import com.rk.utils.getFileColor
 import com.rk.utils.rememberNumberFormatter
-import java.io.File
 
 @Composable
 fun FileSearchDialog(
     mainViewModel: MainViewModel,
     searchViewModel: SearchViewModel,
-    projectFile: FileObject,
+    projectFileEntry: FileEntry,
     onFinish: () -> Unit,
-    onSelect: (FileObject, FileObject) -> Unit,
+    onSelect: (FileEntry, FileEntry) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
@@ -69,15 +67,18 @@ fun FileSearchDialog(
     val isSearchingFiles by searchViewModel.isSearchingFiles.collectAsStateWithLifecycle()
     val fileSearchResults by searchViewModel.fileSearchResults.collectAsStateWithLifecycle()
     val isIndexingMap by searchViewModel.isIndexing.collectAsStateWithLifecycle()
-    val isIndexingProject = isIndexingMap[projectFile] == true
+    val isIndexingProject = isIndexingMap[projectFileEntry.file] == true
 
     val editorTab = mainViewModel.currentVisibleTab as? EditorTab
+    val appropriateName = projectFileEntry.snapshot.getAppropriateName()
     val textFieldState =
         rememberTextFieldState(editorTab?.editorState?.editor?.get()?.getSelectedText() ?: fileSearchQuery)
 
     LaunchedEffect(textFieldState.text) { searchViewModel.setFileSearchQuery(textFieldState.text.toString()) }
 
-    LaunchedEffect(isIndexingProject, fileSearchQuery) { searchViewModel.launchFileSearch(context, projectFile) }
+    LaunchedEffect(isIndexingProject, fileSearchQuery) {
+        searchViewModel.launchFileSearch(context, projectFileEntry.file)
+    }
 
     val viewportHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     XedDialog(onDismissRequest = onFinish, modifier = Modifier.imePadding()) {
@@ -90,7 +91,7 @@ fun FileSearchDialog(
                 placeholder = { Text(text = stringResource(strings.enter_name)) },
                 supportingText = {
                     Text(
-                        text = stringResource(strings.searching_in).fillPlaceholders(projectFile.getAppropriateName()),
+                        text = stringResource(strings.searching_in).fillPlaceholders(appropriateName),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -123,9 +124,14 @@ fun FileSearchDialog(
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
             LazyColumn(modifier = Modifier.padding(vertical = 8.dp)) {
-                items(items = fileSearchResults, key = { it }) { codeLine ->
+                items(items = fileSearchResults, key = { it }) { fileEntry ->
                     Box(modifier = Modifier.animateItem()) {
-                        SearchItem(File(codeLine.path).toFileWrapper(), projectFile, onFinish, onSelect)
+                        SearchItem(
+                            fileEntry = fileEntry,
+                            projectFileEntry = projectFileEntry,
+                            onDismissRequest = onFinish,
+                            onSelect = onSelect,
+                        )
                     }
                 }
             }
@@ -135,13 +141,17 @@ fun FileSearchDialog(
 
 @Composable
 fun SearchItem(
-    fileObject: FileObject,
-    projectFile: FileObject,
+    fileEntry: FileEntry,
+    projectFileEntry: FileEntry,
     onDismissRequest: () -> Unit,
-    onSelect: (FileObject, FileObject) -> Unit,
+    onSelect: (FileEntry, FileEntry) -> Unit,
 ) {
-    val isHidden = fileObject.getName().startsWith(".") || fileObject.getAbsolutePath().contains("/.")
-    val fileNameColor = getFileColor(fileObject) ?: Color.Unspecified
+    val fileName = fileEntry.snapshot.name
+    val absolutePath = fileEntry.snapshot.absolutePath
+    val projectPath = projectFileEntry.snapshot.absolutePath
+
+    val isHidden = fileName.startsWith(".") || absolutePath.contains("/.")
+    val fileNameColor = getFileColor(fileEntry.file) ?: Color.Unspecified
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -151,21 +161,21 @@ fun SearchItem(
                     enabled = true,
                     onClick = {
                         onDismissRequest()
-                        onSelect(projectFile, fileObject)
+                        onSelect(projectFileEntry, fileEntry)
                     },
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(file = fileObject) }
+        Box(modifier = Modifier.addIf(isHidden) { alpha(0.5f) }) { FileIcon(snapshot = fileEntry.snapshot) }
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             Text(
-                text = fileObject.getAppropriateName(),
+                text = fileName,
                 color = fileNameColor,
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = "." + fileObject.getAbsolutePath().removePrefix(projectFile.getAbsolutePath()),
+                text = "." + absolutePath.removePrefix(projectPath),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 12.sp,

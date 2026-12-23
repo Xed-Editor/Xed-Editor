@@ -123,6 +123,8 @@
     <string name="git_commit">Git commit hash</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="check_for_updates_desc">Periodically check for updates</string>
+    <string name="notify_extension_updates">Notify about extension updates</string>
+    <string name="notify_extension_updates_desc">Notify when there are available extension updates</string>
     <string name="click_open">Click here to open file</string>
     <string name="run">Run</string>
     <string name="txt_word_wrap">Wrap TXT files</string>
@@ -605,7 +607,9 @@
     <string name="always_index_projects">Always index projects</string>
     <string name="always_index_projects_desc">Index projects automatically by default. This may consume a significant amount of device storage.</string>
     <string name="file_watching">File watching</string>
-    <string name="file_watching_desc">Automatically refresh the file tree and open files when they are changed outside the editor</string>
+    <string name="file_watching_desc">Watch files for changes made outside the editor and automatically refresh them when changes are detected</string>
+    <string name="detect_external_changes">Detect external changes</string>
+    <string name="detect_external_changes_desc">Automatically reload open files when they are changed outside the editor and warn before saving over those changes</string>
     <string name="warn_dont_leave_setup">⚠ Do not leave this screen while setup is in progress</string>
     <string name="indexing_stats">%1$s files indexed, database size %2$s</string>
     <string name="instances">Instances</string>
@@ -895,10 +899,6 @@
     <string name="ai_status_stopped">stopped</string>
     <string name="ai_tool_result">result</string>
     <string name="ai_tool_error">error</string>
-    <string name="ai_mode_ask_short">ask before changes</string>
-    <string name="ai_mode_accept_edits_short">auto-approve edits</string>
-    <string name="ai_mode_plan_short">plan only</string>
-    <string name="ai_mode_yolo_short">autonomous</string>
     <string name="ai_waiting_approval">Waiting for approval…</string>
     <string name="ai_running_allowed">Running (already allowed for this file)…</string>
     <string name="ai_denied_by_user">Denied by user.</string>
@@ -1049,4 +1049,8 @@
     <string name="total_storage_usage">Total used by app</string>
     <string name="calculating">Calculating…</string>
     <string name="ubuntu" translatable="false">Ubuntu</string>
+    <string name="update_version_msg">A new update is available (%s)!</string>
+    <string name="no_release_notes">No release notes available.</string>
+    <string name="extensions_update_available">Some extensions have updates available.</string>
+    <string name="url_open_error">Could not open URL</string>
 </resources>

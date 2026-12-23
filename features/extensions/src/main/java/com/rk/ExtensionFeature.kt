@@ -2,6 +2,7 @@ package com.rk
 
 import android.app.Application
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.extension.ExtensionUpdateChecker
 import com.rk.extension.api.DynamicRoute
 import com.rk.extension.extensionManager
 import com.rk.extension.loader.loadAllExtensions
@@ -53,6 +54,7 @@ class ExtensionFeature : Feature {
             extensionManager.indexLocalExtensions()
             extensionManager.loadAllExtensions()
             extensionManager.indexStoreExtensions()
+            ExtensionUpdateChecker.notifyAvailableUpdates(application)
         }
 
         // Contribute the extension catalog and its install/update/uninstall flow to the store.

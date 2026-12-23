@@ -6,6 +6,7 @@ import com.rk.lsp.servers.ExternalProcessServer
 import com.rk.lsp.servers.ExternalSocketServer
 import com.rk.settings.Preference
 import com.rk.utils.application
+import java.util.concurrent.CompletableFuture
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -64,6 +65,8 @@ object LspPersistence {
         saveFile.writeText(json.encodeToString(configList))
     }
 
+    val serversRestored = CompletableFuture<Unit>()
+
     fun restoreServers() {
         val jsonStr = saveFile.readText()
         if (jsonStr.isEmpty()) return
@@ -102,6 +105,9 @@ object LspPersistence {
                 }
             server?.let { LspRegistry.addExternalServer(it) }
         }
+
+        serversRestored.complete(Unit)
+
         if (shouldUpdateServers) {
             saveServers()
         }

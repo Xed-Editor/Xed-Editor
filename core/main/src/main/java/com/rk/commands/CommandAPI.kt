@@ -6,6 +6,7 @@ import com.rk.activities.main.MainViewModel
 import com.rk.drawer.DrawerViewModel
 import com.rk.editor.Editor
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.icons.Icon
 import com.rk.lsp.LspConnector
 import com.rk.tabs.editor.EditorTab
@@ -36,6 +37,7 @@ data class EditorFileActionContext(
     override val editorTab: EditorTab,
     override val editor: Editor,
     val file: FileObject,
+    val fileSnapshot: FileSnapshot? = null,
 ) :
     EditorActionContext(
         currentActivity,
@@ -46,6 +48,7 @@ data class EditorFileActionContext(
 data class EditorFileNonActionContext(
     override val editorTab: EditorTab,
     val file: FileObject,
+    val fileSnapshot: FileSnapshot? = null,
 ) : EditorNonActionContext(editorTab)
 
 data class LspActionContext(
@@ -64,14 +67,6 @@ data class LspNonActionContext(
     override val editorTab: EditorTab,
     val lspConnector: LspConnector,
 ) : EditorNonActionContext(editorTab)
-
-/**
- * A command whose support depends on I/O (for example runner discovery). UI code should query it through
- * [rememberCommandSupported] so the check runs off the main thread.
- */
-interface SuspendSupportCommand {
-    suspend fun checkSupported(): Boolean
-}
 
 abstract class Command {
     protected val commandContext =
@@ -217,7 +212,8 @@ abstract class EditorFileCommand : EditorCommand() {
         val currentTab = context.editorTab
         val editor = context.editor
         val file = currentTab.file ?: return
-        execute(EditorFileActionContext(context.currentActivity, currentTab, editor, file))
+        val snapshot = currentTab.fileSnapshot
+        execute(EditorFileActionContext(context.currentActivity, currentTab, editor, file, snapshot))
     }
 
     abstract fun execute(context: EditorFileActionContext)
@@ -226,7 +222,8 @@ abstract class EditorFileCommand : EditorCommand() {
         val currentTab = context.editorTab
         val editor = context.editor
         val file = currentTab.file ?: return false
-        return onLongClick(EditorFileActionContext(context.currentActivity, currentTab, editor, file))
+        val snapshot = currentTab.fileSnapshot
+        return onLongClick(EditorFileActionContext(context.currentActivity, currentTab, editor, file, snapshot))
     }
 
     open fun onLongClick(context: EditorFileActionContext): Boolean = false
@@ -234,13 +231,15 @@ abstract class EditorFileCommand : EditorCommand() {
     final override fun isSupported(context: EditorNonActionContext): Boolean {
         val currentTab = context.editorTab
         val file = currentTab.file ?: return false
-        return isSupported(EditorFileNonActionContext(currentTab, file))
+        val snapshot = currentTab.fileSnapshot
+        return isSupported(EditorFileNonActionContext(currentTab, file, snapshot))
     }
 
     final override fun isEnabled(context: EditorNonActionContext): Boolean {
         val currentTab = context.editorTab
         val file = currentTab.file ?: return false
-        return isEnabled(EditorFileNonActionContext(currentTab, file))
+        val snapshot = currentTab.fileSnapshot
+        return isEnabled(EditorFileNonActionContext(currentTab, file, snapshot))
     }
 
     open fun isSupported(context: EditorFileNonActionContext): Boolean = true

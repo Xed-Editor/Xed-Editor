@@ -97,9 +97,8 @@ class ThemeManager : CoroutineScope by CoroutineScope(Dispatchers.IO) {
 
     val currentTheme by derivedStateOf { loadedThemesState.value.find { it.id == Settings.theme } ?: blueberry }
 
-    private val _activeThemeReady = mutableStateOf(false)
-    val activeThemeReady: Boolean
-        get() = _activeThemeReady.value
+    var activeThemeReady = false
+        private set
 
     /**
      * Loads the active theme without loading other custom themes. This is a stripped down version of [indexLocalThemes]
@@ -134,7 +133,7 @@ class ThemeManager : CoroutineScope by CoroutineScope(Dispatchers.IO) {
                 _loadedThemesState.value += holder
             }
             ensureThemeMode()
-            _activeThemeReady.value = true
+            activeThemeReady = true
         }
     }
 

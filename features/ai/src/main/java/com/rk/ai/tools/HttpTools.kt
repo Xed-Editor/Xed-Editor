@@ -450,8 +450,9 @@ internal object HttpTools {
         val size = file.length()
         val progressContext = currentCoroutineContext().minusKey(Job)
         val progressScope = CoroutineScope(progressContext + SupervisorJob())
+        val fileName = file.getName()
         val onProgress: (Long) -> Unit = { sent ->
-            val progress = uploadProgressText(file.getName(), sent, size)
+            val progress = uploadProgressText(fileName, sent, size)
             progressScope.launch { session.updateCall(ToolCallStatus.Running, progress) }
         }
 
@@ -508,7 +509,7 @@ internal object HttpTools {
             "Uploading $name… ${humanBytes(sent)}"
         }
 
-    private fun guessMediaType(file: FileObject): MediaType? {
+    private suspend fun guessMediaType(file: FileObject): MediaType? {
         val extension = file.getExtension().lowercase(Locale.US).substringAfterLast('.')
         if (extension.isEmpty()) return null
         val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)

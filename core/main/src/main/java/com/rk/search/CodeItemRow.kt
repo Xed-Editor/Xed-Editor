@@ -22,13 +22,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rk.components.compose.utils.addIf
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.search.utils.Snippet
 import kotlinx.coroutines.launch
 
 data class CodeItem(
     val snippet: Snippet,
-    val file: FileObject,
+    val fileEntry: FileEntry,
     val isHidden: Boolean = false,
     val line: Int,
     val column: Int,

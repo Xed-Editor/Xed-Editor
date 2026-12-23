@@ -7,6 +7,7 @@ import android.os.Environment
 import com.rk.DefaultScope
 import com.rk.exec.TerminalCommand
 import com.rk.exec.launchTerminal
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.FileWrapper
 import com.rk.file.child
@@ -26,11 +27,12 @@ object UniversalRunner : FileRunner() {
     override val label = strings.universal_runner.getString()
     override val description = strings.universal_runner_desc.getString()
 
-    override fun matcher(fileObject: FileObject): Boolean {
+    override fun matcher(fileEntry: FileEntry): Boolean {
+        val name = fileEntry.snapshot.name
         return Regex(
                 ".*\\.(py|js|ts|java|kt|rs|rb|php|c|cpp|cc|cxx|cs|sh|bash|zsh|fish|pl|lua|r|R|hs|f90|f95|f03|f08|pas|tcl|elm|fsx|fs)$"
             )
-            .matches(fileObject.getName())
+            .matches(name)
     }
 
     @SuppressLint("SdCardPath")

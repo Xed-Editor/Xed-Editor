@@ -1,125 +1,120 @@
 package com.rk
 
-import android.content.Intent
-import androidx.core.net.toUri
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.rk.activities.main.MainActivity
+import android.content.Context
+import androidx.compose.material3.SnackbarDuration
+import com.rk.components.GlobalDialogs
+import com.rk.components.UpdateData
+import com.rk.resources.getFilledString
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
 import com.rk.utils.logError
+import com.rk.utils.logWarn
 import com.rk.utils.okHttpClient
+import com.rk.utils.showSnackbar
 import com.rk.xededitor.BuildConfig
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.DelicateCoroutinesApi
+import io.github.z4kn4fein.semver.Version
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
-import org.json.JSONArray
+import org.json.JSONObject
 
 object UpdateChecker {
+    suspend fun notifyAvailableUpdate(context: Context) {
+        withContext(Dispatchers.IO) {
+            if (!Settings.check_for_update) {
+                return@withContext
+            }
 
-    @OptIn(DelicateCoroutinesApi::class)
-    fun checkForUpdates(branch: String) {
-        GlobalScope.launch(Dispatchers.IO) {
+            // Update checking is disabled for debug flavor because debug version has different package ID
+            if (BuildConfig.DEBUG) {
+                return@withContext
+            }
+
+            val lastUpdate = Settings.last_update_check_timestamp
+            val timeDifferenceInMillis = System.currentTimeMillis() - lastUpdate
+
+            val dayInMillis = 24 * 60 * 60 * 1000
+            val hasDayPassed = timeDifferenceInMillis >= dayInMillis
+
+            if (!hasDayPassed) {
+                return@withContext
+            }
+
             try {
-                if (Settings.check_for_update.not()) {
-                    return@launch
-                }
-
-                val lastUpdate = Settings.last_update_check_timestamp
-                val timeDifferenceInMillis =
-                    if (lastUpdate > 0) {
-                        (lastUpdate - System.currentTimeMillis()) * 1000
-                    } else {
-                        Long.MAX_VALUE
-                    }
-
-                val fifteenHoursInMillis = 15 * 60 * 60 * 1000
-
-                val has15HoursPassed = timeDifferenceInMillis >= fifteenHoursInMillis
-
-                if (has15HoursPassed.not()) {
-                    return@launch
-                }
-
-                val url = "https://api.github.com/repos/Xed-Editor/Xed-Editor/commits?sha=$branch"
+                val url = "https://api.github.com/repos/Xed-Editor/Xed-Editor/releases/latest"
                 val client = okHttpClient
 
                 val request = Request.Builder().url(url).build()
 
                 client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        logWarn("Could not check for updates: Code ${response.code}")
+                        return@withContext
+                    }
+
                     val jsonResponse = response.body.string()
-                    parseJson(jsonResponse)
+                    parseJson(context, jsonResponse)
                 }
+
+                Settings.last_update_check_timestamp = System.currentTimeMillis()
             } catch (e: Exception) {
                 logError(e)
-            } finally {
-                Settings.last_update_check_timestamp = System.currentTimeMillis()
             }
         }
     }
 
-    private suspend inline fun parseJson(jsonStr: String) {
-        val updates = mutableListOf<String>()
+    private suspend inline fun parseJson(context: Context, jsonString: String) {
+        val json = JSONObject(jsonString)
+        val latestVersion = json.optString("tag_name")
+        val releaseName = json.optString("name")
+        val releaseNotes = json.optString("body").ifBlank { null }
+        val releaseUrl = json.optString("html_url")
 
-        val jsonArray = JSONArray(jsonStr)
-        for (i in 0 until jsonArray.length()) {
-            val latestCommit = jsonArray.getJSONObject(i)
-            val author = latestCommit.getJSONObject("commit").getJSONObject("author").getString("name")
+        if (latestVersion.isBlank() || releaseUrl.isBlank()) return
 
-            if (author == "renovate[bot]") {
-                continue
-            }
+        val pm = context.packageManager
+        val packageInfo = pm.getPackageInfo(context.packageName, 0)
+        val currentVersion = packageInfo.versionName ?: return
 
-            val commitMessage = latestCommit.getJSONObject("commit").getString("message")
-            val date = latestCommit.getJSONObject("commit").getJSONObject("author").getString("date")
+        val parsedCurrentVersion = Version.parse(currentVersion, strict = false)
+        val parsedLatestVersion = Version.parse(latestVersion, strict = false)
 
-            if (convertToUnixTimestamp(BuildConfig.GIT_COMMIT_DATE) < convertToUnixTimestamp(date)) {
-                if (commitMessage == "." || updates.contains(commitMessage)) {
-                    continue
-                }
-                updates.add(
-                    commitMessage
-                        .replace("fix:", "Fixed")
-                        .replace("fix :", "Fixed")
-                        .replace("feat:", "Added")
-                        .replace("feat.", "Added")
-                        .replace("refactor:", "Improved")
-                        .replace("refactor :", "Improved")
-                        .replace("refactor.", "Improved")
-                        .replace("feat :", "Added")
-                        .replace(Regex("\\b(\\w+)\\b\\s+\\b\\1\\b", RegexOption.IGNORE_CASE), "$1")
-                        .replaceFirstChar { it.uppercaseChar() }
-                )
-            }
+        if (parsedCurrentVersion < parsedLatestVersion) {
+            showUpdatePrompt(latestVersion, releaseNotes, releaseUrl, releaseName)
         }
+    }
 
+    private suspend fun showUpdatePrompt(
+        latestVersion: String,
+        releaseNotes: String?,
+        releaseUrl: String,
+        releaseName: String,
+    ) {
         withContext(Dispatchers.Main) {
-            if (updates.isNotEmpty()) {
-                MainActivity.instance?.let {
-                    MaterialAlertDialogBuilder(it).apply {
-                        setTitle(strings.update_av.getString())
-                        setMessage(updates.joinToString("\n"))
-                        setPositiveButton(strings.update.getString()) { _, _ ->
-                            val url = "https://github.com/Xed-Editor/Xed-Editor"
-                            val intent = Intent(Intent.ACTION_VIEW).apply { data = url.toUri() }
-                            context.startActivity(intent)
-                        }
-                        setNegativeButton(strings.ignore.getString(), null)
-                        setCancelable(false)
-                        show()
-                    }
-                }
-            }
+            showSnackbar(
+                message = strings.update_version_msg.getFilledString(latestVersion),
+                actionLabel = strings.view.getString(),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+                onAction = { showUpdateDialog(latestVersion, releaseNotes, releaseUrl, releaseName) },
+            )
         }
     }
 
-    private fun convertToUnixTimestamp(dateString: String): Long {
-        val zonedDateTime = ZonedDateTime.parse(dateString, DateTimeFormatter.ISO_DATE_TIME)
-        return zonedDateTime.toEpochSecond()
+    private fun showUpdateDialog(
+        latestVersion: String,
+        releaseNotes: String?,
+        releaseUrl: String,
+        releaseName: String,
+    ) {
+        val updateData =
+            UpdateData(
+                latestVersion,
+                releaseNotes,
+                releaseUrl,
+                releaseName,
+            )
+        GlobalDialogs.updateDialog.value = updateData
     }
 }

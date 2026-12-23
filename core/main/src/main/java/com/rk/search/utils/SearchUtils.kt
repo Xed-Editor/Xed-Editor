@@ -90,7 +90,7 @@ object SearchUtils {
         val codeItem =
             CodeItem(
                 snippet = snippetResult,
-                file = file,
+                fileEntry = file.entry(),
                 line = lineIndex,
                 column = charIndex,
                 isOpen = isOpen,

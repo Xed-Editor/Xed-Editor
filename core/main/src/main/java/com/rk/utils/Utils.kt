@@ -1,5 +1,6 @@
 package com.rk.utils
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -193,8 +194,12 @@ fun Context.openDocs(page: String) {
 }
 
 fun Context.openUrl(url: String) {
-    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-    startActivity(intent)
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        toast(strings.url_open_error)
+    }
 }
 
 fun hasHardwareKeyboard(context: Context): Boolean {
@@ -210,6 +215,13 @@ fun origin(): String {
             return@run packageManager.getInstallerPackageName(packageName).toString()
         }
     }
+}
+
+fun openInStore(context: Context, packageName: String) {
+    val marketUri = "market://details?id=$packageName".toUri()
+    val marketIntent = Intent(Intent.ACTION_VIEW, marketUri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+
+    context.startActivity(marketIntent)
 }
 
 fun copyToClipboard(label: String, text: String, showToast: Boolean = true) {

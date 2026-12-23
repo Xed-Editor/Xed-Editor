@@ -56,8 +56,14 @@ object SessionManager {
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 runCatching {
-                    val tabStates = tabs.mapNotNull { it.getState() }
-                    val sessionState = SessionState(tabStates, currentTabIndex)
+                    // Store (old tab index -> tab), to later convert old index to new index
+                    // after taking non-persistent tabs into account
+                    val indexedTabStates = tabs.mapIndexedNotNull { index, tab -> tab.getState()?.let { index to it } }
+                    val sessionState =
+                        SessionState(
+                            tabStates = indexedTabStates.map { it.second },
+                            currentTabIndex = indexedTabStates.indexOfFirst { it.first == currentTabIndex },
+                        )
 
                     ObjectOutputStream(FileOutputStream(tabCacheFile)).use { oos -> oos.writeObject(sessionState) }
                 }

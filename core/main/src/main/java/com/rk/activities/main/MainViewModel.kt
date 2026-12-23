@@ -14,6 +14,7 @@ import com.rk.commands.Command
 import com.rk.common.PackageManifest
 import com.rk.events.DrawerEvent
 import com.rk.events.Events
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.filetree.FileTreeTab
 import com.rk.settings.Settings
@@ -36,8 +37,17 @@ fun List<EditorTab>.filesByTab(): Map<EditorTab, FileObject> = mapNotNull { tab 
 }
     .toMap()
 
+fun List<EditorTab>.fileEntriesByTab(): Map<EditorTab, FileEntry> = mapNotNull { tab ->
+    tab.fileEntry?.let { entry -> tab to entry }
+}
+    .toMap()
+
 fun List<EditorTab>.filterWithFiles(predicate: (EditorTab, FileObject) -> Boolean): List<EditorTab> {
     return filesByTab().filter { (tab, file) -> predicate(tab, file) }.map { it.key }
+}
+
+fun List<EditorTab>.filterWithFileEntries(predicate: (EditorTab, FileEntry) -> Boolean): List<EditorTab> {
+    return fileEntriesByTab().filter { (tab, fileEntry) -> predicate(tab, fileEntry) }.map { it.key }
 }
 
 data class PendingPackageInstall(
@@ -197,8 +207,11 @@ class MainViewModel : ViewModel() {
     private fun restoreSessionsIfNeeded() {
         if (Settings.restore_sessions) {
             viewModelScope.launch(Dispatchers.IO) {
-                restoreTabs()
-                sessionRestored.complete(Unit)
+                try {
+                    restoreTabs()
+                } finally {
+                    sessionRestored.complete(Unit)
+                }
             }
         } else {
             sessionRestored.complete(Unit)
@@ -213,11 +226,19 @@ class MainViewModel : ViewModel() {
         SessionManager.mutex.withLock {
             val session = SessionManager.preloadedSession ?: return
 
-            val deferredRestoredTabs = session.tabStates.mapNotNull { tabState -> tabState.toTab(this) }
+            // Store (saved tab index -> tab), to later convert saved index to new index
+            // after taking non-restorable tabs into account
+            val indexedRestoredTabs =
+                session.tabStates.mapIndexedNotNull { index, tabState ->
+                    tabState.toTab(this)?.let { tab -> index to tab }
+                }
+            val restoredTabs = indexedRestoredTabs.map { it.second }
+            val selectedIndex =
+                indexedRestoredTabs.indexOfFirst { it.first == session.currentTabIndex }.coerceAtLeast(0)
 
             withContext(Dispatchers.Main) {
-                deferredRestoredTabs.forEach { tabManager.addTab(it, false) }
-                tabManager.setCurrentTab(session.currentTabIndex)
+                restoredTabs.forEach { tabManager.addTab(it, false) }
+                tabManager.setCurrentTab(selectedIndex)
             }
         }
     }

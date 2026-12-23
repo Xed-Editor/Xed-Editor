@@ -108,7 +108,7 @@ class FileManager(private val activity: ComponentActivity) {
 
     var parentFile: FileObject? = null
 
-    fun requestAddFile(parent: FileObject, callback: (FileObject?) -> Unit = {}) {
+    suspend fun requestAddFile(parent: FileObject, callback: (FileObject?) -> Unit = {}) {
         logInfo("Requesting to add file to parent: ${parent.getName()}")
         parentFile = parent
         launchActivityForResult(

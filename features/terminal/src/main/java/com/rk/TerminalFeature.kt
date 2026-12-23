@@ -17,7 +17,7 @@ import com.rk.extension.api.DynamicRoute
 import com.rk.feature.Feature
 import com.rk.feature.FeatureRegistry
 import com.rk.feature.FeatureToggle
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.file.FileWrapper
 import com.rk.file.sandboxHomeDir
 import com.rk.filetree.FileAction
@@ -172,7 +172,7 @@ object TerminalAction : FileAction() {
     override val title = strings.open_in_terminal.getString()
 
     override suspend fun execute(context: FileActionContext) {
-        val file = context.file
+        val file = context.fileObject
         val ctx = context.context
 
         val intent = Intent(ctx, Terminal::class.java)
@@ -180,8 +180,8 @@ object TerminalAction : FileAction() {
         ctx.startActivity(intent)
     }
 
-    override suspend fun isSupported(file: FileObject, root: FileObject?): Boolean {
-        return file is FileWrapper && FeatureRegistry.isEnabled("feature_terminal")
+    override fun isSupported(fileEntry: FileEntry, rootEntry: FileEntry?): Boolean {
+        return fileEntry.file is FileWrapper && FeatureRegistry.isEnabled("feature_terminal")
     }
 
     override val type = FileActionType(file = false, folder = true, rootFolder = true)

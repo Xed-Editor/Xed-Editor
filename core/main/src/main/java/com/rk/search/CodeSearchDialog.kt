@@ -66,29 +66,29 @@ import com.rk.components.SingleInputDialog
 import com.rk.components.XedDialog
 import com.rk.components.XedDropdownMenuItem
 import com.rk.components.compose.utils.addIf
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
+import com.rk.file.getAppropriateName
 import com.rk.filetree.FileIcon
-import com.rk.filetree.getAppropriateName
 import com.rk.resources.drawables
 import com.rk.resources.fillPlaceholders
 import com.rk.resources.strings
 import com.rk.settings.Settings
 import com.rk.tabs.editor.EditorTab
 import com.rk.utils.rememberNumberFormatter
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.launch
 
-@OptIn(FlowPreview::class)
 @Composable
 fun CodeSearchDialog(
     mainViewModel: MainViewModel,
     searchViewModel: SearchViewModel,
-    projectFile: FileObject,
+    projectFileEntry: FileEntry,
     onFinish: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
     val viewportHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+
+    val appropriateName = projectFileEntry.snapshot.getAppropriateName()
 
     val codeSearchQuery by searchViewModel.codeSearchQuery.collectAsStateWithLifecycle()
     val codeReplaceQuery by searchViewModel.codeReplaceQuery.collectAsStateWithLifecycle()
@@ -103,7 +103,7 @@ fun CodeSearchDialog(
     val fileMaskText by searchViewModel.fileMaskText.collectAsStateWithLifecycle()
     val showFileMaskDialog by searchViewModel.showFileMaskDialog.collectAsStateWithLifecycle()
     val isIndexingMap by searchViewModel.isIndexing.collectAsStateWithLifecycle()
-    val isIndexingProject = isIndexingMap[projectFile] == true
+    val isIndexingProject = isIndexingMap[projectFileEntry.file] == true
 
     val editorTab = mainViewModel.currentVisibleTab as? EditorTab
     val textFieldSearchState =
@@ -123,7 +123,7 @@ fun CodeSearchDialog(
         ignoreCase,
         fileMaskText,
     ) {
-        searchViewModel.launchCodeSearch(context, mainViewModel, projectFile)
+        searchViewModel.launchCodeSearch(context, mainViewModel, projectFileEntry.file)
     }
 
     if (showFileMaskDialog) {
@@ -133,14 +133,14 @@ fun CodeSearchDialog(
     fun replace(codeItem: CodeItem) {
         searchViewModel.viewModelScope.launch {
             searchViewModel.replaceIn(mainViewModel, codeItem)
-            searchViewModel.launchCodeSearch(context, mainViewModel, projectFile)
+            searchViewModel.launchCodeSearch(context, mainViewModel, projectFileEntry.file)
         }
     }
 
     fun replaceAll(codeItems: List<CodeItem>) {
         searchViewModel.viewModelScope.launch {
             searchViewModel.replaceAllIn(mainViewModel, codeItems)
-            searchViewModel.launchCodeSearch(context, mainViewModel, projectFile)
+            searchViewModel.launchCodeSearch(context, mainViewModel, projectFileEntry.file)
         }
     }
 
@@ -219,9 +219,7 @@ fun CodeSearchDialog(
                     if (!isReplaceShown) {
                         {
                             Text(
-                                text =
-                                    stringResource(strings.searching_in)
-                                        .fillPlaceholders(projectFile.getAppropriateName()),
+                                text = stringResource(strings.searching_in).fillPlaceholders(appropriateName),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -251,8 +249,7 @@ fun CodeSearchDialog(
                     },
                     supportingText = {
                         Text(
-                            text =
-                                stringResource(strings.searching_in).fillPlaceholders(projectFile.getAppropriateName()),
+                            text = stringResource(strings.searching_in).fillPlaceholders(appropriateName),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -299,16 +296,16 @@ fun CodeSearchDialog(
 
             if (codeSearchQuery.isNotEmpty()) {
                 LazyColumn {
-                    codeSearchResultsOrder.forEachIndexed { _, fileObject ->
-                        val codeItems = codeSearchResults[fileObject] ?: return@forEachIndexed
-                        val isCollapsed = fileObject in collapsedFiles
+                    codeSearchResultsOrder.forEachIndexed { _, fileEntry ->
+                        val codeItems = codeSearchResults[fileEntry] ?: return@forEachIndexed
+                        val isCollapsed = fileEntry.file in collapsedFiles
 
                         item {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier =
                                     Modifier.addIf(codeItems.first().isHidden) { alpha(0.5f) }
-                                        .clickable { searchViewModel.toggleCollapsed(fileObject) }
+                                        .clickable { searchViewModel.toggleCollapsed(fileEntry.file) }
                                         .padding(
                                             start = 16.dp,
                                             end = 8.dp,
@@ -327,7 +324,7 @@ fun CodeSearchDialog(
 
                                 Spacer(modifier = Modifier.width(4.dp))
 
-                                FileIcon(file = fileObject, iconTint = MaterialTheme.colorScheme.primary)
+                                FileIcon(snapshot = fileEntry.snapshot, iconTint = MaterialTheme.colorScheme.primary)
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -335,9 +332,9 @@ fun CodeSearchDialog(
                                     text =
                                         if (codeItems.first().isOpen) {
                                             stringResource(strings.file_name_opened)
-                                                .fillPlaceholders(fileObject.getName())
+                                                .fillPlaceholders(fileEntry.snapshot.name)
                                         } else {
-                                            fileObject.getName()
+                                            fileEntry.snapshot.name
                                         },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,

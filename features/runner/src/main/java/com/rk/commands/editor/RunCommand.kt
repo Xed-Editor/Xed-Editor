@@ -5,8 +5,6 @@ import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
 import com.rk.commands.KeyCombination
-import com.rk.commands.SuspendSupportCommand
-import com.rk.file.FileObject
 import com.rk.filetree.FileTreeTab
 import com.rk.icons.Icon
 import com.rk.resources.drawables
@@ -16,7 +14,7 @@ import com.rk.runner.RunnerManager
 import com.rk.runner.RunnerUI
 import com.rk.tabs.editor.EditorTab
 
-object RunCommand : Command(), SuspendSupportCommand {
+object RunCommand : Command() {
     override val id: String = "editor.run"
 
     override fun getLabel(): String = strings.run.getString()
@@ -36,13 +34,13 @@ object RunCommand : Command(), SuspendSupportCommand {
 
         val currentTab = mainViewModel.currentVisibleTab as? EditorTab
         val currentDrawerTab = drawerViewModel.currentDrawerTab as? FileTreeTab
-        val projectRoot = currentTab?.projectRoot ?: currentDrawerTab?.root
-        val fileObject = currentTab?.file
+        val projectEntry = currentTab?.projectEntry ?: currentDrawerTab?.rootEntry
+        val fileEntry = currentTab?.fileEntry
 
         RunnerManager.run(
             activity = context.currentActivity,
-            fileObject = fileObject,
-            projectRoot = projectRoot,
+            projectEntry = projectEntry,
+            fileEntry = fileEntry,
             forceSelection = forceSelection,
             beforeRun = {
                 if (currentTab != null) {
@@ -56,26 +54,15 @@ object RunCommand : Command(), SuspendSupportCommand {
         )
     }
 
-    private fun currentRunTarget(): Triple<EditorTab?, FileObject?, FileObject?> {
+    override fun isSupported(): Boolean {
         val mainViewModel = commandContext.mainViewModel
         val drawerViewModel = commandContext.drawerViewModel
 
         val currentTab = mainViewModel.currentVisibleTab as? EditorTab
         val currentDrawerTab = drawerViewModel.currentDrawerTab as? FileTreeTab
-        val projectRoot = currentTab?.projectRoot ?: currentDrawerTab?.root
-        val fileObject = currentTab?.file
-        return Triple(currentTab, fileObject, projectRoot)
-    }
-
-    /** Fast synchronous check for non-composable callers; the UI uses the off-main [checkSupported]. */
-    override fun isSupported(): Boolean {
-        val (_, fileObject, projectRoot) = currentRunTarget()
-        return RunnerManager.isRunnable(fileObject, projectRoot)
-    }
-
-    override suspend fun checkSupported(): Boolean {
-        val (_, fileObject, projectRoot) = currentRunTarget()
-        return RunnerManager.isRunnable(fileObject, projectRoot)
+        val projectEntry = currentTab?.projectEntry ?: currentDrawerTab?.rootEntry
+        val fileEntry = currentTab?.fileEntry
+        return RunnerManager.isRunnable(fileEntry, projectEntry)
     }
 
     override fun getIcon(): Icon = Icon.ResourceIcon(drawables.run)

@@ -23,15 +23,15 @@ class NetWrapper(private val url: URL) : FileObject {
 
     override suspend fun listFiles(): List<FileObject> = emptyList()
 
-    override fun isDirectory(): Boolean = false
+    override suspend fun isDirectory(): Boolean = false
 
-    override fun isFile(): Boolean = true
+    override suspend fun isFile(): Boolean = true
 
-    override fun getName(): String {
+    override suspend fun getName(): String {
         return url.path.substringAfterLast('/', "")
     }
 
-    override fun getExtension(): String {
+    override suspend fun getExtension(): String {
         return MimeTypeMap.getFileExtensionFromUrl(url.toString())
     }
 
@@ -48,7 +48,7 @@ class NetWrapper(private val url: URL) : FileObject {
                 connect()
                 responseCode in 200..299
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -102,11 +102,11 @@ class NetWrapper(private val url: URL) : FileObject {
 
     override suspend fun createChild(createFile: Boolean, name: String): FileObject? = null
 
-    override fun canWrite(): Boolean = false
+    override suspend fun canWrite(): Boolean = false
 
-    override fun canRead(): Boolean = true
+    override suspend fun canRead(): Boolean = true
 
-    override fun canExecute(): Boolean = false
+    override suspend fun canExecute(): Boolean = false
 
     override suspend fun lastModified(): Long? = null
 
@@ -124,5 +124,5 @@ class NetWrapper(private val url: URL) : FileObject {
 
     override suspend fun writeText(content: String, charset: Charset): Boolean = false
 
-    override fun isSymlink(): Boolean = false
+    override suspend fun isSymlink(): Boolean = false
 }

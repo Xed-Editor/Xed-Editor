@@ -18,7 +18,6 @@ import java.net.URLDecoder
 import java.nio.charset.Charset
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class UriWrapper : FileObject {
@@ -56,13 +55,14 @@ class UriWrapper : FileObject {
             }
         }
 
-    override fun isDirectory(): Boolean = file.isDirectory
+    override suspend fun isDirectory(): Boolean = withContext(Dispatchers.IO) { file.isDirectory }
 
-    override fun isFile(): Boolean = file.isFile
+    override suspend fun isFile(): Boolean = withContext(Dispatchers.IO) { file.isFile }
 
-    override fun getName(): String = file.name ?: "Invalid"
+    override suspend fun getName(): String = withContext(Dispatchers.IO) { file.name ?: "Invalid" }
 
-    override fun getExtension(): String = MimeTypeMap.getFileExtensionFromUrl(file.uri.toString())
+    override suspend fun getExtension(): String =
+        withContext(Dispatchers.IO) { MimeTypeMap.getFileExtensionFromUrl(file.uri.toString()) }
 
     override suspend fun getParentFile(): FileObject? = file.parentFile?.let { UriWrapper(it) }
 
@@ -224,35 +224,11 @@ class UriWrapper : FileObject {
             return@withContext file.uri
         }
 
-    override fun canWrite(): Boolean {
-        if (file.canWrite()) {
-            return true
-        }
+    override suspend fun canWrite(): Boolean = withContext(Dispatchers.IO) { file.canWrite() }
 
-        runCatching {
-            runBlocking { getOutputStream(true).close() }
-            return true
-        }
+    override suspend fun canRead(): Boolean = withContext(Dispatchers.IO) { file.canRead() }
 
-        return false
-    }
-
-    override fun canRead(): Boolean {
-        if (file.canRead()) {
-            return true
-        }
-
-        runCatching {
-            runBlocking { getInputStream().close() }
-            return true
-        }
-
-        return false
-    }
-
-    override fun canExecute(): Boolean {
-        return false
-    }
+    override suspend fun canExecute(): Boolean = false
 
     override suspend fun lastModified(): Long? {
         return file.lastModified().takeIf { it != 0L }
@@ -296,15 +272,10 @@ class UriWrapper : FileObject {
             return@withContext true
         }
 
-    override fun isSymlink(): Boolean {
-        return false
-    }
+    override suspend fun isSymlink() = false
 
     override fun equals(other: Any?): Boolean {
-        if (other !is UriWrapper) {
-            return false
-        }
-        return other.uri == uri
+        return other is UriWrapper && other.uri == uri
     }
 
     override fun hashCode(): Int {

@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rk.App.Companion.themeManager
+import com.rk.UpdateChecker
 import com.rk.account.AccountManager
 import com.rk.activities.main.navigation.MainRouteRegistry
 import com.rk.activities.main.navigation.MainRoutes
@@ -41,6 +42,8 @@ import com.rk.resources.getFilledString
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.Settings
+import com.rk.settings.debugOptions.LogcatService
+import com.rk.settings.debugOptions.startThemeFlipperIfNotRunning
 import com.rk.settings.support.handleSupport
 import com.rk.tabs.editor.applyHighlightingAndConnectLSP
 import com.rk.utils.LoadingPopup
@@ -51,6 +54,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -101,7 +105,7 @@ class MainActivity : AppCompatActivity() {
             if (lspConfigChanges.isNotEmpty()) {
                 val affectedExtensions = lspConfigChanges.flatMap { it.supportedExtensions }
                 viewModel.editorTabs
-                    .filterWithFiles { _, file -> affectedExtensions.contains(file.getExtension()) }
+                    .filterWithFileEntries { _, entry -> affectedExtensions.contains(entry.snapshot.extension) }
                     .forEach { it.applyHighlightingAndConnectLSP() }
             }
 
@@ -182,6 +186,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         AppCompatDelegate.setDefaultNightMode(themeManager.calculateEffectiveNightMode())
         super.onCreate(savedInstanceState)
         instance = this
@@ -189,12 +194,15 @@ class MainActivity : AppCompatActivity() {
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         drawerViewModel = ViewModelProvider(this)[DrawerViewModel::class.java]
 
-        val splash = installSplashScreen()
-        splash.setKeepOnScreenCondition { !themeManager.activeThemeReady }
+        var startupComplete = false
+        splash.setKeepOnScreenCondition { !themeManager.activeThemeReady || !startupComplete }
 
         lifecycleScope.launch {
-            themeManager.loadActiveTheme()
-            themeManager.indexLocalThemes()
+            coroutineScope {
+                launch(Dispatchers.IO) { DrawerPersistence.restoreState(drawerViewModel) }
+                launch { viewModel.awaitSessionRestoration() }
+            }
+            startupComplete = true
         }
 
         lifecycleScope.launch(Dispatchers.IO) {
@@ -202,10 +210,14 @@ class MainActivity : AppCompatActivity() {
             db.documentStateDao().deleteOldestRecords(1000)
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            drawerViewModel.setLoading(true)
-            DrawerPersistence.restoreState(drawerViewModel)
-            drawerViewModel.setLoading(false)
+        lifecycleScope.launch(Dispatchers.IO) { UpdateChecker.notifyAvailableUpdate(applicationContext) }
+
+        lifecycleScope.launch(Dispatchers.Default) {
+            // Debug options
+            startThemeFlipperIfNotRunning()
+            if (Settings.enable_logcat) {
+                LogcatService.start(this@MainActivity)
+            }
         }
 
         enableEdgeToEdge()

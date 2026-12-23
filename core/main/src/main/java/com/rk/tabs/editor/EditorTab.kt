@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import com.rk.events.EditorTabEvent
 import com.rk.events.Events
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.file.FileTypeManager
 import com.rk.lsp.LspConnector
 import com.rk.resources.drawables
@@ -89,8 +91,10 @@ import org.ec4j.core.model.PropertyType
 
 @OptIn(DelicateCoroutinesApi::class)
 open class EditorTab(
-    override var file: FileObject?,
+    file: FileObject?,
+    fileSnapshot: FileSnapshot?,
     override var projectRoot: FileObject?,
+    projectSnapshot: FileSnapshot?,
     override var scopeRoot: FileObject? = null,
     val viewModel: MainViewModel,
     isReadOnly: Boolean = false,
@@ -99,6 +103,22 @@ open class EditorTab(
     initialContent: Content? = null,
     @Volatile private var diskState: DiskState? = null,
 ) : Tab() {
+
+    private var _currentFile: FileObject? = file
+    private var fileSnapshotJob: Job? = null
+
+    /** Assigning a new target file refreshes [fileSnapshot] for it. */
+    override var file: FileObject?
+        get() = _currentFile
+        set(value) {
+            _currentFile = value
+            refreshFileSnapshotAsync()
+        }
+
+    init {
+        this.fileSnapshot = fileSnapshot
+        this.projectSnapshot = projectSnapshot
+    }
 
     @Volatile private var lastNotifiedDiskState: DiskState? = null
 
@@ -128,7 +148,24 @@ open class EditorTab(
 
     val scope = CoroutineScope(Dispatchers.Default)
 
-    override var title by mutableStateOf(customTitle ?: file?.getName() ?: strings.temp_file.getString())
+    private fun refreshFileSnapshotAsync() {
+        fileSnapshotJob?.cancel()
+        fileSnapshotJob = scope.launch { super.invalidateSnapshot() }
+    }
+
+    override suspend fun invalidateSnapshot() {
+        fileSnapshotJob?.cancel()
+        super.invalidateSnapshot()
+    }
+
+    override var title by mutableStateOf(customTitle ?: fileSnapshot?.name ?: strings.temp_file.getString())
+
+    private var parentPath by mutableStateOf<String?>(null)
+
+    override val subtitle by derivedStateOf {
+        val titleAlreadyExists = viewModel.visibleTabs.any { it.title == title && it != this@EditorTab }
+        if (titleAlreadyExists) parentPath else null
+    }
 
     val editorState by mutableStateOf(CodeEditorState(initialContent))
 
@@ -179,6 +216,10 @@ open class EditorTab(
 
     init {
         scope.launch {
+            if (file != null) {
+                require(fileSnapshot != null) { "Please supply a valid file snapshot on tab creation." }
+            }
+
             val file = file
             if (file == null) {
                 editorState.contentLoaded.complete(Unit)
@@ -187,21 +228,18 @@ open class EditorTab(
                 return@launch
             }
 
-            scope.launch(Dispatchers.IO) {
-                val parent = file.getParentFile()
-                val titleAlreadyExists = viewModel.tabs.any { it.title == title && it != this@EditorTab }
-
-                if (titleAlreadyExists && parent != null) {
-                    withContext(Dispatchers.Main) { title = "${parent.getName()}/$title" }
-                }
-            }
+            val parent = file.getParentFile()
+            parentPath = parent?.getAbsolutePath()
 
             if (!file.exists() || !file.canRead()) return@launch
             if (!file.canWrite()) {
                 this@EditorTab.isReadOnly = true
             }
 
-            projectRoot = projectRoot ?: file.getParentFile()
+            if (projectRoot == null) {
+                projectRoot = parent
+                this@EditorTab.projectSnapshot = parent?.snapshot()
+            }
 
             editorState.editable = !isReadOnly && !Settings.read_only_default
             if (editorState.textmateScope == null) {
@@ -398,6 +436,7 @@ open class EditorTab(
      * made reliably (no record, no mtime available, file was moved or renamed), so saving is never blocked by it.
      */
     private suspend fun hasChangedOnDisk(file: FileObject): Boolean {
+        if (!Settings.detect_external_changes) return false
         val recorded = diskState ?: return false
         if (recorded.path != file.getAbsolutePath()) return false
         val current = readDiskState(file) ?: return false
@@ -421,8 +460,9 @@ open class EditorTab(
      */
     suspend fun refreshIfChangedOnDisk() {
         val file = file ?: return
+        if (isTemp || editorState.showDiskConflictDialog || !Settings.detect_external_changes) return
         editorState.contentRendered.await()
-        if (isTemp || editorState.showDiskConflictDialog) return
+        if (isTemp || editorState.showDiskConflictDialog || !Settings.detect_external_changes) return
         if (!hasChangedOnDisk(file)) {
             lastNotifiedDiskState = null
             return
@@ -484,12 +524,12 @@ open class EditorTab(
     private val saveMutex = Mutex()
 
     /**
-     * Writes the buffer to [file].
+     * Writes the editor's content to [file].
      *
      * When [checkConflict] is true and the file was changed on disk since it was loaded or last saved, nothing is
-     * written: the buffer is marked dirty and the user is asked whether to reload, overwrite or cancel.
+     * written: the tab is marked dirty and the user is asked whether to reload, overwrite or cancel.
      *
-     * @return `true` if the buffer was written.
+     * @return `true` if the file was written.
      */
     private suspend fun write(checkConflict: Boolean = true): Boolean {
         val file = file ?: return false
@@ -539,18 +579,18 @@ open class EditorTab(
     }
 
     fun saveAs() {
-        val file = file
         val extension = FileTypeManager.fromScope(editorState.textmateScope).extensions.firstOrNull() ?: "txt"
-        val defaultName = file?.getName() ?: "$title.$extension"
+        val defaultName = fileSnapshot?.name ?: "$title.$extension"
 
         MainActivity.instance?.apply {
             fileManager.createNewFile(mimeType = "*/*", title = defaultName) {
                 if (it != null) {
                     this@EditorTab.file = it
-                    title = it.getName()
-                    editorState.textmateScope = FileTypeManager.fromFileName(it.getName()).textmateScope
 
                     scope.launch {
+                        title = it.getName()
+                        editorState.textmateScope = FileTypeManager.fromFileName(it.getName()).textmateScope
+
                         // The user explicitly picked this destination, so there is nothing to protect on it
                         if (!write(checkConflict = false)) return@launch
                         searchViewModel.get()?.syncIndex(it)
@@ -621,7 +661,7 @@ open class EditorTab(
             Column {
                 if (editorState.showDiskConflictDialog) {
                     DiskConflictDialog(
-                        fileName = file?.getName() ?: title,
+                        fileName = fileSnapshot?.name ?: title,
                         onReload = ::reloadFromDisk,
                         onOverwrite = ::overwriteDisk,
                         onCancel = { editorState.showDiskConflictDialog = false },
@@ -734,7 +774,7 @@ open class EditorTab(
                     editorState.notices.collectAsStateWithLifecycle().value.forEach { (id, notice) -> notice(id) }
                 }
 
-                val fileExtension = file?.getExtension() ?: fallbackExtension
+                val fileExtension = fileSnapshot?.extension ?: fallbackExtension
                 val intelligentFeatures =
                     IntelligentFeatureRegistry.allFeatures.filter { feature ->
                         feature.supportedExtensions.contains(fileExtension) && feature.isEnabled()
@@ -755,7 +795,7 @@ open class EditorTab(
                             editorState.isDirty = true
                         }
 
-                        if (file?.getName() == ".editorconfig" && Settings.enable_editorconfig) {
+                        if (fileSnapshot?.name == ".editorconfig" && Settings.enable_editorconfig) {
                             showNotice(EDITORCONFIG_NOTICE_KEY) { id -> EditorConfigNotice(id) }
                         }
                     },

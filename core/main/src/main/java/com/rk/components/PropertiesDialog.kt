@@ -11,7 +11,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,9 +35,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.rk.file.FileObject
+import com.rk.file.FileEntry
 import com.rk.file.FileOperations
 import com.rk.file.FilePropertiesRegistry
+import com.rk.file.FileSnapshot
 import com.rk.file.FileWrapper
 import com.rk.file.ZipCompressionMethod
 import com.rk.file.ZipFileObject
@@ -61,18 +61,17 @@ enum class PropertyRoutes(val label: String, val route: String) {
     ADVANCED(strings.advanced.getString(), "advanced"),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
+fun PropertiesDialog(fileEntry: FileEntry, onDismiss: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = 0) { PropertyRoutes.entries.size }
     val scope = rememberCoroutineScope()
 
-    val scrollStates = PropertyRoutes.entries.map { rememberScrollState() }
-    val currentScrollState = scrollStates[pagerState.currentPage]
-    val showHorizontalDivider by
-        remember(pagerState.currentPage) { derivedStateOf { currentScrollState.canScrollForward } }
-
     XedDialog(onDismissRequest = onDismiss) {
+        val scrollStates = PropertyRoutes.entries.map { rememberScrollState() }
+        val currentScrollState = scrollStates[pagerState.currentPage]
+        val showHorizontalDivider by
+            remember(pagerState.currentPage) { derivedStateOf { currentScrollState.canScrollForward } }
+
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f)) {
             Text(
                 text = stringResource(strings.properties),
@@ -89,7 +88,13 @@ fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
                     XedTab(
                         selected = pagerState.currentPage == index,
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        text = { Text(text = destination.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        text = {
+                            Text(
+                                text = destination.label,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }
@@ -105,8 +110,8 @@ fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxSize().verticalScroll(scrollStates[page]).padding(all = 24.dp),
                 ) {
                     when (PropertyRoutes.entries[page]) {
-                        PropertyRoutes.GENERAL -> GeneralProperties(file)
-                        PropertyRoutes.ADVANCED -> AdvancedProperties(file)
+                        PropertyRoutes.GENERAL -> GeneralProperties(fileEntry)
+                        PropertyRoutes.ADVANCED -> AdvancedProperties(fileEntry)
                     }
                 }
             }
@@ -121,14 +126,14 @@ fun PropertiesDialog(file: FileObject, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun GeneralProperties(file: FileObject) {
+fun GeneralProperties(fileEntry: FileEntry) {
     var size by remember { mutableStateOf(strings.calculating.getString()) }
     var itemsCount by remember { mutableStateOf("0") }
     val numberFormatter = rememberNumberFormatter()
 
     val lastModified by
-        produceState(stringResource(strings.loading)) {
-            val lastModified = file.lastModified()
+        produceState(stringResource(strings.loading), fileEntry) {
+            val lastModified = fileEntry.snapshot.lastModified
 
             if (lastModified == null) {
                 value = strings.unknown.getString()
@@ -144,29 +149,29 @@ fun GeneralProperties(file: FileObject) {
                     .format(Date(lastModified))
         }
 
-    LaunchedEffect(file) {
-        if (file.isFile()) {
-            size = formatFileSize(file.length())
+    LaunchedEffect(fileEntry) {
+        if (fileEntry.snapshot.isFile) {
+            size = formatFileSize(fileEntry.snapshot.length)
         } else {
-            FileOperations.calculateContent(file) {
+            FileOperations.calculateContent(fileEntry.file) {
                 size = formatFileSize(it.totalSize)
                 itemsCount = numberFormatter.format(it.totalItems)
             }
         }
     }
 
-    InfoRow(stringResource(strings.name), file.getName())
-    InfoRow(stringResource(strings.path), file.getAbsolutePath())
+    InfoRow(stringResource(strings.name), fileEntry.snapshot.name)
+    InfoRow(stringResource(strings.path), fileEntry.snapshot.canonicalPath ?: fileEntry.snapshot.absolutePath)
     InfoRow(
         label = stringResource(strings.type),
         value =
-            if (file.isDirectory()) {
+            if (fileEntry.snapshot.isDirectory) {
                 stringResource(strings.folder)
             } else {
                 stringResource(strings.file)
             },
     )
-    if (file.isDirectory()) {
+    if (fileEntry.snapshot.isDirectory) {
         InfoRow(
             label = stringResource(strings.content),
             value = stringResource(strings.content_property).fillPlaceholders(itemsCount, size),
@@ -178,15 +183,15 @@ fun GeneralProperties(file: FileObject) {
 }
 
 @Composable
-fun AdvancedProperties(file: FileObject) {
-    InfoRow(stringResource(strings.permissions), getPseudoPermissions(file))
-    InfoRow(stringResource(strings.wrapper_type), file.javaClass.simpleName)
+fun AdvancedProperties(fileEntry: FileEntry) {
+    InfoRow(stringResource(strings.permissions), getPseudoPermissions(fileEntry.snapshot))
+    InfoRow(stringResource(strings.wrapper_type), fileEntry.file.javaClass.simpleName)
 
-    if (file is ZipFileObject) {
-        ZipProperties(file)
+    if (fileEntry.file is ZipFileObject) {
+        ZipProperties(fileEntry.file, fileEntry.snapshot)
     }
 
-    FilePropertiesRegistry.getProperties(file).forEach { property ->
+    FilePropertiesRegistry.getProperties(fileEntry.file).forEach { property ->
         InfoRow(
             label = property.label,
             value = property.value,
@@ -194,15 +199,15 @@ fun AdvancedProperties(file: FileObject) {
         )
     }
 
-    if (file is FileWrapper && file.isFile()) {
+    if (fileEntry.file is FileWrapper && fileEntry.snapshot.isFile) {
         var fileInfo by remember { mutableStateOf(strings.loading.getString()) }
         InfoRow(label = stringResource(strings.file_type), fileInfo)
 
-        LaunchedEffect(file) {
+        LaunchedEffect(fileEntry) {
             val result =
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        val process = ProcessBuilder("file", file.getAbsolutePath()).start()
+                        val process = ProcessBuilder("file", fileEntry.snapshot.absolutePath).start()
                         val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
                         val error = process.errorStream.bufferedReader().use { it.readText() }.trim()
                         val code = process.waitFor()
@@ -214,8 +219,8 @@ fun AdvancedProperties(file: FileObject) {
             fileInfo =
                 if (result.first == 0) {
                     result.second
-                        .removePrefix(file.getAbsolutePath())
-                        .removePrefix(file.getCanonicalPath())
+                        .removePrefix(fileEntry.snapshot.absolutePath)
+                        .removePrefix(fileEntry.snapshot.canonicalPath.orEmpty())
                         .removePrefix(":")
                 } else {
                     result.third
@@ -225,7 +230,7 @@ fun AdvancedProperties(file: FileObject) {
 }
 
 @Composable
-private fun ZipProperties(file: ZipFileObject) {
+private fun ZipProperties(file: ZipFileObject, snapshot: FileSnapshot?) {
     var comment by remember(file) { mutableStateOf<String?>(null) }
     var compressedSize by remember(file) { mutableLongStateOf(0L) }
     var size by remember(file) { mutableLongStateOf(0L) }
@@ -245,12 +250,12 @@ private fun ZipProperties(file: ZipFileObject) {
             compressedSize.toDouble() / size.toDouble() * 100
         } else 0.0
 
-    if (file.isFile()) {
+    if (snapshot?.isFile == true) {
         InfoRow(stringResource(strings.compressed_size), formatFileSize(compressedSize))
         InfoRow(stringResource(strings.compression_ratio), "%.1f%%".format(compressionRatio))
     }
     InfoRow(stringResource(strings.compression_method), compressionMethod?.label ?: ZipCompressionMethod.UNKNOWN.label)
-    if (file.isFile()) {
+    if (snapshot?.isFile == true) {
         InfoRow(stringResource(strings.crc_32), crc.toString(16).uppercase())
     }
     comment?.let { InfoRow(stringResource(strings.comment), it) }
@@ -270,16 +275,16 @@ fun InfoRow(label: String, value: String, customTextColor: Color? = null) {
     )
 }
 
-private fun getPseudoPermissions(file: FileObject): String {
+private fun getPseudoPermissions(file: FileSnapshot): String {
     val type =
         when {
-            file.isDirectory() -> "d"
-            file.isSymlink() -> "l"
+            file.isDirectory -> "d"
+            file.isSymlink -> "l"
             else -> "-"
         }
 
-    val r = if (file.canRead()) "r" else "-"
-    val w = if (file.canWrite()) "w" else "-"
-    val x = if (file.canExecute()) "x" else "-"
+    val r = if (file.canRead) "r" else "-"
+    val w = if (file.canWrite) "w" else "-"
+    val x = if (file.canExecute) "x" else "-"
     return "$type$r$w$x"
 }

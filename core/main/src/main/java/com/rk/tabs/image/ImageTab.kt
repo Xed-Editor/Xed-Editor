@@ -35,6 +35,7 @@ import com.github.chrisbanes.photoview.PhotoView
 import com.rk.activities.main.session.FileTabState
 import com.rk.activities.main.session.TabState
 import com.rk.file.FileObject
+import com.rk.file.FileSnapshot
 import com.rk.icons.Error
 import com.rk.icons.Photo
 import com.rk.icons.XedIcons
@@ -54,11 +55,17 @@ sealed class ImageState {
 
 class ImageTab(
     override val file: FileObject,
+    fileSnapshot: FileSnapshot,
     override var projectRoot: FileObject? = null,
     override var scopeRoot: FileObject? = null,
 ) : Tab() {
 
-    override var title by mutableStateOf(file.getName())
+    init {
+        this.fileSnapshot = fileSnapshot
+    }
+
+    override val title: String
+        get() = fileSnapshot!!.name
 
     override val icon: ImageVector
         get() = XedIcons.Photo

@@ -13,9 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DrawerViewModel : ViewModel() {
-    private val _isLoading = MutableStateFlow(true)
+    private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
 
     private val _drawerTabs = MutableStateFlow<List<DrawerTab>>(emptyList())
@@ -36,20 +37,29 @@ class DrawerViewModel : ViewModel() {
     val currentServiceTab: ServiceTab?
         get() = _serviceTabs.value.getOrNull(_currentServiceTabIndex.value)
 
+    var stateRestored = false
+        internal set
+
     fun setLoading(value: Boolean) {
         _isLoading.value = value
     }
 
     fun addFileTreeTab(fileObject: FileObject, save: Boolean = false) {
-        val existingIndex = _drawerTabs.value.indexOfFirst { it is FileTreeTab && it.root == fileObject }
+        viewModelScope.launch(Dispatchers.IO) {
+            val snapshot = fileObject.snapshot()
 
-        if (existingIndex != -1) {
-            selectDrawerTab(existingIndex)
-            return
+            withContext(Dispatchers.Main) {
+                val existingIndex = _drawerTabs.value.indexOfFirst { it.root == fileObject }
+
+                if (existingIndex != -1) {
+                    selectDrawerTab(existingIndex)
+                    return@withContext
+                }
+
+                val tab = FileTreeTab(fileObject, snapshot)
+                addDrawerTab(tab, save)
+            }
         }
-
-        val tab = FileTreeTab(fileObject)
-        addDrawerTab(tab, save)
     }
 
     fun addDrawerTab(tab: DrawerTab, save: Boolean = false) {
@@ -98,7 +108,7 @@ class DrawerViewModel : ViewModel() {
         val tab = tabs[index]
         tab.onUnselect()
 
-        if (Settings.scoped_tabs && tab is FileTreeTab) {
+        if (Settings.scoped_tabs) {
             val mainViewModel = MainActivity.instance?.viewModel
             mainViewModel?.tabs?.filter { it.scopeRoot == tab.root }?.forEach { mainViewModel.tabManager.removeTab(it) }
         }

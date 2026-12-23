@@ -94,7 +94,7 @@ fun goToDefinition(scope: CoroutineScope, context: Context, viewModel: MainViewM
                         val snippetResult = snippetBuilder.generateLspSnippet(viewModel, targetFile, range)
                         CodeItem(
                             snippet = snippetResult,
-                            file = targetFile,
+                            fileEntry = targetFile.entry(),
                             line = range.start.line,
                             column = range.start.character,
                             onClick = {
@@ -156,7 +156,7 @@ fun goToReferences(scope: CoroutineScope, context: Context, viewModel: MainViewM
                     val snippetResult = snippetBuilder.generateLspSnippet(viewModel, targetFile, range)
                     CodeItem(
                         snippet = snippetResult,
-                        file = targetFile,
+                        fileEntry = targetFile.entry(),
                         line = range.start.line,
                         column = range.start.character,
                         onClick = {

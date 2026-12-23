@@ -110,7 +110,7 @@ class HttpServer(
 
     private fun notFoundError(): Response = newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "404 Not found")
 
-    private fun forbiddenError(file: FileObject): Response =
+    private suspend fun forbiddenError(file: FileObject): Response =
         newFixedLengthResponse(Status.FORBIDDEN, "text/plain", "403 Forbidden: Cannot read file ${file.getName()}")
 
     private fun internalError(e: Exception): Response =

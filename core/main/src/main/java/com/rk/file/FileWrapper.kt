@@ -27,9 +27,7 @@ class FileWrapper(var file: File) : FileObject {
             return@withContext list.map { f -> FileWrapper(f) }
         }
 
-    override fun isDirectory(): Boolean {
-        return file.isDirectory
-    }
+    override suspend fun isDirectory(): Boolean = withContext(Dispatchers.IO) { file.isDirectory }
 
     override suspend fun getCanonicalPath(): String =
         withContext(Dispatchers.IO) {
@@ -47,15 +45,13 @@ class FileWrapper(var file: File) : FileObject {
             return@withContext true
         }
 
-    override fun isFile(): Boolean {
-        return file.isFile
-    }
+    override suspend fun isFile(): Boolean = withContext(Dispatchers.IO) { file.isFile }
 
-    override fun getName(): String {
+    override suspend fun getName(): String {
         return file.name
     }
 
-    override fun getExtension(): String {
+    override suspend fun getExtension(): String {
         return file.extension
     }
 
@@ -164,17 +160,11 @@ class FileWrapper(var file: File) : FileObject {
             }
         }
 
-    override fun canWrite(): Boolean {
-        return file.canWrite()
-    }
+    override suspend fun canWrite(): Boolean = withContext(Dispatchers.IO) { file.canWrite() }
 
-    override fun canRead(): Boolean {
-        return file.canRead()
-    }
+    override suspend fun canRead(): Boolean = withContext(Dispatchers.IO) { file.canRead() }
 
-    override fun canExecute(): Boolean {
-        return file.canExecute()
-    }
+    override suspend fun canExecute(): Boolean = withContext(Dispatchers.IO) { file.canExecute() }
 
     override suspend fun lastModified(): Long? {
         return file.lastModified().takeIf { it != 0L }
@@ -193,9 +183,7 @@ class FileWrapper(var file: File) : FileObject {
         return file.readText(charset = charset)
     }
 
-    override fun isSymlink(): Boolean {
-        return Files.isSymbolicLink(file.toPath())
-    }
+    override suspend fun isSymlink(): Boolean = withContext(Dispatchers.IO) { Files.isSymbolicLink(file.toPath()) }
 
     override fun hashCode(): Int {
         return file.hashCode()
@@ -206,9 +194,6 @@ class FileWrapper(var file: File) : FileObject {
     }
 
     override fun equals(other: Any?): Boolean {
-        if (other !is FileWrapper) {
-            return false
-        }
-        return other.getAbsolutePath() == getAbsolutePath()
+        return other is FileWrapper && other.getAbsolutePath() == getAbsolutePath()
     }
 }

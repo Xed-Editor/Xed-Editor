@@ -2,13 +2,17 @@ package com.rk.filetree
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rk.activities.main.MainActivity
 import com.rk.activities.main.ui.searchViewModel
 import com.rk.events.Events
 import com.rk.events.FileTreeEvent
 import com.rk.extension.api.XedExtensionPoint
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.FileWrapper
 import com.rk.file.ZipFileObject
+import com.rk.file.getAppropriateName
+import com.rk.file.isZip
 import com.rk.search.utils.GlobExcluder
 import com.rk.settings.Settings
 import java.io.File
@@ -21,21 +25,26 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-fun FileObject.toFileTreeNode(): FileTreeNode {
+/** Turns a [FileObject] into its file tree node representation. */
+suspend fun FileObject.toFileTreeNode(): FileTreeNode {
     return FileTreeNode(
         file = this,
+        fileSnapshot = this.snapshot(),
         isFile = isFile(),
         isExpandable = isDirectory() || isZip(),
         name = getAppropriateName(),
     )
 }
 
-fun FileObject.isZip(): Boolean {
-    return isFile() && getExtension().equals("zip", ignoreCase = true)
-}
-
-fun FileObject.isXedPackage(): Boolean {
-    return isFile() && getExtension().equals("xed", ignoreCase = true)
+/** Turns a [FileEntry] into its file tree node representation. */
+fun FileEntry.toFileTreeNode(): FileTreeNode {
+    return FileTreeNode(
+        file = file,
+        fileSnapshot = snapshot,
+        isFile = snapshot.isFile,
+        isExpandable = snapshot.isDirectory || snapshot.isZip(),
+        name = snapshot.getAppropriateName(),
+    )
 }
 
 class FileTreeViewModel : ViewModel() {
@@ -43,8 +52,8 @@ class FileTreeViewModel : ViewModel() {
     private val _showRenameDialog = MutableStateFlow(false)
     val showRenameDialog = _showRenameDialog.asStateFlow()
 
-    private val _renameFile = MutableStateFlow<FileObject?>(null)
-    val renameFile = _renameFile.asStateFlow()
+    private val _renameFileEntry = MutableStateFlow<FileEntry?>(null)
+    val renameFileEntry = _renameFileEntry.asStateFlow()
 
     private val _renameValue = MutableStateFlow("")
     val renameValue = _renameValue.asStateFlow()
@@ -55,16 +64,16 @@ class FileTreeViewModel : ViewModel() {
     private val _showDeleteConfirmation = MutableStateFlow(false)
     val showDeleteConfirmation = _showDeleteConfirmation.asStateFlow()
 
-    private val _deleteFiles = MutableStateFlow<List<FileObject>?>(null)
+    private val _deleteFiles = MutableStateFlow<List<FileEntry>?>(null)
     val deleteFiles = _deleteFiles.asStateFlow()
 
-    private val _deleteRoot = MutableStateFlow<FileObject?>(null)
+    private val _deleteRoot = MutableStateFlow<FileEntry?>(null)
     val deleteRoot = _deleteRoot.asStateFlow()
 
     private val _showPropertiesDialog = MutableStateFlow(false)
     val showPropertiesDialog = _showPropertiesDialog.asStateFlow()
 
-    private val _propertyFile = MutableStateFlow<FileObject?>(null)
+    private val _propertyFile = MutableStateFlow<FileEntry?>(null)
     val propertyFile = _propertyFile.asStateFlow()
 
     private val _isCreateFile = MutableStateFlow(true)
@@ -79,16 +88,16 @@ class FileTreeViewModel : ViewModel() {
     private val _showCreateDialog = MutableStateFlow(false)
     val showCreateDialog = _showCreateDialog.asStateFlow()
 
-    private val _createParentFile = MutableStateFlow<FileObject?>(null)
+    private val _createParentFile = MutableStateFlow<FileEntry?>(null)
     val createParentFile = _createParentFile.asStateFlow()
 
-    private val _createRoot = MutableStateFlow<FileObject?>(null)
+    private val _createRoot = MutableStateFlow<FileEntry?>(null)
     val createRoot = _createRoot.asStateFlow()
 
     private val _showCloseProjectConfirmation = MutableStateFlow(false)
     val showCloseProjectConfirmation = _showCloseProjectConfirmation.asStateFlow()
 
-    private val _projectConfirmationRoot = MutableStateFlow<FileObject?>(null)
+    private val _projectConfirmationRoot = MutableStateFlow<FileEntry?>(null)
     val projectConfirmationRoot = _projectConfirmationRoot.asStateFlow()
 
     fun setRenameValue(value: String) {
@@ -111,20 +120,20 @@ class FileTreeViewModel : ViewModel() {
         _sortMode.value = value
     }
 
-    fun showRenameDialog(file: FileObject) {
+    fun showRenameDialog(fileEntry: FileEntry) {
         _showRenameDialog.value = true
-        _renameValue.value = file.getName()
-        _renameFile.value = file
+        _renameValue.value = fileEntry.snapshot.name
+        _renameFileEntry.value = fileEntry
     }
 
     fun closeRenameDialog() {
         _showRenameDialog.value = false
         _renameValue.value = ""
         _renameError.value = null
-        _renameFile.value = null
+        _renameFileEntry.value = null
     }
 
-    fun showDeleteConfirmation(files: List<FileObject>, root: FileObject?) {
+    fun showDeleteConfirmation(files: List<FileEntry>, root: FileEntry?) {
         _showDeleteConfirmation.value = true
         _deleteFiles.value = files
         _deleteRoot.value = root
@@ -136,9 +145,9 @@ class FileTreeViewModel : ViewModel() {
         _deleteRoot.value = null
     }
 
-    fun showPropertiesDialog(file: FileObject) {
+    fun showPropertiesDialog(fileEntry: FileEntry) {
         _showPropertiesDialog.value = true
-        _propertyFile.value = file
+        _propertyFile.value = fileEntry
     }
 
     fun closePropertiesDialog() {
@@ -146,11 +155,11 @@ class FileTreeViewModel : ViewModel() {
         _propertyFile.value = null
     }
 
-    fun showCreateDialog(isCreateFile: Boolean, parentFile: FileObject, root: FileObject?) {
+    fun showCreateDialog(isCreateFile: Boolean, parentEntry: FileEntry, rootEntry: FileEntry?) {
         _isCreateFile.value = isCreateFile
         _showCreateDialog.value = true
-        _createParentFile.value = parentFile
-        _createRoot.value = root
+        _createParentFile.value = parentEntry
+        _createRoot.value = rootEntry
     }
 
     fun closeCreateDialog() {
@@ -160,9 +169,9 @@ class FileTreeViewModel : ViewModel() {
         _createRoot.value = null
     }
 
-    fun showCloseProjectConfirmation(root: FileObject) {
+    fun showCloseProjectConfirmation(rootEntry: FileEntry) {
         _showCloseProjectConfirmation.value = true
-        _projectConfirmationRoot.value = root
+        _projectConfirmationRoot.value = rootEntry
     }
 
     fun closeCloseProjectConfirmation() {
@@ -177,10 +186,10 @@ class FileTreeViewModel : ViewModel() {
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing = _isRefreshing.asStateFlow()
 
-    private val _selectedFiles = MutableStateFlow<Map<FileObject, List<FileObject>>>(emptyMap())
+    private val _selectedFiles = MutableStateFlow<Map<FileObject, List<FileEntry>>>(emptyMap())
     val selectedFiles = _selectedFiles.asStateFlow()
 
-    private val _focusedFile = MutableStateFlow<Map<FileObject, FileObject>>(emptyMap())
+    private val _focusedFile = MutableStateFlow<Map<FileObject, FileEntry>>(emptyMap())
     val focusedFile = _focusedFile.asStateFlow()
 
     private val _fileListCache = MutableStateFlow<Map<FileObject, List<FileTreeNode>>>(emptyMap())
@@ -198,35 +207,42 @@ class FileTreeViewModel : ViewModel() {
     private val excluder: GlobExcluder
         get() = GlobExcluder(Settings.excluded_files_drawer)
 
-    fun getExpandedNodes(): Map<FileObject, Set<FileObject>> {
-        // Convert to java `Set` to make serialization possible
-        return _expandedNodes.value.mapValues { (_, value) -> HashSet(value) }
+    fun getExpandedNodes(projectRoot: FileObject): Set<FileObject> {
+        return _expandedNodes.value[projectRoot] ?: emptySet()
     }
 
-    fun setExpandedNodes(map: Map<FileObject, Set<FileObject>>) {
+    fun setExpandedNodes(projectRoot: FileObject, expandedNodes: Set<FileObject>) {
+        if (expandedNodes.isEmpty()) return
         _expandedNodes.update { current ->
-            map.entries.fold(current) { acc, (key, value) -> acc + (key to (acc[key]?.plus(value) ?: value)) }
+            current + (projectRoot to (current[projectRoot]?.plus(expandedNodes) ?: expandedNodes))
         }
     }
 
-    fun toggleSelection(projectRoot: FileObject, fileObject: FileObject) {
-        if (isFileSelected(projectRoot, fileObject)) {
-            unselectFile(projectRoot, fileObject)
+    fun toggleSelection(projectRoot: FileObject, fileEntry: FileEntry) {
+        if (isFileSelected(projectRoot, fileEntry)) {
+            unselectFile(projectRoot, fileEntry)
         } else {
-            selectFile(projectRoot, fileObject)
+            selectFile(projectRoot, fileEntry)
         }
         viewModelScope.launch {
-            Events.publish(FileTreeEvent.SelectionChanged(projectRoot, getSelectedFiles(projectRoot)))
+            Events.publish(FileTreeEvent.SelectionChanged(projectRoot, getSelectedFiles(projectRoot).map { it.file }))
         }
     }
 
-    fun selectFile(projectRoot: FileObject, fileObject: FileObject) {
-        _selectedFiles.update { map -> map + (projectRoot to ((map[projectRoot] ?: emptyList()) + fileObject)) }
+    fun selectFile(projectRoot: FileObject, fileEntry: FileEntry) {
+        _selectedFiles.update { map ->
+            val current = map[projectRoot] ?: emptyList()
+            if (current.any { it.file == fileEntry.file }) {
+                map
+            } else {
+                map + (projectRoot to current + fileEntry)
+            }
+        }
     }
 
-    fun unselectFile(projectRoot: FileObject, fileObject: FileObject) {
+    fun unselectFile(projectRoot: FileObject, fileEntry: FileEntry) {
         _selectedFiles.update { map ->
-            val newList = (map[projectRoot] ?: emptyList()) - fileObject
+            val newList = (map[projectRoot] ?: emptyList()).filterNot { it.file == fileEntry.file }
             if (newList.isEmpty()) map - projectRoot else map + (projectRoot to newList)
         }
     }
@@ -236,8 +252,8 @@ class FileTreeViewModel : ViewModel() {
         viewModelScope.launch { Events.publish(FileTreeEvent.SelectionChanged(projectRoot, emptyList())) }
     }
 
-    fun isFileSelected(projectRoot: FileObject, fileObject: FileObject): Boolean {
-        return _selectedFiles.value[projectRoot]?.contains(fileObject) == true
+    fun isFileSelected(projectRoot: FileObject, fileEntry: FileEntry): Boolean {
+        return _selectedFiles.value[projectRoot]?.any { it.file == fileEntry.file } == true
     }
 
     fun isAnyFileSelected(projectRoot: FileObject): Boolean {
@@ -248,7 +264,7 @@ class FileTreeViewModel : ViewModel() {
         return _selectedFiles.value[projectRoot]?.size ?: 0
     }
 
-    fun getSelectedFiles(projectRoot: FileObject): List<FileObject> {
+    fun getSelectedFiles(projectRoot: FileObject): List<FileEntry> {
         return _selectedFiles.value[projectRoot] ?: emptyList()
     }
 
@@ -274,7 +290,7 @@ class FileTreeViewModel : ViewModel() {
         return _fileOperationsCount.value > 0
     }
 
-    private val _cutNodes = MutableStateFlow<List<FileObject>>(emptyList())
+    private val _cutNodes = MutableStateFlow<List<FileEntry>>(emptyList())
     val cutNodes = _cutNodes.asStateFlow()
 
     // File -> Error severity (see DiagnosticRegion.java)
@@ -290,15 +306,19 @@ class FileTreeViewModel : ViewModel() {
 
     fun isNodeLoading(fileObject: FileObject): Boolean = _loadingStates.value[fileObject] == true
 
-    fun isNodeCut(fileObject: FileObject): Boolean = _cutNodes.value.contains(fileObject)
+    fun isNodeCut(fileObject: FileObject): Boolean = _cutNodes.value.any { it.file == fileObject }
 
-    fun markNodeAsCut(fileObject: FileObject) {
-        _cutNodes.update { it + fileObject }
+    fun isNodeCut(fileEntry: FileEntry): Boolean = isNodeCut(fileEntry.file)
+
+    fun markNodeAsCut(fileEntry: FileEntry) {
+        _cutNodes.update { nodes -> if (nodes.any { it.file == fileEntry.file }) nodes else nodes + fileEntry }
     }
 
     fun unmarkNodeAsCut(fileObject: FileObject) {
-        _cutNodes.update { it - fileObject }
+        _cutNodes.update { nodes -> nodes.filterNot { it.file == fileObject } }
     }
+
+    fun unmarkNodeAsCut(fileEntry: FileEntry) = unmarkNodeAsCut(fileEntry.file)
 
     fun diagnoseNode(fileObject: FileObject, severity: Int) {
         _diagnosedNodes.update { it + (fileObject to severity) }
@@ -365,18 +385,29 @@ class FileTreeViewModel : ViewModel() {
     }
 
     fun updateCache(parent: FileObject, syncSearchIndex: Boolean = true) {
-        if (!parent.isDirectory() && !parent.isZip()) {
-            return
-        }
-        if (syncSearchIndex) {
-            searchViewModel.get()?.syncIndex(parent)
-        }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!parent.isDirectory() && !parent.isZip()) {
+                return@launch
+            }
+            if (syncSearchIndex) {
+                searchViewModel.get()?.syncIndex(parent)
+            }
 
-        viewModelScope.launch { Events.publish(FileTreeEvent.TreeSynchronized(parent)) }
+            withContext(Dispatchers.Main) {
+                Events.publish(FileTreeEvent.TreeSynchronized(parent))
+                MainActivity.instance
+                    ?.drawerViewModel
+                    ?.drawerTabs
+                    ?.value
+                    ?.filterIsInstance<FileTreeTab>()
+                    ?.find { it.root == parent }
+                    ?.let { tab -> launch { tab.invalidateSnapshot() } }
+            }
 
-        _collapsedNameCache.update { it - parent }
-        _loadingStates.update { it + (parent to true) } // Mark as loading
-        viewModelScope.launch(Dispatchers.IO) { loadAndCacheChildren(parent) }
+            _collapsedNameCache.update { it - parent }
+            _loadingStates.update { it + (parent to true) } // Mark as loading
+            loadAndCacheChildren(parent)
+        }
     }
 
     /**
@@ -393,28 +424,29 @@ class FileTreeViewModel : ViewModel() {
         _collapsedNameCache.update { cache -> cache.filterKeys { !affects(it) } }
         _loadingStates.update { states -> states.filterKeys { !affects(it) } }
         _diagnosedNodes.update { nodes -> nodes.filterKeys { !affects(it) } }
-        _cutNodes.update { nodes -> nodes.filterNot { affects(it) } }
+        _cutNodes.update { nodes -> nodes.filterNot { affects(it.file) } }
         _selectedFiles.update { selections ->
-            selections.mapValues { (_, files) -> files.filterNot { affects(it) } }.filterValues { it.isNotEmpty() }
+            selections.mapValues { (_, files) -> files.filterNot { affects(it.file) } }.filterValues { it.isNotEmpty() }
         }
         _expandedNodes.update { expanded ->
             expanded.mapValues { (_, nodes) -> nodes.filterNot { affects(it) }.toSet() }
         }
     }
 
-    fun isFileFocused(projectFile: FileObject, fileObject: FileObject) = _focusedFile.value[projectFile] == fileObject
+    fun isFileFocused(projectFile: FileEntry, fileEntry: FileEntry) =
+        _focusedFile.value[projectFile.file]?.file == fileEntry.file
 
-    suspend fun goToFolder(projectFile: FileObject, fileObject: FileObject) {
-        _focusedFile.update { it + (projectFile to fileObject) }
+    suspend fun goToFolder(projectFile: FileEntry, fileEntry: FileEntry) {
+        _focusedFile.update { it + (projectFile.file to fileEntry) }
         viewModelScope.launch {
-            Events.publish(FileTreeEvent.Focused(projectFile, fileObject))
+            Events.publish(FileTreeEvent.Focused(projectFile.file, fileEntry.file))
             delay(1000.milliseconds)
-            _focusedFile.update { it - projectFile }
+            _focusedFile.update { it - projectFile.file }
         }
 
-        var currentFile: FileObject? = fileObject
-        while (currentFile != null && currentFile != projectFile) {
-            expandFile(projectFile, currentFile)
+        var currentFile: FileObject? = fileEntry.file
+        while (currentFile != null && currentFile != projectFile.file) {
+            expandFile(projectFile.file, currentFile)
 
             // If we're expanding and haven't loaded yet, trigger a load
             if (!_fileListCache.value.containsKey(currentFile)) {
@@ -424,13 +456,19 @@ class FileTreeViewModel : ViewModel() {
             currentFile = currentFile.getParentFile()
         }
 
-        expandFile(projectFile, projectFile)
+        expandFile(projectFile.file, projectFile.file)
     }
 
     suspend fun refreshEverything(wasPulled: Boolean = false) =
         withContext(Dispatchers.IO) {
             if (wasPulled) _isRefreshing.value = true
             _fileListCache.value.keys.toList().forEach { updateCache(it) }
+            withContext(Dispatchers.Main) {
+                MainActivity.instance?.drawerViewModel?.drawerTabs?.value?.filterIsInstance<FileTreeTab>()?.forEach {
+                    tab ->
+                    launch { tab.invalidateSnapshot() }
+                }
+            }
             _isRefreshing.value = false
         }
 
@@ -488,7 +526,7 @@ class FileTreeViewModel : ViewModel() {
         }
     }
 
-    private fun toZipAwareFile(file: FileObject): FileObject {
+    private suspend fun toZipAwareFile(file: FileObject): FileObject {
         val effectiveFile =
             if (file !is ZipFileObject && file.isZip()) {
                 ZipFileObject(file, "")
@@ -525,14 +563,15 @@ class FileTreeViewModel : ViewModel() {
     private suspend fun sortAndFilterFiles(fileObjects: List<FileObject>): List<FileTreeNode> {
         val fileSizes = calculateFileSizes(fileObjects)
         val lastModifiedDates = calculateLastModifiedDates(fileObjects)
+        val nameMap = fileObjects.associateWith { it.getName().lowercase() }
+        val isDirMap = fileObjects.associateWith { it.isDirectory() }
 
         return fileObjects
             .sortedWith(
-                compareBy<FileObject> { !it.isDirectory() }
+                compareBy<FileObject> { !(isDirMap[it] ?: false) }
                     .thenComparator { f1, f2 ->
                         when (sortMode.value) {
-                            SortMode.SORT_BY_NAME ->
-                                f1.getName().lowercase().compareTo(f2.getName().lowercase()) // A -> Z
+                            SortMode.SORT_BY_NAME -> (nameMap[f1] ?: "").compareTo(nameMap[f2] ?: "") // A -> Z
                             SortMode.SORT_BY_SIZE ->
                                 (fileSizes[f2] ?: 0L).compareTo(fileSizes[f1] ?: 0L) // Biggest first
                             SortMode.SORT_BY_DATE ->
@@ -541,6 +580,6 @@ class FileTreeViewModel : ViewModel() {
                     }
             )
             .filter { !excluder.isExcluded(it.getAbsolutePath()) }
-            .map { it.toFileTreeNode() }
+            .mapNotNull { runCatching { it.toFileTreeNode() }.getOrNull() }
     }
 }

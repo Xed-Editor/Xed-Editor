@@ -3,6 +3,7 @@ package com.rk.runner.runners
 import android.app.Activity
 import android.content.Context
 import com.rk.TerminalLauncher
+import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.icons.Icon
 import com.rk.resources.drawables
@@ -22,8 +23,8 @@ object XedProjectRunner : ProjectRunner() {
         return Icon.ResourceIcon(drawables.run)
     }
 
-    override fun matcher(projectRoot: FileObject): Boolean {
-        return runBlocking { XedManager.getRunScript(projectRoot) != null }
+    override fun matcher(projectEntry: FileEntry): Boolean {
+        return runBlocking { XedManager.getRunScript(projectEntry.file) != null }
     }
 
     override suspend fun run(activity: Activity, projectRoot: FileObject) {
