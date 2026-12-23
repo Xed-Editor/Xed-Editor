@@ -180,9 +180,11 @@ object DeleteAction : MultiFileAction() {
      * In this function we determine if the directory is protected or not (e.g. root of the internal storage or sdcard)
      * */
     private fun FileEntry.isProtected(): Boolean {
+        val path = snapshot.canonicalPath ?: snapshot.absolutePath
+
         return when (file) {
-            is FileWrapper -> this.snapshot.canonicalPath in protectedPaths
-            is UriWrapper -> isProtectedUri(snapshot.canonicalPath.toUri())
+            is FileWrapper -> path in protectedPaths
+            is UriWrapper -> isProtectedUri(path.toUri())
             else -> false
         }
     }

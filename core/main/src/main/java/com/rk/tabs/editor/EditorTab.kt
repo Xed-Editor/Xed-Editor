@@ -91,7 +91,7 @@ import org.ec4j.core.model.PropertyType
 
 @OptIn(DelicateCoroutinesApi::class)
 open class EditorTab(
-    override var file: FileObject?,
+    file: FileObject?,
     fileSnapshot: FileSnapshot?,
     override var projectRoot: FileObject?,
     projectSnapshot: FileSnapshot?,
@@ -103,6 +103,17 @@ open class EditorTab(
     initialContent: Content? = null,
     @Volatile private var diskState: DiskState? = null,
 ) : Tab() {
+
+    private var _currentFile: FileObject? = file
+    private var fileSnapshotJob: Job? = null
+
+    /** Assigning a new target file refreshes [fileSnapshot] for it. */
+    override var file: FileObject?
+        get() = _currentFile
+        set(value) {
+            _currentFile = value
+            refreshFileSnapshotAsync()
+        }
 
     init {
         this.fileSnapshot = fileSnapshot
@@ -134,6 +145,16 @@ open class EditorTab(
         }
 
     val scope = CoroutineScope(Dispatchers.Default)
+
+    private fun refreshFileSnapshotAsync() {
+        fileSnapshotJob?.cancel()
+        fileSnapshotJob = scope.launch { super.invalidateSnapshot() }
+    }
+
+    override suspend fun invalidateSnapshot() {
+        fileSnapshotJob?.cancel()
+        super.invalidateSnapshot()
+    }
 
     override var title by mutableStateOf(customTitle ?: fileSnapshot?.name ?: strings.temp_file.getString())
 
@@ -193,6 +214,10 @@ open class EditorTab(
 
     init {
         scope.launch {
+            if (file != null) {
+                require(fileSnapshot != null) { "Please supply a valid file snapshot on tab creation." }
+            }
+
             val file = file
             if (file == null) {
                 editorState.contentLoaded.complete(Unit)
@@ -427,12 +452,12 @@ open class EditorTab(
     private val saveMutex = Mutex()
 
     /**
-     * Writes the buffer to [file].
+     * Writes the editor's content to [file].
      *
      * When [checkConflict] is true and the file was changed on disk since it was loaded or last saved, nothing is
-     * written: the buffer is marked dirty and the user is asked whether to reload, overwrite or cancel.
+     * written: the tab is marked dirty and the user is asked whether to reload, overwrite or cancel.
      *
-     * @return `true` if the buffer was written.
+     * @return `true` if the file was written.
      */
     private suspend fun write(checkConflict: Boolean = true): Boolean {
         val file = file ?: return false
@@ -477,7 +502,6 @@ open class EditorTab(
     }
 
     fun saveAs() {
-        val file = file
         val extension = FileTypeManager.fromScope(editorState.textmateScope).extensions.firstOrNull() ?: "txt"
         val defaultName = fileSnapshot?.name ?: "$title.$extension"
 

@@ -8,6 +8,8 @@ import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import com.rk.icons.Icon
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 abstract class DrawerTab {
 
@@ -32,6 +34,11 @@ abstract class DrawerTab {
     open val root: FileObject? = null
 
     open var rootSnapshot: FileSnapshot? by mutableStateOf(null)
+
+    /** Recomputes [rootSnapshot] for the current [root]. */
+    open suspend fun invalidateSnapshot() {
+        withContext(Dispatchers.Main) { rootSnapshot = root?.snapshot() }
+    }
 
     open val rootEntry: FileEntry?
         get() = root?.let { r -> rootSnapshot?.let { s -> FileEntry(r, s) } }

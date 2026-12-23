@@ -68,7 +68,6 @@ import com.rk.utils.formatFileSize
 import com.rk.utils.rememberNumberFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class FileTreeTab(override val root: FileObject, rootSnapshot: FileSnapshot) : DrawerTab() {
 
@@ -84,10 +83,6 @@ class FileTreeTab(override val root: FileObject, rootSnapshot: FileSnapshot) : D
             val snapshot = rootSnapshot ?: error("Root snapshot missing")
             return FileEntry(root, snapshot)
         }
-
-    suspend fun invalidateSnapshot() {
-        withContext(Dispatchers.Main) { rootSnapshot = withContext(Dispatchers.IO) { root.snapshot() } }
-    }
 
     @Composable
     override fun Content() {

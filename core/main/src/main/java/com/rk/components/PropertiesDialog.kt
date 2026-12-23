@@ -161,7 +161,7 @@ fun GeneralProperties(fileEntry: FileEntry) {
     }
 
     InfoRow(stringResource(strings.name), fileEntry.snapshot.name)
-    InfoRow(stringResource(strings.path), fileEntry.snapshot.canonicalPath)
+    InfoRow(stringResource(strings.path), fileEntry.snapshot.canonicalPath ?: fileEntry.snapshot.absolutePath)
     InfoRow(
         label = stringResource(strings.type),
         value =
@@ -220,7 +220,7 @@ fun AdvancedProperties(fileEntry: FileEntry) {
                 if (result.first == 0) {
                     result.second
                         .removePrefix(fileEntry.snapshot.absolutePath)
-                        .removePrefix(fileEntry.snapshot.canonicalPath)
+                        .removePrefix(fileEntry.snapshot.canonicalPath.orEmpty())
                         .removePrefix(":")
                 } else {
                     result.third

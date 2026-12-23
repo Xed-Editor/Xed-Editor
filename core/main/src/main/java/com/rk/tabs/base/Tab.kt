@@ -14,6 +14,8 @@ import com.rk.file.FileEntry
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 abstract class Tab {
     val id = UUID.randomUUID().toString()
@@ -40,6 +42,11 @@ abstract class Tab {
 
     /** Can be null if tab is not file-related. */
     var fileSnapshot: FileSnapshot? by mutableStateOf(null)
+
+    /** Recomputes [fileSnapshot] for the current [file]. */
+    open suspend fun invalidateSnapshot() {
+        withContext(Dispatchers.Main) { fileSnapshot = file?.snapshot() }
+    }
 
     /** Returns [FileEntry] if both [file] and [fileSnapshot] are present. */
     open val fileEntry: FileEntry?

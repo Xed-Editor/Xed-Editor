@@ -105,10 +105,8 @@ fun FileActionDialogs(
 
                     tabsToRename.forEach {
                         val newFile = parentFile.getChild(newName) ?: return@forEach
-                        val newSnapshot = newFile.snapshot()
                         it.title = newName
                         it.file = newFile
-                        it.fileSnapshot = newSnapshot
                     }
                 }
             },
