@@ -80,7 +80,7 @@ object DrawerPersistence {
                                 ?.let { tab -> index to tab }
                         }
                     val loadedTabs = indexedTabs.map { it.second }
-                    val selectedIndex = indexedTabs.indexOfFirst { it.first == state.currentTabIndex }
+                    val selectedIndex = indexedTabs.indexOfFirst { it.first == state.currentTabIndex }.coerceAtLeast(0)
 
                     // Update the existing state list on Main thread
                     withContext(Dispatchers.Main) {
