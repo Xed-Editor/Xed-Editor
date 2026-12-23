@@ -424,9 +424,9 @@ class FileTreeViewModel : ViewModel() {
         _collapsedNameCache.update { cache -> cache.filterKeys { !affects(it) } }
         _loadingStates.update { states -> states.filterKeys { !affects(it) } }
         _diagnosedNodes.update { nodes -> nodes.filterKeys { !affects(it) } }
-        _cutNodes.update { nodes -> nodes.filterNot { affects(it) } }
+        _cutNodes.update { nodes -> nodes.filterNot { affects(it.file) } }
         _selectedFiles.update { selections ->
-            selections.mapValues { (_, files) -> files.filterNot { affects(it) } }.filterValues { it.isNotEmpty() }
+            selections.mapValues { (_, files) -> files.filterNot { affects(it.file) } }.filterValues { it.isNotEmpty() }
         }
         _expandedNodes.update { expanded ->
             expanded.mapValues { (_, nodes) -> nodes.filterNot { affects(it) }.toSet() }

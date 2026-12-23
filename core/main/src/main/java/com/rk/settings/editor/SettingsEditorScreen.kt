@@ -450,13 +450,6 @@ fun SettingsEditorScreen(navController: NavController) {
                 sideEffect = { Settings.always_index_projects = it },
             )
 
-            EditorSettingsItem(
-                label = stringResource(strings.file_watching),
-                description = stringResource(strings.file_watching_desc),
-                default = Settings.file_watching,
-                sideEffect = { Settings.file_watching = it },
-            )
-
             NextScreenCard(
                 label = stringResource(strings.exclude_files_search),
                 description = stringResource(strings.exclude_files_search_desc),
@@ -531,6 +524,27 @@ fun SettingsEditorScreen(navController: NavController) {
                 description = stringResource(id = strings.auto_save_desc),
                 default = Settings.auto_save,
                 sideEffect = { Settings.auto_save = it },
+            )
+
+            EditorSettingsItem(
+                label = stringResource(strings.detect_external_changes),
+                description = stringResource(strings.detect_external_changes_desc),
+                default = Settings.detect_external_changes,
+                sideEffect = { enabled ->
+                    Settings.detect_external_changes = enabled
+                    if (!enabled) {
+                        MainActivity.instance?.viewModel?.editorTabs?.forEach {
+                            it.editorState.showDiskConflictDialog = false
+                        }
+                    }
+                },
+            )
+
+            EditorSettingsItem(
+                label = stringResource(strings.file_watching),
+                description = stringResource(strings.file_watching_desc),
+                default = Settings.file_watching,
+                sideEffect = { Settings.file_watching = it },
             )
 
             PreferenceSingleInput(

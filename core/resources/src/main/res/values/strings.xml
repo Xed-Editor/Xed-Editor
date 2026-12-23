@@ -608,6 +608,8 @@
     <string name="always_index_projects_desc">Index projects automatically by default. This may consume a significant amount of device storage.</string>
     <string name="file_watching">File watching</string>
     <string name="file_watching_desc">Watch files for changes made outside the editor and automatically refresh them when changes are detected</string>
+    <string name="detect_external_changes">Detect external changes</string>
+    <string name="detect_external_changes_desc">Automatically reload open files when they are changed outside the editor and warn before saving over those changes</string>
     <string name="warn_dont_leave_setup">⚠ Do not leave this screen while setup is in progress</string>
     <string name="indexing_stats">%1$s files indexed, database size %2$s</string>
     <string name="instances">Instances</string>

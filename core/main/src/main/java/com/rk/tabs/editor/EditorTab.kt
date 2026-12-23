@@ -436,6 +436,7 @@ open class EditorTab(
      * made reliably (no record, no mtime available, file was moved or renamed), so saving is never blocked by it.
      */
     private suspend fun hasChangedOnDisk(file: FileObject): Boolean {
+        if (!Settings.detect_external_changes) return false
         val recorded = diskState ?: return false
         if (recorded.path != file.getAbsolutePath()) return false
         val current = readDiskState(file) ?: return false
@@ -459,8 +460,9 @@ open class EditorTab(
      */
     suspend fun refreshIfChangedOnDisk() {
         val file = file ?: return
+        if (isTemp || editorState.showDiskConflictDialog || !Settings.detect_external_changes) return
         editorState.contentRendered.await()
-        if (isTemp || editorState.showDiskConflictDialog) return
+        if (isTemp || editorState.showDiskConflictDialog || !Settings.detect_external_changes) return
         if (!hasChangedOnDisk(file)) {
             lastNotifiedDiskState = null
             return

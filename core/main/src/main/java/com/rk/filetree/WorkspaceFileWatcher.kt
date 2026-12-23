@@ -21,7 +21,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -242,7 +241,7 @@ class WorkspaceFileWatcher(
                     }
                 } else if (event.event and LocalFileWatcher.CREATED_EVENTS != 0 && childPath in restorableDirectories) {
                     // A previously removed root or open-tab parent came back: restart its watch and reload the root.
-                    if (childPath == rootPath && root != null) {
+                    if (childPath == rootPath) {
                         refreshTree(root, structural = true)
                     }
                     scheduleWatchRefresh()
@@ -279,7 +278,7 @@ class WorkspaceFileWatcher(
         }
 
         val currentScope = scope
-        if (currentScope != null) {
+        if (currentScope != null && Settings.detect_external_changes) {
             tabsToCheck.forEach { tab ->
                 currentScope.launch(Dispatchers.IO) {
                     runCatching { tab.refreshIfChangedOnDisk() }
