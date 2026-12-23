@@ -22,7 +22,7 @@ class AiTab(private val restored: AiChatSnapshot? = null) : Tab() {
     override val title: String = strings.ai_chat_label.getString()
 
     override val floatPadding: Dp
-        get() = 80.dp
+        get() = 88.dp
 
     private val controller: AiChatController =
         AiChatController().also { if (restored != null) it.applySnapshot(restored) }
