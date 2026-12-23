@@ -3,6 +3,7 @@ package com.rk.search.index
 import android.content.Context
 import androidx.room.withTransaction
 import com.rk.file.FileObject
+import com.rk.file.UriWrapper
 import com.rk.search.SearchViewModel
 import com.rk.search.utils.GlobExcluder
 import com.rk.search.utils.SearchUtils
@@ -10,6 +11,7 @@ import com.rk.settings.Settings
 import com.rk.utils.logDebug
 import com.rk.utils.logError
 import com.rk.utils.logWarn
+import java.io.File
 import java.nio.charset.Charset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -115,12 +117,21 @@ class ProjectIndexer(
 
                     val allIndexedFiles = fileMetaDao.getAll().associateBy { it.path }
 
-                    // Only consider files under the changed path
+                    // Only consider entries under the changed path. A file matches exactly so names sharing a prefix
+                    // (e.g. "a.txt" and "a.txt.bak") are not both selected; a directory matches its own entry plus
+                    // everything below it, using a boundary that fits the path format of the wrapper so sibling names
+                    // with a shared prefix are excluded.
                     val relevantIndexedFiles =
                         if (file == projectRoot) {
                             allIndexedFiles
                         } else {
-                            allIndexedFiles.filter { it.key.startsWith(file.getAbsolutePath()) }
+                            val filePath = file.getAbsolutePath()
+                            if (file.isDirectory()) {
+                                val prefix = childPathPrefix(file)
+                                allIndexedFiles.filter { it.key == filePath || it.key.startsWith(prefix) }
+                            } else {
+                                allIndexedFiles.filter { it.key == filePath }
+                            }
                         }
 
                     val pathsToKeep = mutableSetOf<String>()
@@ -170,6 +181,17 @@ class ProjectIndexer(
             }
 
         indexingJob?.join()
+    }
+
+    /**
+     * Returns the string prefix shared by all descendant entries of [directory]. Local file paths use the platform
+     * separator, but SAF document URIs extend a directory's document id with a percent-encoded separator (`%2F`), so a
+     * plain [File.separator] boundary would miss their children.
+     */
+    private fun childPathPrefix(directory: FileObject): String {
+        val path = directory.getAbsolutePath()
+        val separator = if (directory is UriWrapper) "%2F" else File.separator
+        return if (path.endsWith(separator)) path else path + separator
     }
 
     /** Cancels any ongoing indexing operation and waits for it to complete. */

@@ -120,6 +120,8 @@ open class EditorTab(
         this.projectSnapshot = projectSnapshot
     }
 
+    @Volatile private var lastNotifiedDiskState: DiskState? = null
+
     var isReadOnly: Boolean = isReadOnly
         private set
 
@@ -377,22 +379,49 @@ open class EditorTab(
 
     fun refresh() {
         val file = file ?: return
-        scope.launch(Dispatchers.IO) {
-            if (!file.exists() || !file.canRead()) return@launch
+        autoSaveJob?.cancel()
+        scope.launch(Dispatchers.IO) { saveMutex.withLock { reloadFromDiskNow(file, force = true) } }
+    }
 
-            val newDiskState = readDiskState(file)
-            val newContent = file.getInputStream().use { ContentIO.createFrom(it, charset) }
-
-            withContext(Dispatchers.Main) {
-                editorState.updateLock.withLock {
-                    editorState.content = newContent
-                    editorState.editor.get()?.setText(newContent)
-                    editorState.updateUndoRedo()
-                    editorState.isDirty = false
+    private suspend fun readContentAndDiskState(file: FileObject): Pair<Content, DiskState>? {
+        return withContext(Dispatchers.IO) {
+            repeat(3) {
+                val before = readDiskState(file) ?: return@withContext null
+                val content =
+                    runCatching { file.getInputStream().use { ContentIO.createFrom(it, charset) } }.getOrNull()
+                        ?: return@withContext null
+                val after = readDiskState(file) ?: return@withContext null
+                if (before == after) {
+                    return@withContext content to after
                 }
+            }
+            null
+        }
+    }
+
+    /**
+     * Reads [file] and applies it to the editor. When [force] is false the buffer is only replaced while it still has
+     * no local edits, so text typed while the file is being read is never overwritten.
+     */
+    private suspend fun reloadFromDiskNow(file: FileObject, force: Boolean): Boolean {
+        if (!file.exists() || !file.canRead()) return false
+        val (newContent, newDiskState) = readContentAndDiskState(file) ?: return false
+        var reloaded = false
+        withContext(Dispatchers.Main) {
+            editorState.updateLock.withLock {
+                if (!force && (editorState.isDirty || autoSaveJob?.isActive == true)) {
+                    return@withLock
+                }
+                editorState.content = newContent
+                editorState.editor.get()?.setText(newContent)
+                editorState.updateUndoRedo()
+                editorState.isDirty = false
                 diskState = newDiskState
+                lastNotifiedDiskState = null
+                reloaded = true
             }
         }
+        return reloaded
     }
 
     private suspend fun readDiskState(file: FileObject): DiskState? {
@@ -413,28 +442,69 @@ open class EditorTab(
         return current != recorded
     }
 
+    /** Marks the tab dirty and prompts the user about an external change, at most once per distinct disk state. */
+    private suspend fun markDirtyDiskConflict(currentDiskState: DiskState?) {
+        if (currentDiskState != null && lastNotifiedDiskState == currentDiskState) return
+        lastNotifiedDiskState = currentDiskState
+        autoSaveJob?.cancel()
+        withContext(Dispatchers.Main) {
+            editorState.isDirty = true
+            editorState.showDiskConflictDialog = true
+        }
+    }
+
     /**
-     * Reloads this tab from disk if the file was changed externally and the buffer has no unsaved edits. Dirty tabs,
-     * tabs with a pending auto-save and tabs with an open conflict dialog are never touched.
+     * Reloads this tab from disk when the file changed externally. A tab with no local edits is reloaded silently; a
+     * tab with unsaved edits is left untouched and the user is asked whether to reload or overwrite the file.
      */
     suspend fun refreshIfChangedOnDisk() {
         val file = file ?: return
         editorState.contentRendered.await()
+        if (isTemp || editorState.showDiskConflictDialog) return
+        if (!hasChangedOnDisk(file)) {
+            lastNotifiedDiskState = null
+            return
+        }
 
-        if (isTemp || editorState.isDirty || editorState.showDiskConflictDialog) return
-        if (autoSaveJob?.isActive == true) return
-        if (!hasChangedOnDisk(file)) return
-        if (!file.exists() || !file.canRead()) return
+        var refreshed = false
+        saveMutex.withLock {
+            if (editorState.showDiskConflictDialog) return@withLock
+            if (!hasChangedOnDisk(file)) {
+                lastNotifiedDiskState = null
+                return@withLock
+            }
 
-        refresh()
-        Events.publish(EditorTabEvent.Refreshed(this))
+            if (!file.exists() || !file.canRead()) return@withLock
+            val currentDiskState = readDiskState(file)
+            if (editorState.isDirty || autoSaveJob?.isActive == true) {
+                markDirtyDiskConflict(currentDiskState)
+                return@withLock
+            }
+
+            val reloaded = reloadFromDiskNow(file, force = false)
+            if (reloaded) {
+                refreshed = true
+            } else if (editorState.isDirty || autoSaveJob?.isActive == true) {
+                // The user started editing while the file was being read.
+                markDirtyDiskConflict(readDiskState(file))
+            }
+        }
+
+        if (refreshed) {
+            Events.publish(EditorTabEvent.Refreshed(this))
+        }
     }
 
     private fun reloadFromDisk() {
         editorState.showDiskConflictDialog = false
         autoSaveJob?.cancel()
-        refresh()
-        scope.launch { Events.publish(EditorTabEvent.Refreshed(this@EditorTab)) }
+        val file = file ?: return
+        scope.launch(Dispatchers.IO) {
+            val reloaded = saveMutex.withLock { reloadFromDiskNow(file, force = true) }
+            if (reloaded) {
+                Events.publish(EditorTabEvent.Refreshed(this@EditorTab))
+            }
+        }
     }
 
     private fun overwriteDisk() {
@@ -469,8 +539,12 @@ open class EditorTab(
                     }
 
                     if (checkConflict && hasChangedOnDisk(file)) {
-                        editorState.isDirty = true
-                        editorState.showDiskConflictDialog = true
+                        val currentDiskState = readDiskState(file)
+                        lastNotifiedDiskState = currentDiskState
+                        withContext(Dispatchers.Main) {
+                            editorState.isDirty = true
+                            editorState.showDiskConflictDialog = true
+                        }
                         return@withContext false
                     }
 
@@ -481,6 +555,7 @@ open class EditorTab(
                         file.writeText(normalizedContent, charset)
                         editorState.isDirty = false
                         diskState = readDiskState(file)
+                        lastNotifiedDiskState = null
                     }
                     lspConnector?.notifySave()
                     true

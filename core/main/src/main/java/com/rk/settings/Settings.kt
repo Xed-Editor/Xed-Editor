@@ -122,6 +122,7 @@ object Settings {
         }
 
     var format_on_save by CachedPreference("format_on_save", false)
+    var file_watching by CachedPreference("file_watching", true)
     var show_hidden_files_drawer by CachedPreference("show_hidden_files_drawer", true)
     var compact_folders_drawer by CachedPreference("compact_folders_drawer", true)
     var show_hidden_files_search by CachedPreference("show_hidden_files_search", false)
