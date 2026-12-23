@@ -76,6 +76,13 @@ fun SettingsAppScreen(activity: SettingsActivity, navController: NavController) 
             )
 
             SettingsItem(
+                label = stringResource(strings.notify_extension_updates),
+                description = stringResource(strings.notify_extension_updates_desc),
+                default = Settings.check_for_extension_update,
+                sideEffect = { Settings.check_for_extension_update = it },
+            )
+
+            SettingsItem(
                 label = stringResource(strings.fullscreen),
                 description = stringResource(strings.fullscreen_desc),
                 default = Settings.fullscreen,

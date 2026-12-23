@@ -59,6 +59,7 @@ object Settings {
     var quick_deletion by CachedPreference("fast_delete", true)
     var auto_save by CachedPreference("auto_save", false)
     var check_for_update by CachedPreference("check_update", !BuildConfig.DEBUG)
+    var check_for_extension_update by CachedPreference("check_extension_update", true)
     var is_editor_font_asset by CachedPreference("is_font_asset", false)
     var is_app_font_asset by CachedPreference("is_app_font_asset", false)
     var is_terminal_font_asset by CachedPreference("is_terminal_font_asset", false)
