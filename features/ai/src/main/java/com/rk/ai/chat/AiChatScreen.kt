@@ -87,13 +87,10 @@ import com.rk.ai.model.AiChatRole
 import com.rk.ai.model.PendingApproval
 import com.rk.ai.model.PendingQuestion
 import com.rk.ai.model.ToolCallStatus
-import com.rk.ai.provider.AiProviderRuntime
-import com.rk.ai.settings.AiSettings
-import com.rk.ai.settings.PermissionMode
 import com.rk.ai.tools.ToolBodyPart
 import com.rk.ai.tools.toolCallView
 import com.rk.components.StyledTextField
-import com.rk.resources.getString
+import com.rk.components.XedCard
 import com.rk.resources.strings
 import com.rk.theme.greenStatus
 import kotlin.time.Duration.Companion.milliseconds
@@ -278,47 +275,39 @@ private fun EmptyState(onSuggestion: (String) -> Unit, modifier: Modifier = Modi
         )
 
         Spacer(Modifier.height(24.dp))
+
         SUGGESTIONS.forEachIndexed { index, suggestion ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier.fillMaxWidth().clickable { onSuggestion(suggestion.prompt) }.padding(vertical = 12.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(suggestion.title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        stringResource(suggestion.subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            XedCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { onSuggestion(suggestion.prompt) }.padding(12.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(suggestion.title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(suggestion.subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
             }
+
             if (index != SUGGESTIONS.lastIndex) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(8.dp))
             }
         }
-
-        Spacer(Modifier.height(24.dp))
-        Text(
-            stringResource(
-                strings.ai_chat_status,
-                AiProviderRuntime.modelId(),
-                AiSettings.currentPermissionMode().label(),
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -1000,14 +989,6 @@ private fun Composer(
         }
     }
 }
-
-private fun PermissionMode.label(): String =
-    when (this) {
-        PermissionMode.ASK -> strings.ai_mode_ask_short.getString()
-        PermissionMode.ACCEPT_EDITS -> strings.ai_mode_accept_edits_short.getString()
-        PermissionMode.PLAN -> strings.ai_mode_plan_short.getString()
-        PermissionMode.YOLO -> strings.ai_mode_yolo_short.getString()
-    }
 
 private data class Suggestion(val title: Int, val subtitle: Int, val prompt: String)
 

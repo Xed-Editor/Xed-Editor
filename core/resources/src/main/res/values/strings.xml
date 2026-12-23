@@ -893,10 +893,6 @@
     <string name="ai_status_stopped">stopped</string>
     <string name="ai_tool_result">result</string>
     <string name="ai_tool_error">error</string>
-    <string name="ai_mode_ask_short">ask before changes</string>
-    <string name="ai_mode_accept_edits_short">auto-approve edits</string>
-    <string name="ai_mode_plan_short">plan only</string>
-    <string name="ai_mode_yolo_short">autonomous</string>
     <string name="ai_waiting_approval">Waiting for approval…</string>
     <string name="ai_running_allowed">Running (already allowed for this file)…</string>
     <string name="ai_denied_by_user">Denied by user.</string>
