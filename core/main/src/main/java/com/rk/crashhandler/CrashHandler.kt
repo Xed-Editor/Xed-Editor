@@ -2,7 +2,6 @@ package com.rk.crashhandler
 
 import android.content.Intent
 import android.os.Looper
-import android.util.Log
 import com.rk.extension.ExtensionCrashHandler
 import com.rk.file.child
 import com.rk.file.createFileIfNot
@@ -16,27 +15,12 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
     override fun uncaughtException(thread: Thread, ex: Throwable) {
         val extensionCrash = runCatching {
             ExtensionCrashHandler.handleCrash(ex)
-        }.onFailure { it.printStackTrace() }.getOrDefault(false)
+        }
+            .onFailure { it.printStackTrace() }
+            .getOrDefault(false)
 
         if (!extensionCrash) {
             runCatching {
-                if (
-                    ex.message.toString().contains("android.view.View${"$"}BaseSavedState") ||
-                        ex.message.toString().contains("android.widget.HorizontalScrollView${"$"}SavedState")
-                ) {
-                    Log.w("CrashHandler", "Ignoring crash")
-                    // return@runCatching
-                }
-
-                if (
-                    ex.stackTrace.contentToString().contains($$"android.view.View$BaseSavedState") ||
-                        ex.stackTrace.contentToString().contains($$"android.widget.HorizontalScrollView$SavedState")
-                ) {
-                    Log.w("CrashHandler", "Ignoring crash")
-                    ex.printStackTrace()
-                    // return@runCatching
-                }
-
                 val intent = Intent(application!!, CrashActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
 
