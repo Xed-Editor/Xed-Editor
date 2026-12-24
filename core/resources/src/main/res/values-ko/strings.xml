@@ -1036,4 +1036,6 @@
     <string name="ai_error_network">제공자에 접속하지 못했습니다. 연결 상태와 서버 URL을 확인하세요.</string>
     <string name="file_watching">파일 주시</string>
     <string name="file_watching_desc">편집기 외부에서 변경 사항이 발생하면 파일 트리와 열린 파일을 자동으로 새로고침</string>
+    <string name="notify_extension_updates">확장 업데이트 알림</string>
+    <string name="notify_extension_updates_desc">확장 업데이트가 있는 경우 알리기</string>
 </resources>
