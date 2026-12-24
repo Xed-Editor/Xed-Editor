@@ -1030,4 +1030,9 @@
     <string name="ai_provider_requires_key">Richiede chiave API</string>
     <string name="ai_error_auth">Autenticazione non riuscita (HTTP %d). Verifica la tua chiave API nelle impostazioni AI.</string>
     <string name="ai_error_not_found">Modello o endpoint non trovato HTTP (%d). Verifica le impostazioni del modello e del provider.</string>
+    <string name="notify_extension_updates">Notifica aggiornamenti di estensioni</string>
+    <string name="notify_extension_updates_desc">Notifica se sono disponibili aggiornamenti per le estensioni</string>
+    <string name="file_watching">Monitoraggio file</string>
+    <string name="file_watching_desc">Controlla i file riguardo a modifiche effettuate al di fuori dell\'editor e aggiornali automaticamente quando vengono rilevati</string>
+    <string name="detect_external_changes">Rileva modifiche esterne</string>
 </resources>
