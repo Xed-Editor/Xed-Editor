@@ -54,9 +54,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 
 var mainNavController = WeakReference<NavController?>(null)
 
@@ -198,11 +198,14 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition { !themeManager.activeThemeReady || !startupComplete }
 
         lifecycleScope.launch {
-            coroutineScope {
-                launch(Dispatchers.IO) { DrawerPersistence.restoreState(drawerViewModel) }
-                launch { viewModel.awaitSessionRestoration() }
+            try {
+                supervisorScope {
+                    launch(Dispatchers.IO) { DrawerPersistence.restoreState(drawerViewModel) }
+                    launch { viewModel.awaitSessionRestoration() }
+                }
+            } finally {
+                startupComplete = true
             }
-            startupComplete = true
         }
 
         lifecycleScope.launch(Dispatchers.IO) {
