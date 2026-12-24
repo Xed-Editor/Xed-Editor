@@ -9,6 +9,8 @@ import com.rk.common.XedPackage
 import com.rk.events.Events
 import com.rk.extension.Extension
 import com.rk.extension.ExtensionAPI
+import com.rk.extension.ExtensionCrashHandler
+import com.rk.extension.ExtensionCrashInfo
 import com.rk.extension.ExtensionError
 import com.rk.extension.ExtensionEvent
 import com.rk.extension.InstallResult
@@ -78,12 +80,31 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
         disabledPrefs.edit { putBoolean(extension.id, disabled) }
         if (disabled) {
             launch { Events.publish(ExtensionEvent.Crashed(extension)) }
+        } else {
+            ExtensionCrashHandler.clearCrashState(extension.id)
         }
+    }
+
+    /** Marks [extension] as crashed, disposes any active instance and stops its coroutines. */
+    fun handleExtensionCrash(extension: LocalExtension) {
+        setExtensionCrashed(extension, true)
+
+        val loaded = loadedExtensions.value[extension] ?: return
+        runCatching { loaded.api.onDispose() }
+            .onFailure { logError(it, "Extension '${extension.name}' failed in onDispose after crashing") }
+        loaded.scope.cancel()
+        _loadedExtensions.update { it - extension }
+    }
+
+    /** Handles an extension crash reported by [ExtensionCrashHandler] from any thread. */
+    fun handleExtensionCrash(info: ExtensionCrashInfo) {
+        installedExtensions.value[info.id]?.let(::handleExtensionCrash)
     }
 
     internal fun forgetExtension(extensionId: ExtensionId) {
         _installedExtensions.update { it - extensionId }
         disabledPrefs.edit { remove(extensionId) }
+        ExtensionCrashHandler.clearCrashState(extensionId)
     }
 
     fun isInstalled(extensionId: ExtensionId) = installedExtensions.value.containsKey(extensionId)
@@ -358,6 +379,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
 
                 context.compiledDexDir().deleteWithPackageName(extension.manifest.id)
                 disabledPrefs.edit { remove(extensionId) }
+                ExtensionCrashHandler.clearCrashState(extensionId)
 
                 Result.success(Unit)
             } catch (err: Exception) {

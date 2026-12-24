@@ -1,5 +1,7 @@
 package com.rk.extension.api
 
+import com.rk.extension.ExtensionCrashHandler
+import com.rk.extension.runExtensionCatchingSuspend
 import com.rk.file.FileObject
 
 /** Interface for handling intents in Xed-Editor. */
@@ -18,17 +20,20 @@ object IntentHandleRegistry {
 
     @XedExtensionPoint
     fun register(handler: IntentHandler) {
+        ExtensionCrashHandler.associate(handler)
         handlers.add(handler)
     }
 
     @XedExtensionPoint
     fun unregister(handler: IntentHandler) {
         handlers.remove(handler)
+        ExtensionCrashHandler.disassociate(handler)
     }
 
     suspend fun handleIntent(file: FileObject): Boolean {
-        for (handler in handlers) {
-            if (handler.handle(file)) {
+        for (handler in handlers.toList()) {
+            val handled = runExtensionCatchingSuspend(target = handler, onError = { false }) { handler.handle(file) }
+            if (handled) {
                 return true
             }
         }

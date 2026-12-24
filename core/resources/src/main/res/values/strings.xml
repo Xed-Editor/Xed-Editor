@@ -733,6 +733,7 @@
     <string name="check_network_access">Check network access</string>
     <string name="check_abnormalities">Check abnormalities</string>
     <string name="disabled_crashed">Disabled (Crashed)</string>
+    <string name="extension_crashed">Extension %1$s crashed and has been disabled.</string>
     <string name="download_count">Download count</string>
     <string name="publish_date">Publish date</string>
     <string name="update_date">Update date</string>

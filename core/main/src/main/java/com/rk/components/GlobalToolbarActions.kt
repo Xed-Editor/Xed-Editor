@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.activities.main.MainActivity
 import com.rk.activities.main.MainViewModel
 import com.rk.commands.ToolbarConfiguration
+import com.rk.commands.safeIsSupported
 import com.rk.tabs.editor.ToolbarAction
 
 @Composable
@@ -24,7 +25,7 @@ fun GlobalToolbarActions(viewModel: MainViewModel) {
             currentTab,
             currentDrawerTabIndex,
         ) {
-            commands.filter { it.isSupported() }
+            commands.filter { it.safeIsSupported() }
         }
 
     if (viewModel.visibleTabs.isEmpty() || viewModel.currentVisibleTab?.showGlobalActions == true) {

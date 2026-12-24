@@ -2,14 +2,13 @@ package com.rk.extension.loader
 
 import android.app.Activity
 import android.app.Application
-import android.content.Context
 import androidx.core.content.pm.PackageInfoCompat
 import com.rk.DefaultScope
-import com.rk.crashhandler.CrashActivity
 import com.rk.events.Events
 import com.rk.extension.Extension
 import com.rk.extension.ExtensionAPI
 import com.rk.extension.ExtensionContext
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.ExtensionEvent
 import com.rk.extension.InstallResult
 import com.rk.extension.LocalExtension
@@ -19,10 +18,12 @@ import com.rk.extension.manager.ExtensionManager
 import com.rk.extension.manager.LoadedExtension
 import com.rk.extension.scanner.ExtensionScanner
 import com.rk.extension.scanner.RestrictedApiIndex
+import com.rk.extension.toCrashInfo
 import com.rk.utils.application
 import com.rk.utils.isMainThread
 import java.io.File
 import java.lang.reflect.InvocationTargetException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,12 @@ suspend fun LocalExtension.load(
         val classLoader = createClassLoader(application)
         val mainClass = loadMainClass(classLoader)
 
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("Extension: $id"))
+        val crashInfo = toCrashInfo()
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            ExtensionCrashHandler.handleCrash(crashInfo, throwable)
+        }
+        val scope =
+            CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("Extension: $id") + exceptionHandler)
         val instance = instantiateAPI(mainClass, application, scope)
 
         if (loadScenario == LoadScenario.INSTALL) {
@@ -90,34 +96,17 @@ suspend fun LocalExtension.load(
 suspend fun LocalExtension.loadAfterInstall(result: InstallResult.Success, activity: Activity?): Result<ExtensionAPI> {
     extensionManager.setExtensionCrashed(this, false)
     val loadScenario = if (result.performedUpdate) LoadScenario.UPDATE else LoadScenario.INSTALL
-    return load(activity?.application ?: application!!, loadScenario)
-        .onExtensionFailure(
-            this,
-            activity,
-        )
+    return load(activity?.application ?: application!!, loadScenario).onExtensionFailure(this)
 }
 
 suspend inline fun <T> Result<T>.onExtensionFailure(
     extension: Extension,
-    context: Context?,
     crossinline action: (Throwable) -> Unit = {},
 ): Result<T> {
     return onFailure { throwable ->
-        extensionManager.setExtensionCrashed(extension, true)
         withContext(Dispatchers.Main) {
             action(throwable)
-
-            context?.let {
-                CrashActivity.start(
-                    context = it,
-                    extensionId = extension.id,
-                    extensionName = extension.name,
-                    extensionVersion = extension.version,
-                    extensionAuthor = extension.author.toString(),
-                    repository = extension.repository,
-                    error = throwable,
-                )
-            }
+            ExtensionCrashHandler.handleCrash(extension.toCrashInfo(), throwable)
         }
     }
 }
@@ -226,7 +215,7 @@ private fun LocalExtension.instantiateAPI(
 
 /**
  * Scans all local extensions and loads any that are not disabled. If an extension fails to load, it is marked as
- * disabled and a crash screen is shown.
+ * disabled and an error message is shown.
  */
 suspend fun ExtensionManager.loadAllExtensions() =
     withContext(Dispatchers.IO) {
@@ -241,9 +230,7 @@ suspend fun ExtensionManager.loadAllExtensions() =
                 forgetExtension(extension.id)
                 continue
             }
-            launch(Dispatchers.IO) {
-                extension.load(application!!, LoadScenario.NONE).onExtensionFailure(extension, application)
-            }
+            launch(Dispatchers.IO) { extension.load(application!!, LoadScenario.NONE).onExtensionFailure(extension) }
         }
     }
 

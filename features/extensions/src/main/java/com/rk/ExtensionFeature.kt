@@ -2,6 +2,7 @@ package com.rk
 
 import android.app.Application
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.ExtensionUpdateChecker
 import com.rk.extension.api.DynamicRoute
 import com.rk.extension.extensionManager
@@ -46,6 +47,7 @@ class ExtensionFeature : Feature {
     @OptIn(DelicateCoroutinesApi::class)
     override fun init(application: Application) {
         extensionManager = ExtensionManager(application)
+        ExtensionCrashHandler.onExtensionCrash = { info -> extensionManager.handleExtensionCrash(info) }
 
         // Initialize and load extensions
         GlobalScope.launch(Dispatchers.IO) {
@@ -82,6 +84,7 @@ class ExtensionFeature : Feature {
         // `ActivityProvider` is owned by `App`, not by this feature: unregistering it here would break core dialogs
         // whenever extensions are switched off.
         extensionManager.unloadAllExtensions()
+        ExtensionCrashHandler.onExtensionCrash = null
         application.unregisterActivityLifecycleCallbacks(ExtensionAPIManager)
 
         StoreRegistry.unregister(storeSection)

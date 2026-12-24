@@ -29,6 +29,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
+import com.rk.commands.safeExecute
+import com.rk.commands.safeGetIcon
+import com.rk.commands.safeGetLabel
+import com.rk.commands.safeIsEnabled
+import com.rk.commands.safeIsSupported
 import com.rk.drawer.DrawerViewModel
 import com.rk.file.getAppropriateName
 import com.rk.filetree.FileTreeTab
@@ -85,7 +90,7 @@ fun WelcomeScreen(drawerViewModel: DrawerViewModel) {
                         CommandProvider.DocumentationCommand,
                         CommandProvider.SettingsCommand,
                     )
-                    .filter { it.isSupported() && it.isEnabled() }
+                    .filter { it.safeIsSupported() && it.safeIsEnabled() }
 
             WelcomeActions(commands = commands)
         }
@@ -108,7 +113,7 @@ private fun WelcomeActionButton(
 
     TextButton(
         modifier = modifier,
-        onClick = { activity?.let { command.execute(ActionContext(it)) } },
+        onClick = { activity?.let { command.safeExecute(ActionContext(it)) } },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -116,7 +121,7 @@ private fun WelcomeActionButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             XedIcon(
-                icon = command.getIcon(),
+                icon = command.safeGetIcon(),
                 contentDescription = null,
                 modifier = Modifier.size(17.dp),
             )
@@ -124,7 +129,7 @@ private fun WelcomeActionButton(
             Spacer(Modifier.width(7.dp))
 
             Text(
-                text = command.getLabel(),
+                text = command.safeGetLabel(),
                 style = MaterialTheme.typography.labelLarge,
             )
         }

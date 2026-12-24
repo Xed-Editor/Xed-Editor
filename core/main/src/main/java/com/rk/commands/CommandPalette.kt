@@ -87,7 +87,7 @@ fun CommandPalette(
                                 compareBy(
                                     { it.prefix != null },
                                     { it.prefix },
-                                    { it.getLabel() },
+                                    { it.safeGetLabel() },
                                 )
                             )
                     )
@@ -102,10 +102,10 @@ fun CommandPalette(
             derivedStateOf {
                 visibleCommands
                     .filter {
-                        it.getLabel().contains(searchQuery, ignoreCase = true) ||
+                        it.safeGetLabel().contains(searchQuery, ignoreCase = true) ||
                             it.prefix?.contains(searchQuery, ignoreCase = true) == true
                     }
-                    .filter { it.isSupported() }
+                    .filter { it.safeIsSupported() }
             }
         }
 
@@ -191,7 +191,7 @@ fun CommandPalette(
             ) { isSubpage ->
                 LazyColumn(modifier = Modifier.padding(vertical = 8.dp)) {
                     groupedCommands.forEach { (index, commands) ->
-                        items(items = commands, key = { it.id }) { command ->
+                        items(items = commands, key = { it.safeId() }) { command ->
                             Box(modifier = Modifier.animateItem()) {
                                 val isRecentlyUsed = command == lastUsedCommand
                                 CommandItem(
@@ -229,17 +229,17 @@ fun CommandItem(
     isSubpage: Boolean,
 ) {
     val activity = LocalActivity.current
-    val enabled by remember { derivedStateOf { command.isEnabled() } }
-    val childCommands = command.childCommands
+    val enabled by remember { derivedStateOf { command.safeIsEnabled() } }
+    val childCommands = command.safeChildCommands()
     val keyCombination = KeybindingsManager.getKeyCombinationForCommand(command)
 
-    val startIndex = command.getLabel().indexOf(searchQuery, ignoreCase = true)
+    val startIndex = command.safeGetLabel().indexOf(searchQuery, ignoreCase = true)
     val endIndex = startIndex + searchQuery.length
     val highlightColor = MaterialTheme.colorScheme.primary
     val highlightedString =
         remember(searchQuery) {
             buildAnnotatedString {
-                append(command.getLabel())
+                append(command.safeGetLabel())
 
                 if (startIndex != -1) {
                     addStyle(
@@ -259,12 +259,12 @@ fun CommandItem(
                 .clickable(
                     enabled = enabled,
                     onClick = {
-                        Settings.last_used_command = command.id
+                        Settings.last_used_command = command.safeId()
                         if (childCommands.isNotEmpty()) {
-                            onNavigateToChildren(command.getChildSearchPlaceholder(), childCommands)
+                            onNavigateToChildren(command.safeGetChildSearchPlaceholder(), childCommands)
                         } else {
                             onDismissRequest()
-                            command.execute(ActionContext(activity!!))
+                            command.safeExecute(ActionContext(activity!!))
                         }
                     },
                 )
@@ -272,11 +272,11 @@ fun CommandItem(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         XedIcon(
-            icon = command.getIcon(),
+            icon = command.safeGetIcon(),
             modifier = Modifier.size(16.dp),
-            contentDescription = command.getLabel(),
+            contentDescription = command.safeGetLabel(),
             tint =
-                if (command is ToggleableCommand && command.isOn()) {
+                if (command is ToggleableCommand && command.safeIsOn()) {
                     MaterialTheme.colorScheme.primary
                 } else LocalContentColor.current,
         )
@@ -291,7 +291,7 @@ fun CommandItem(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,
                     color =
-                        if (command is ToggleableCommand && command.isOn()) {
+                        if (command is ToggleableCommand && command.safeIsOn()) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             Color.Unspecified
@@ -310,7 +310,7 @@ fun CommandItem(
             }
 
             if (!isSubpage) {
-                CommandProvider.getParentCommand(command)?.getLabel()?.let {
+                CommandProvider.getParentCommand(command)?.safeGetLabel()?.let {
                     Text(
                         text = it,
                         maxLines = 1,

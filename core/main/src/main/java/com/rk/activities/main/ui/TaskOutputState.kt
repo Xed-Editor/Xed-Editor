@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rk.extension.api.Task
 import com.rk.extension.api.TaskRegistry
+import com.rk.extension.api.safeIsRunning
 
 object TaskOutputState {
     var expanded by mutableStateOf(false)
@@ -15,8 +16,9 @@ object TaskOutputState {
 
     fun updateActiveTask() {
         val task = focusedTask
-        if (task == null || task !in TaskRegistry.tasks.value || !task.isRunning) {
-            focusedTask = TaskRegistry.tasks.value.lastOrNull { it.isRunning } ?: TaskRegistry.tasks.value.lastOrNull()
+        if (task == null || task !in TaskRegistry.tasks.value || !task.safeIsRunning()) {
+            focusedTask =
+                TaskRegistry.tasks.value.lastOrNull { it.safeIsRunning() } ?: TaskRegistry.tasks.value.lastOrNull()
         }
     }
 }

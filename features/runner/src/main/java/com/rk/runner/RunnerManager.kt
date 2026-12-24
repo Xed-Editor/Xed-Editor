@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
 import com.rk.DefaultScope
 import com.rk.events.Events
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileEntry
 import com.rk.icons.Icon
@@ -29,6 +30,7 @@ object RunnerManager {
 
     @XedExtensionPoint
     fun registerRunner(runner: Runner) {
+        ExtensionCrashHandler.associate(runner)
         if (!_extensionRunners.contains(runner)) {
             _extensionRunners.add(runner)
         }
@@ -49,6 +51,7 @@ object RunnerManager {
     @XedExtensionPoint
     fun unregisterRunner(runner: Runner) {
         _extensionRunners.remove(runner)
+        ExtensionCrashHandler.disassociate(runner)
     }
 
     fun isRunnable(fileEntry: FileEntry?, projectEntry: FileEntry?): Boolean {
@@ -60,13 +63,13 @@ object RunnerManager {
 
         val runners = builtinRunners + extensionRunners + ShellBasedRunners.runners
         runners.forEach { runner ->
-            if (runner.isEnabled()) {
+            if (runner.safeIsEnabled()) {
                 when (runner) {
-                    is FileRunner if fileEntry != null && runner.matcher(fileEntry) -> {
+                    is FileRunner if fileEntry != null && runner.safeMatcher(fileEntry) -> {
                         result.add(runner)
                     }
 
-                    is ProjectRunner if projectEntry != null && runner.matcher(projectEntry) -> {
+                    is ProjectRunner if projectEntry != null && runner.safeMatcher(projectEntry) -> {
                         result.add(runner)
                     }
                 }
@@ -95,36 +98,45 @@ object RunnerManager {
             DefaultScope.launch {
                 beforeRun()
                 val runner = availableRunners.first()
-                if (runner is FileRunner && fileEntry != null) {
-                    runner.run(activity, fileEntry.file)
-                } else if (runner is ProjectRunner && projectEntry != null) {
-                    runner.run(activity, projectEntry.file)
-                }
-                Settings.runs += 1
-                Events.publish(RunnerEvent.RunnerRun(runner))
+                runRunner(activity, runner, fileEntry, projectEntry)
             }
         } else {
             val options = availableRunners.map { runner ->
                 object : RunnableOption {
-                    override val label: String = runner.label
+                    override val label: String
+                        get() = runner.safeLabel()
 
-                    override fun getIcon(context: Context): Icon? = runner.getIcon(context)
+                    override fun getIcon(context: Context): Icon? = runner.safeGetIcon(context)
 
                     override fun run(activity: Activity) {
                         DefaultScope.launch {
                             beforeRun()
-                            if (runner is FileRunner && fileEntry != null) {
-                                runner.run(activity, fileEntry.file)
-                            } else if (runner is ProjectRunner && projectEntry != null) {
-                                runner.run(activity, projectEntry.file)
-                            }
-                            Settings.runs += 1
-                            Events.publish(RunnerEvent.RunnerRun(runner))
+                            runRunner(activity, runner, fileEntry, projectEntry)
                         }
                     }
                 }
             }
             onMultipleRunners.invoke(options)
+        }
+    }
+
+    private suspend fun runRunner(
+        activity: Activity,
+        runner: Runner,
+        fileEntry: FileEntry?,
+        projectEntry: FileEntry?,
+    ) {
+        val ran =
+            when (runner) {
+                is FileRunner if fileEntry != null -> runner.safeRun(activity, fileEntry.file)
+                is ProjectRunner if projectEntry != null -> {
+                    runner.safeRun(activity, projectEntry.file)
+                }
+                else -> false
+            }
+        if (ran) {
+            Settings.runs += 1
+            Events.publish(RunnerEvent.RunnerRun(runner))
         }
     }
 }

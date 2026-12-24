@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
@@ -37,6 +34,7 @@ import com.rk.activities.main.MainActivity
 import com.rk.components.DialogRegistry
 import com.rk.components.GlobalDialogHost
 import com.rk.components.ResponsiveDrawer
+import com.rk.components.XedSnackbarHost
 import com.rk.drawer.DrawerContent
 import com.rk.filetree.FileTreeViewModel
 import com.rk.filetree.WorkspaceFileWatcher
@@ -166,18 +164,10 @@ fun MainActivity.MainContentHost(
                     contentWindowInsets =
                         if (Settings.fullscreen) WindowInsets() else ScaffoldDefaults.contentWindowInsets,
                     snackbarHost = {
-                        SnackbarHost(
+                        XedSnackbarHost(
                             hostState = snackbarHostState,
                             modifier = Modifier.padding(bottom = snackbarBottomPadding),
-                        ) { data ->
-                            Snackbar(
-                                snackbarData = data,
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                actionColor = MaterialTheme.colorScheme.primary,
-                                dismissActionContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        )
                     },
                     modifier = Modifier.nestedScroll(rememberNestedScrollInteropConnection()),
                     topBar = {

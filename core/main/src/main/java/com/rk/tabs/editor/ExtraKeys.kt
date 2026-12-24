@@ -25,6 +25,12 @@ import com.rk.activities.main.MainActivity
 import com.rk.commands.ActionContext
 import com.rk.commands.CommandProvider
 import com.rk.commands.ToggleableCommand
+import com.rk.commands.safeGetIcon
+import com.rk.commands.safeGetLabel
+import com.rk.commands.safeIsEnabled
+import com.rk.commands.safeIsOn
+import com.rk.commands.safeIsSupported
+import com.rk.commands.safeOnLongClick
 import com.rk.components.compose.utils.holdable
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
@@ -47,12 +53,12 @@ fun ExtraKeys(editorTab: EditorTab) {
 
     val commandExtraKeys = commands.map { command ->
         ExtraKey(
-            label = command.getLabel(),
-            icon = if (command.preferText) Icon.TextIcon(command.getLabel()) else command.getIcon(),
-            isOn = command is ToggleableCommand && command.isOn(),
-            enabled = command.isEnabled() && command.isSupported(),
+            label = command.safeGetLabel(),
+            icon = if (command.preferText) Icon.TextIcon(command.safeGetLabel()) else command.safeGetIcon(),
+            isOn = command is ToggleableCommand && command.safeIsOn(),
+            enabled = command.safeIsEnabled() && command.safeIsSupported(),
             repeatOnHold = command.repeatOnHold,
-            onLongClick = { command.onLongClick(ActionContext(MainActivity.instance!!)) },
+            onLongClick = { command.safeOnLongClick(ActionContext(MainActivity.instance!!)) },
             onClick = { command.perform(ActionContext(MainActivity.instance!!)) },
         )
     }

@@ -16,13 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +50,7 @@ import com.rk.activities.settings.snackbarHostStateRef
 import com.rk.components.NextScreenCard
 import com.rk.components.SettingsItem
 import com.rk.components.SingleInputDialog
+import com.rk.components.XedSnackbarHost
 import com.rk.components.compose.preferences.base.PreferenceGroup
 import com.rk.components.compose.preferences.base.PreferenceGroupHeading
 import com.rk.components.compose.preferences.base.PreferenceLayout
@@ -84,7 +83,6 @@ private fun validateTimeoutValue(value: String): String? {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LspServerDetail(navController: NavHostController, server: LspServer) {
     val scope = rememberCoroutineScope()
@@ -188,7 +186,7 @@ fun LspServerDetail(navController: NavHostController, server: LspServer) {
 
     PreferenceLayout(
         label = server.languageName,
-        snackbarHost = { snackbarHostStateRef.get()?.let { SnackbarHost(hostState = it) } },
+        snackbarHost = { snackbarHostStateRef.get()?.let { XedSnackbarHost(hostState = it) } },
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

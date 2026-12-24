@@ -117,7 +117,7 @@ object KeybindingsManager {
     }
 
     fun conflictsWithExisting(keyCombination: KeyCombination, command: Command): Boolean {
-        return keybindMap[keyCombination]?.let { it != command.id } ?: false
+        return keybindMap[keyCombination]?.let { it != command.safeId() } ?: false
     }
 
     fun resetCustomKey(commandId: String) {
@@ -144,16 +144,17 @@ object KeybindingsManager {
         customKeybinds.forEach { (commandId, keyCombination) -> map[keyCombination] = commandId }
 
         for (command in CommandProvider.commandList.value) {
-            if (command.id in customKeybinds) continue
+            val id = command.safeId()
+            if (id in customKeybinds) continue
 
-            command.defaultKeybinds?.let { map[it] = command.id }
+            command.defaultKeybinds?.let { map[it] = id }
         }
 
         return map
     }
 
     fun getKeyCombinationForCommand(command: Command): KeyCombination? {
-        return customKeybinds[command.id] ?: command.defaultKeybinds
+        return customKeybinds[command.safeId()] ?: command.defaultKeybinds
     }
 
     fun handleGlobalEvent(event: KeyEvent, mainActivity: MainActivity): Boolean {
@@ -162,7 +163,7 @@ object KeybindingsManager {
         val keyCombination = KeyCombination.fromEvent(event)
         val commandId = keybindMap[keyCombination] ?: return false
         val command = CommandProvider.getForId(commandId) ?: return false
-        if (!command.isSupported() || !command.isEnabled()) return false
+        if (!command.safeIsSupported() || !command.safeIsEnabled()) return false
 
         // handleEditorEvent will handle editor events
         if (command is EditorCommand) return false
@@ -177,7 +178,7 @@ object KeybindingsManager {
         val keyCombination = KeyCombination.fromEvent(event)
         val commandId = keybindMap[keyCombination] ?: return false
         val command = CommandProvider.getForId(commandId) ?: return false
-        if (!command.isSupported() || !command.isEnabled()) return false
+        if (!command.safeIsSupported() || !command.safeIsEnabled()) return false
 
         // handleGlobalEvent will handle editor events
         if (command !is EditorCommand) return false

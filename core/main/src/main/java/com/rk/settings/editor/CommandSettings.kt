@@ -2,10 +2,13 @@ package com.rk.settings.editor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.commands.ActionContext
 import com.rk.commands.Command
 import com.rk.commands.CommandPalette
 import com.rk.commands.CommandProvider
+import com.rk.commands.safeChildCommands
+import com.rk.commands.safeId
 import com.rk.icons.Icon
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -18,8 +21,8 @@ fun CommandSelectionDialog(
     onDismiss: () -> Unit,
 ) {
     val dialogCommands =
-        CommandProvider.commandList.value.map { command ->
-            val existingCommands = command.childCommands
+        CommandProvider.commandList.collectAsStateWithLifecycle().value.map { command ->
+            val existingCommands = command.safeChildCommands()
             val patchedChildCommands =
                 if (existingCommands.isEmpty()) {
                     emptyList()
@@ -28,14 +31,15 @@ fun CommandSelectionDialog(
                 }
 
             val hasChildCommands = patchedChildCommands.isNotEmpty()
+            val commandId = command.safeId()
             command.copy(
                 childCommands = patchedChildCommands,
                 execute = {
-                    commandIds.add(command.id)
+                    commandIds.add(commandId)
                     saveOrder(commandIds)
                 },
                 isSupported = { true },
-                isEnabled = { !commandIds.contains(command.id) || hasChildCommands },
+                isEnabled = { !commandIds.contains(commandId) || hasChildCommands },
             )
         }
 
@@ -50,32 +54,33 @@ private fun buildAddActions(
 ): List<Command> = buildList {
     add(
         object : Command() {
-            override val id: String = command.id
+            override val id: String = command.safeId()
 
             override fun getLabel(): String = strings.add_parent_command.getString()
 
             override fun execute(context: ActionContext) {
-                commandIds.add(command.id)
+                commandIds.add(id)
                 saveOrder(commandIds)
             }
 
             override val sectionId: Int = 0
 
-            override fun isEnabled(): Boolean = !commandIds.contains(command.id)
+            override fun isEnabled(): Boolean = !commandIds.contains(id)
 
             override fun getIcon(): Icon = Icon.ResourceIcon(drawables.arrow_outward)
         }
     )
     addAll(
-        existingCommands.map { command ->
-            command.copy(
+        existingCommands.map { child ->
+            val childId = child.safeId()
+            child.copy(
                 execute = {
-                    commandIds.add(command.id)
+                    commandIds.add(childId)
                     saveOrder(commandIds)
                 },
-                isEnabled = { !commandIds.contains(command.id) },
+                isEnabled = { !commandIds.contains(childId) },
                 isSupported = { true },
-                sectionId = command.sectionId + 1,
+                sectionId = child.sectionId + 1,
             )
         }
     )

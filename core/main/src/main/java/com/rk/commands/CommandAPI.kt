@@ -5,11 +5,14 @@ import com.rk.activities.main.MainActivity
 import com.rk.activities.main.MainViewModel
 import com.rk.drawer.DrawerViewModel
 import com.rk.editor.Editor
+import com.rk.extension.ExtensionCrashHandler
+import com.rk.extension.runExtensionCatching
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
 import com.rk.icons.Icon
 import com.rk.lsp.LspConnector
 import com.rk.tabs.editor.EditorTab
+import java.util.UUID
 
 data class CommandContext(
     private val mainViewModelProvider: () -> MainViewModel,
@@ -102,10 +105,18 @@ abstract class Command {
 
     /** Executes this command's action, or opens a submenu if [childCommands] are present. */
     fun perform(context: ActionContext) {
-        if (childCommands.isNotEmpty()) {
-            commandContext.mainViewModel.showCommandPaletteWithChildren(getChildSearchPlaceholder(), childCommands)
-        } else {
-            execute(context)
+        runExtensionCatching(
+            target = this,
+            onError = {},
+        ) {
+            if (childCommands.isNotEmpty()) {
+                commandContext.mainViewModel.showCommandPaletteWithChildren(
+                    getChildSearchPlaceholder(),
+                    childCommands,
+                )
+            } else {
+                execute(context)
+            }
         }
     }
 
@@ -125,35 +136,38 @@ abstract class Command {
         repeatOnHold: Boolean = this.repeatOnHold,
         onLongClick: (ActionContext) -> Boolean = { ctx -> this.onLongClick(ctx) },
     ): Command {
-        return object : Command() {
-            override val id: String = id
+        val command =
+            object : Command() {
+                override val id: String = id
 
-            override val prefix: String? = prefix
+                override val prefix: String? = prefix
 
-            override fun getLabel(): String = label()
+                override fun getLabel(): String = label()
 
-            override fun execute(context: ActionContext) = execute(context)
+                override fun execute(context: ActionContext) = execute(context)
 
-            override fun isEnabled(): Boolean = isEnabled()
+                override fun isEnabled(): Boolean = isEnabled()
 
-            override fun isSupported(): Boolean = isSupported()
+                override fun isSupported(): Boolean = isSupported()
 
-            override fun getIcon(): Icon = icon()
+                override fun getIcon(): Icon = icon()
 
-            override val preferText: Boolean = preferText
+                override val preferText: Boolean = preferText
 
-            override val childCommands: List<Command> = childCommands
+                override val childCommands: List<Command> = childCommands
 
-            override fun getChildSearchPlaceholder(): String? = childSearchPlaceholder()
+                override fun getChildSearchPlaceholder(): String? = childSearchPlaceholder()
 
-            override val sectionId: Int = sectionId
+                override val sectionId: Int = sectionId
 
-            override val defaultKeybinds: KeyCombination? = defaultKeybinds
+                override val defaultKeybinds: KeyCombination? = defaultKeybinds
 
-            override val repeatOnHold: Boolean = repeatOnHold
+                override val repeatOnHold: Boolean = repeatOnHold
 
-            override fun onLongClick(context: ActionContext): Boolean = onLongClick(context)
-        }
+                override fun onLongClick(context: ActionContext): Boolean = onLongClick(context)
+            }
+        ExtensionCrashHandler.associate(command, ExtensionCrashHandler.resolveOwner(this))
+        return command
     }
 
     override fun equals(other: Any?): Boolean {
@@ -167,9 +181,44 @@ abstract class Command {
     override fun hashCode(): Int = id.hashCode()
 }
 
+/** Safely reads [Command.id], reporting extension failures instead of crashing the app. */
+fun Command.safeId(): String = runExtensionCatching(target = this, onError = { UUID.randomUUID().toString() }) { id }
+
+/** Safely calls [Command.getLabel], reporting extension failures instead of crashing the app. */
+fun Command.safeGetLabel(): String = runExtensionCatching(target = this, onError = { "" }) { getLabel() }
+
+/** Safely calls [Command.getIcon], reporting extension failures instead of crashing the app. */
+fun Command.safeGetIcon(): Icon = runExtensionCatching(target = this, onError = { Icon.TextIcon("?") }) { getIcon() }
+
+/** Safely calls [Command.isEnabled], reporting extension failures instead of crashing the app. */
+fun Command.safeIsEnabled(): Boolean = runExtensionCatching(target = this, onError = { false }) { isEnabled() }
+
+/** Safely calls [Command.isSupported], reporting extension failures instead of crashing the app. */
+fun Command.safeIsSupported(): Boolean = runExtensionCatching(target = this, onError = { false }) { isSupported() }
+
+/** Safely reads [Command.childCommands], reporting extension failures instead of crashing the app. */
+fun Command.safeChildCommands(): List<Command> =
+    runExtensionCatching(target = this, onError = { emptyList() }) { childCommands }
+
+/** Safely calls [Command.getChildSearchPlaceholder], reporting extension failures instead of crashing the app. */
+fun Command.safeGetChildSearchPlaceholder(): String? =
+    runExtensionCatching(target = this, onError = { null }) { getChildSearchPlaceholder() }
+
+/** Safely calls [Command.onLongClick], reporting extension failures instead of crashing the app. */
+fun Command.safeOnLongClick(context: ActionContext): Boolean =
+    runExtensionCatching(target = this, onError = { false }) { onLongClick(context) }
+
+/** Safely invokes [Command.execute], reporting extension failures instead of crashing the app. */
+fun Command.safeExecute(context: ActionContext) {
+    runExtensionCatching(target = this, onError = {}) { execute(context) }
+}
+
 interface ToggleableCommand {
     fun isOn(): Boolean
 }
+
+/** Safely calls a toggleable command's state getter, reporting extension failures instead of crashing the app. */
+fun ToggleableCommand.safeIsOn(): Boolean = runExtensionCatching(target = this, onError = { false }) { isOn() }
 
 abstract class GlobalCommand : Command()
 

@@ -33,6 +33,7 @@ import com.mohamedrejeb.compose.dnd.reorder.ReorderContainer
 import com.mohamedrejeb.compose.dnd.reorder.ReorderableItem
 import com.mohamedrejeb.compose.dnd.reorder.rememberReorderState
 import com.rk.commands.CommandProvider
+import com.rk.commands.safeId
 import com.rk.components.EditorSettingsItem
 import com.rk.components.InfoBlock
 import com.rk.components.ResetButton
@@ -121,14 +122,15 @@ fun EditExtraKeys(modifier: Modifier = Modifier) {
                     }
 
                     item { PreferenceGroupHeading(heading = stringResource(strings.commands)) }
-                    items(commands, key = { it.id }) { command ->
+                    items(commands, key = { it.safeId() }) { command ->
+                        val commandId = command.safeId()
                         ReorderableItem(
                             state = reorderState,
-                            key = command.id,
-                            data = command.id,
+                            key = commandId,
+                            data = commandId,
                             onDrop = {},
                             onDragEnter = { state ->
-                                val index = commandIds.indexOf(command.id)
+                                val index = commandIds.indexOf(commandId)
                                 if (index == -1) return@ReorderableItem
 
                                 val oldIndex = commandIds.indexOf(state.data)
@@ -148,7 +150,7 @@ fun EditExtraKeys(modifier: Modifier = Modifier) {
                                     },
                                 command = command,
                             ) {
-                                commandIds.remove(command.id)
+                                commandIds.remove(commandId)
                                 saveOrder(commandIds)
                             }
                         }

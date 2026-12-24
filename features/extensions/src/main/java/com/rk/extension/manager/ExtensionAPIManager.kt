@@ -6,13 +6,19 @@ import android.os.Bundle
 import com.rk.DefaultScope
 import com.rk.extension.ExtensionAPI
 import com.rk.extension.extensionManager
+import com.rk.extension.runExtensionCatching
+import com.rk.extension.toCrashInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 object ExtensionAPIManager : Application.ActivityLifecycleCallbacks, CoroutineScope by DefaultScope {
 
     private fun runForAll(block: ExtensionAPI.() -> Unit) {
-        extensionManager.loadedExtensions.value.values.forEach { loaded -> loaded?.api?.block() }
+        val loaded = extensionManager.loadedExtensions.value.entries.toList()
+        for ((extension, loadedExtension) in loaded) {
+            val api = loadedExtension?.api ?: continue
+            runExtensionCatching(owner = extension.toCrashInfo(), onError = {}) { api.block() }
+        }
     }
 
     private fun runForAllAsync(block: ExtensionAPI.() -> Unit) {

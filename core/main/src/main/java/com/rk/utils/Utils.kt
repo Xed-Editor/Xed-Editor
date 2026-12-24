@@ -46,6 +46,7 @@ import com.caverock.androidsvg.SVG
 import com.rk.App.Companion.themeManager
 import com.rk.DefaultScope
 import com.rk.activities.main.ui.snackbarHostStateRef
+import com.rk.components.XedSnackbarVisuals
 import com.rk.extension.ActivityProvider
 import com.rk.file.BuiltinFileType
 import com.rk.file.FileDecorationRegistry
@@ -89,6 +90,27 @@ fun showSnackbar(
     duration: SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite,
     onAction: () -> Unit = {},
     onDismiss: () -> Unit = {},
+): SnackbarController? =
+    showSnackbarInternal(message, actionLabel, withDismissAction, duration, onAction, onDismiss, isError = false)
+
+fun showErrorSnackbar(
+    message: String,
+    actionLabel: String? = null,
+    withDismissAction: Boolean = false,
+    duration: SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite,
+    onAction: () -> Unit = {},
+    onDismiss: () -> Unit = {},
+): SnackbarController? =
+    showSnackbarInternal(message, actionLabel, withDismissAction, duration, onAction, onDismiss, isError = true)
+
+private fun showSnackbarInternal(
+    message: String,
+    actionLabel: String?,
+    withDismissAction: Boolean,
+    duration: SnackbarDuration,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    isError: Boolean,
 ): SnackbarController? {
     val snackbarHost = snackbarHostStateRef.get()
 
@@ -101,10 +123,13 @@ fun showSnackbar(
         DefaultScope.launch(Dispatchers.Main) {
             val result =
                 snackbarHost.showSnackbar(
-                    message = message,
-                    actionLabel = actionLabel,
-                    withDismissAction = withDismissAction,
-                    duration = duration,
+                    XedSnackbarVisuals(
+                        message = message,
+                        actionLabel = actionLabel,
+                        withDismissAction = withDismissAction,
+                        duration = duration,
+                        isError = isError,
+                    )
                 )
             when (result) {
                 SnackbarResult.Dismissed -> onDismiss()

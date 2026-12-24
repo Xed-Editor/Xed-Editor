@@ -6,9 +6,15 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.rk.extension.runExtensionCatching
 
 class ExtensionActivity : ComponentActivity() {
     private var screen: ExtensionScreen? = null
+
+    private inline fun withScreen(crossinline block: ExtensionScreen.() -> Unit) {
+        val screen = screen ?: return
+        runExtensionCatching(target = screen, onError = {}) { screen.block() }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,77 +29,77 @@ class ExtensionActivity : ComponentActivity() {
         }
 
         screen.host = this
-        screen.onCreate(savedInstanceState)
+        withScreen { onCreate(savedInstanceState) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         this.intent = intent
-        screen?.onNewIntent(intent)
+        withScreen { onNewIntent(intent) }
     }
 
     override fun onStart() {
         super.onStart()
-        screen?.onStart()
+        withScreen { onStart() }
     }
 
     override fun onResume() {
         super.onResume()
-        screen?.onResume()
+        withScreen { onResume() }
     }
 
     override fun onPause() {
-        screen?.onPause()
+        withScreen { onPause() }
         super.onPause()
     }
 
     override fun onStop() {
-        screen?.onStop()
+        withScreen { onStop() }
         super.onStop()
     }
 
     override fun onRestart() {
         super.onRestart()
-        screen?.onRestart()
+        withScreen { onRestart() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        screen?.onSaveInstanceState(outState)
+        withScreen { onSaveInstanceState(outState) }
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
-        screen?.onRestoreInstanceState(savedInstanceState)
+        withScreen { onRestoreInstanceState(savedInstanceState) }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        screen?.onConfigurationChanged(newConfig)
+        withScreen { onConfigurationChanged(newConfig) }
     }
 
     override fun onLowMemory() {
         super.onLowMemory()
-        screen?.onLowMemory()
+        withScreen { onLowMemory() }
     }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        screen?.onTrimMemory(level)
+        withScreen { onTrimMemory(level) }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        screen?.onWindowFocusChanged(hasFocus)
+        withScreen { onWindowFocusChanged(hasFocus) }
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        screen?.onUserLeaveHint()
+        withScreen { onUserLeaveHint() }
     }
 
     override fun onDestroy() {
-        screen?.onDestroy()
+        withScreen { onDestroy() }
         intent.getStringExtra(EXTRA_SCREEN_ID)?.let(ExtensionActivityRegistry::unregister)
         super.onDestroy()
     }
