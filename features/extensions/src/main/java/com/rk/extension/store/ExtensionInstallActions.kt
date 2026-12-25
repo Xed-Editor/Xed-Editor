@@ -293,7 +293,7 @@ fun handleInstallResult(
                 errorDialog(
                     activity = activity,
                     title = strings.extension_validation_failed.getString(),
-                    msg = e?.localizedMessage ?: strings.unknown_error.getString(),
+                    msg = e?.stackTraceToString() ?: strings.unknown_error.getString(),
                 )
                 onError()
             }

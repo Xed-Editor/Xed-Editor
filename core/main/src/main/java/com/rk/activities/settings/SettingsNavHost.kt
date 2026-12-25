@@ -42,7 +42,7 @@ import com.rk.settings.lsp.LspServerDetail
 import com.rk.settings.lsp.LspServerLogs
 import com.rk.settings.lsp.LspSettings
 import com.rk.settings.support.Support
-import com.rk.settings.theme.ThemeScreen
+import com.rk.settings.theme.ThemeSettings
 
 @Composable
 fun SettingsNavHost(navController: NavHostController, activity: SettingsActivity) {
@@ -111,7 +111,7 @@ fun SettingsNavHost(navController: NavHostController, activity: SettingsActivity
                     val instanceId = backStackEntry.arguments?.getString("instanceId")!!
                     LspServerLogs(server, instanceId)
                 }
-                composable(SettingsRoutes.Themes.route) { ThemeScreen(navController) }
+                composable(SettingsRoutes.Themes.route) { ThemeSettings(navController) }
 
                 SettingsRegistry.routes.value.forEach { customRoute ->
                     composable(customRoute.route, arguments = customRoute.arguments) { backStackEntry ->

@@ -208,8 +208,11 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
     }
 
     private fun writeCache(dir: File, cache: PackageCache) {
-        val cacheFile = dir.resolve("cache.json")
-        cacheFile.writeText(json.encodeToString(cache))
+        runCatching {
+            val cacheFile = dir.resolve("cache.json")
+            cacheFile.writeText(json.encodeToString(cache))
+        }
+            .onFailure { logError(it) }
     }
 
     suspend fun invalidateSize(extension: Extension) {
@@ -315,7 +318,6 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
                 installExtensionFromDir(tempDir, onScanFindings)
             } catch (e: Exception) {
                 logError(e)
-                errorDialog(e)
                 InstallResult.ValidationFailed(e)
             } finally {
                 tempDir.deleteRecursively()
