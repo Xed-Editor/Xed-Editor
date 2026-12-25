@@ -121,8 +121,9 @@ fun ExtensionLogs(extensionId: String?) {
 
     LogScreen(
         logText = logText,
-        issueTitle = "Extension Logs: ${extension?.name ?: id}",
+        issueTitle = "Extension Error Report",
         copyLabel = "extension_logs",
+        reportRepository = extension?.repository,
     ) {
         LogLevelDropdown(logLevel) { logLevel = it }
 

@@ -45,8 +45,10 @@ import com.rk.search.EditorSearchPanel
 import com.rk.tabs.editor.CodeEditorState
 import com.rk.theme.GitColorScheme
 import com.rk.theme.XedTheme
+import com.rk.utils.SourceCodeProvider
 import com.rk.utils.copyToClipboard
 import com.rk.utils.dialogRes
+import com.rk.utils.openUrl
 import java.lang.ref.WeakReference
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -59,6 +61,7 @@ fun LogScreen(
     logText: String,
     issueTitle: String,
     copyLabel: String,
+    reportRepository: String? = null,
     flow: Flow<String>? = null,
     toolbarButtons: @Composable RowScope.() -> Unit,
 ) {
@@ -112,7 +115,12 @@ fun LogScreen(
                                 onClick = {
                                     runCatching {
                                         val currentText = editorState.editor.get()?.text
-                                        reportLogs(currentText?.toString() ?: logText, issueTitle, copyLabel)
+                                        reportLogs(
+                                            logText = currentText?.toString() ?: logText,
+                                            issueTitle = issueTitle,
+                                            copyLabel = copyLabel,
+                                            repository = reportRepository,
+                                        )
                                     }
                                         .onFailure { logErrorOrExit(it) }
                                 }
@@ -195,11 +203,22 @@ fun LogScreen(
     }
 }
 
-private fun reportLogs(logText: String, issueTitle: String, copyLabel: String) {
+private fun reportLogs(logText: String, issueTitle: String, copyLabel: String, repository: String?) {
     val context = SettingsActivity.instance!!
 
+    val baseUrl =
+        if (!repository.isNullOrEmpty()) {
+            repository.removeSuffix("/")
+        } else {
+            "https://github.com/Xed-Editor/Xed-Editor"
+        }
+    if (SourceCodeProvider.fromUrl(baseUrl) != SourceCodeProvider.GitHub) {
+        context.openUrl(baseUrl)
+        return
+    }
+
     val encodedTitle = URLEncoder.encode(issueTitle, StandardCharsets.UTF_8.toString())
-    val urlStart = "https://github.com/Xed-Editor/Xed-Editor/issues/new?title=$encodedTitle&body="
+    val urlStart = "$baseUrl/issues/new?title=$encodedTitle&body="
     val url = urlStart + URLEncoder.encode("```log \n${logText}\n ```", StandardCharsets.UTF_8.toString())
     if (url.length > 2048) {
         val trimmedUrl =
