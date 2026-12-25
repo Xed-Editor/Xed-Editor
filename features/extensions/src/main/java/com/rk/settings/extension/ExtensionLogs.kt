@@ -117,7 +117,9 @@ fun ExtensionLogs(extensionId: String?) {
         }
     val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
     val isInstalled = extension != null && extensionManager.isInstalled(id)
-    val isRestarting = extensionManager.isRestarting
+
+    val restartingExtensions by extensionManager.restartingExtensions.collectAsStateWithLifecycle()
+    val isRestarting = restartingExtensions.contains(id)
 
     LogScreen(
         logText = logText,

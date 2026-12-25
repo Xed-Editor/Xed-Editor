@@ -236,7 +236,8 @@ class ExtensionStoreSection : CatalogSection() {
         }
 
         val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
-        val isRestarting = extensionManager.isRestarting
+        val restartingExtensions by extensionManager.restartingExtensions.collectAsStateWithLifecycle()
+        val isRestarting = restartingExtensions.contains(extension.id)
 
         if (extension.id in crashedExtensions || isRestarting) {
             FilledIconButton(

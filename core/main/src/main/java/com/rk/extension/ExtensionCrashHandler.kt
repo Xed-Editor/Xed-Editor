@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import com.rk.activities.settings.SettingsActivity
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.extension.api.RestrictedAPI
 import com.rk.extension.api.logError
 import com.rk.extension.model.ExtensionId
 import com.rk.resources.getFilledString
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 
 /** Metadata about the extension that owns a piece of code or a registered object. */
+@RestrictedAPI
 data class ExtensionCrashInfo(
     val id: ExtensionId,
     val name: String,
@@ -135,6 +137,7 @@ object ExtensionCrashHandler {
     }
 
     /** Reports [error] as an extension crash if it can be attributed to an extension. */
+    @RestrictedAPI
     fun handleCrash(error: Throwable): Boolean {
         val owner = findOwner(error) ?: return false
         handleCrash(owner, error)
@@ -145,6 +148,7 @@ object ExtensionCrashHandler {
      * Reports [error] as a crash of [owner], disables the owning extension and shows an error snackbar that can open
      * the extension's detail screen.
      */
+    @RestrictedAPI
     fun handleCrash(owner: ExtensionCrashInfo, error: Throwable) {
         if (!reportedCrashes.add(owner.id)) {
             // Subsequent errors produced while the extension is being torn down are still swallowed instead of

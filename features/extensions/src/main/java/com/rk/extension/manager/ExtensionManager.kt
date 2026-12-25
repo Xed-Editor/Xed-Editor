@@ -2,9 +2,6 @@ package com.rk.extension.manager
 
 import android.app.Application
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import com.rk.DefaultScope
@@ -82,7 +79,8 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
     private val _crashedExtensions = MutableStateFlow<Set<ExtensionId>>(emptySet())
     val crashedExtensions: StateFlow<Set<ExtensionId>> = _crashedExtensions.asStateFlow()
 
-    var isRestarting by mutableStateOf(false)
+    private val _restartingExtensions = MutableStateFlow<Set<ExtensionId>>(emptySet())
+    val restartingExtensions: StateFlow<Set<ExtensionId>> = _restartingExtensions.asStateFlow()
 
     init {
         _crashedExtensions.value = disabledPrefs.all.filterValues { it == true }.keys
@@ -133,7 +131,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
      */
     suspend fun respawnExtension(extensionId: ExtensionId): Result<ExtensionAPI> =
         try {
-            isRestarting = true
+            _restartingExtensions.update { it + extensionId }
             withContext(Dispatchers.IO) {
                 val extension =
                     installedExtensions.value[extensionId]
@@ -146,7 +144,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
                 extension.load(context, LoadScenario.NONE).onExtensionFailure(extension)
             }
         } finally {
-            isRestarting = false
+            _restartingExtensions.update { it - extensionId }
         }
 
     /** Handles an extension crash reported by [ExtensionCrashHandler] from any thread. */
