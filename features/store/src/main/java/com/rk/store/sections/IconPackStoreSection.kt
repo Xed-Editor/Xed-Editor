@@ -147,10 +147,10 @@ private fun installIconPack(id: String, name: String, action: PackageActionConte
 
             if (file != null) {
                 success = iconPackManager.installIconPack(file) != null
-                if (!success) errorMsg = "Failed to install icon pack"
+                if (!success) errorMsg = strings.failed_icon_pack_install.getString()
                 file.delete()
             } else {
-                errorMsg = "Download failed"
+                errorMsg = strings.download_failed.getString()
             }
         } catch (e: Exception) {
             errorMsg = e.message ?: strings.unknown_err.getString()

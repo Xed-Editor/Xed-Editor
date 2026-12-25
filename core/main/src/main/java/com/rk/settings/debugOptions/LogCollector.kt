@@ -18,59 +18,68 @@ enum class LogLevel(val labelRes: Int, val value: Int) {
     DEBUG(strings.debug, 5),
 }
 
-data class LogEntry(val level: LogLevel, val message: String, val timestamp: Long = System.currentTimeMillis())
+data class LogEntry(
+    val level: LogLevel,
+    val message: String,
+    val timestamp: Long = System.currentTimeMillis(),
+    val tag: String? = null,
+)
 
 object LogCollector {
     private val _logs = MutableStateFlow<List<LogEntry>>(emptyList())
     val logs: StateFlow<List<LogEntry>> = _logs.asStateFlow()
 
-    fun reportDebug(message: String, extensionId: String? = null) {
+    fun reportDebug(message: String, tag: String? = null) {
         appendEntry(
             LogEntry(
-                LogLevel.DEBUG,
-                buildMessage(message, extensionId),
+                level = LogLevel.DEBUG,
+                message = buildMessage(message, tag),
+                tag = tag,
             ),
-            extensionId,
+            tag = tag,
         )
     }
 
-    fun reportInfo(message: String, extensionId: String? = null) {
+    fun reportInfo(message: String, tag: String? = null) {
         appendEntry(
             LogEntry(
                 LogLevel.INFO,
-                buildMessage(message, extensionId),
+                buildMessage(message, tag),
+                tag = tag,
             ),
-            extensionId,
+            tag,
         )
     }
 
-    fun reportWarn(message: String, extensionId: String? = null) {
+    fun reportWarn(message: String, tag: String? = null) {
         appendEntry(
             LogEntry(
                 LogLevel.WARN,
-                buildMessage(message, extensionId),
+                buildMessage(message, tag),
+                tag = tag,
             ),
-            extensionId,
+            tag,
         )
     }
 
-    fun reportError(message: String, extensionId: String? = null) {
+    fun reportError(message: String, tag: String? = null) {
         appendEntry(
             LogEntry(
                 LogLevel.ERROR,
-                buildMessage(message, extensionId),
+                buildMessage(message, tag),
+                tag = tag,
             ),
-            extensionId,
+            tag,
         )
     }
 
-    private fun buildMessage(message: String, extensionId: String? = null): String {
-        return extensionId?.let { "[${extensionId}] $message" } ?: message
+    private fun buildMessage(message: String, tag: String? = null): String {
+        return tag?.let { "[${tag}] $message" } ?: message
     }
 
-    private fun appendEntry(logEntry: LogEntry, extensionId: String? = null) {
+    private fun appendEntry(logEntry: LogEntry, tag: String? = null) {
         _logs.update { (it + logEntry).takeLast(Settings.app_log_limit) }
-        DefaultScope.launch { Events.publish(AppEvent.LogEntryWritten(logEntry, extensionId)) }
+        DefaultScope.launch { Events.publish(AppEvent.LogEntryWritten(logEntry, tag)) }
     }
 
     fun clearLogs() {

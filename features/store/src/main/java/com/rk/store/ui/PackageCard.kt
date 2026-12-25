@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -48,6 +49,7 @@ import com.rk.theme.Typography
 @Composable
 fun PackageCard(
     pkg: Package,
+    navController: NavController,
     modifier: Modifier = Modifier,
     installState: InstallState = InstallState.Idle,
     onInstallClick: suspend () -> Unit,
@@ -59,11 +61,21 @@ fun PackageCard(
     val downloadProgress by StoreManager.downloadProgress.collectAsStateWithLifecycle()
 
     val outdatedClient = pkg.isOutdatedClient()
+    val section = StoreRegistry.sectionFor(pkg.type)
+    val titleColor = section?.packageTitleColor(pkg) ?: MaterialTheme.colorScheme.onSurface
 
     PreferenceTemplate(
         modifier = modifier.fillMaxWidth().clickable(onClick = { onClick(pkg) }),
         startWidget = { PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 48.dp) },
-        title = { Text(text = pkg.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = {
+            Text(
+                text = pkg.name,
+                color = titleColor,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         description = {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -87,7 +99,7 @@ fun PackageCard(
                         )
                     }
 
-                    StoreRegistry.sectionFor(pkg.type)?.StatusBadge(pkg)
+                    section?.StatusBadge(pkg, navController)
                 }
 
                 val progress = downloadProgress[pkg.id]

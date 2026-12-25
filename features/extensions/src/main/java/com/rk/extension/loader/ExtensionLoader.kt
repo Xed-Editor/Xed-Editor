@@ -12,6 +12,7 @@ import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.ExtensionEvent
 import com.rk.extension.InstallResult
 import com.rk.extension.LocalExtension
+import com.rk.extension.api.logInfo
 import com.rk.extension.api.logWarn
 import com.rk.extension.extensionManager
 import com.rk.extension.manager.ExtensionManager
@@ -53,6 +54,8 @@ suspend fun LocalExtension.load(
     application: Application,
     loadScenario: LoadScenario,
 ): Result<ExtensionAPI> {
+    id.logInfo("Loading extension (scenario $loadScenario)...")
+
     if (isMainThread()) {
         return Result.failure(
             IllegalStateException(

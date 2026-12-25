@@ -13,25 +13,23 @@ import com.rk.extension.api.XedExtensionPoint
  * disabled.
  */
 object StoreRegistry {
-    private val _sections = mutableStateListOf<StoreSection>()
-
     /** Sections in display order: contributed sections first, then the built-in ones. */
     val sections: List<StoreSection>
-        get() = _sections
+        field = mutableStateListOf<StoreSection>()
 
     @XedExtensionPoint
     fun register(section: StoreSection) {
-        if (_sections.none { it.id == section.id }) {
-            _sections.add(0, section)
+        if (sections.none { it.id == section.id }) {
+            sections.add(0, section)
         }
     }
 
     @XedExtensionPoint
     fun unregister(section: StoreSection) {
-        _sections.remove(section)
+        sections.remove(section)
     }
 
-    fun sectionFor(type: PackageType): StoreSection? = _sections.firstOrNull { it.type == type }
+    fun sectionFor(type: PackageType): StoreSection? = sections.firstOrNull { it.type == type }
 
-    fun sectionForId(id: String): StoreSection? = _sections.firstOrNull { it.id == id }
+    fun sectionForId(id: String): StoreSection? = sections.firstOrNull { it.id == id }
 }

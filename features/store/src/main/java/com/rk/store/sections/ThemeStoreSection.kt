@@ -152,10 +152,10 @@ private fun installTheme(id: String, name: String, action: PackageActionContext)
 
             if (file != null) {
                 success = themeManager.installTheme(file) != null
-                if (!success) errorMsg = "Failed to install theme"
+                if (!success) errorMsg = strings.failed_theme_install.getString()
                 file.delete()
             } else {
-                errorMsg = "Download failed"
+                errorMsg = strings.download_failed.getString()
             }
         } catch (e: Exception) {
             errorMsg = e.message ?: strings.unknown_err.getString()

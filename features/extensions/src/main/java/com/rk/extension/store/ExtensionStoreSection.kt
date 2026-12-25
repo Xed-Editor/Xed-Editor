@@ -1,17 +1,20 @@
 package com.rk.extension.store
 
 import android.os.Build
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -31,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.rk.App
+import com.rk.DefaultScope
 import com.rk.activities.settings.SettingsRoutes
 import com.rk.activities.settings.StoreCategories
 import com.rk.common.PackageType
@@ -48,6 +53,7 @@ import com.rk.extension.UpdatableExtension
 import com.rk.extension.extensionManager
 import com.rk.packages.model.Package
 import com.rk.resources.drawables
+import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.extension.ExtensionDialogManager
 import com.rk.settings.extension.ExtensionDialogRenderer
@@ -59,6 +65,7 @@ import com.rk.store.ui.PackageCatalogBody
 import com.rk.theme.Typography
 import com.rk.utils.toast
 import java.io.File
+import kotlinx.coroutines.launch
 
 private enum class ExtensionSortOptions(val stringRes: Int) {
     NAME(strings.name),
@@ -118,11 +125,9 @@ class ExtensionStoreSection : CatalogSection() {
     }
 
     override fun settingsRoute(pkg: Package): String? =
-        if (pkg.hasSettings && isInstalled(pkg.id)) {
+        if (pkg.hasSettings) {
             "${SettingsRoutes.ExtensionSettings.route}/${pkg.id}"
-        } else {
-            null
-        }
+        } else null
 
     override fun install(pkg: Package, action: PackageActionContext) {
         val extension = pkg as? Extension ?: return
@@ -149,49 +154,104 @@ class ExtensionStoreSection : CatalogSection() {
 
     @Composable
     override fun DetailActions(pkg: Package, navController: NavController, scope: RowScope) {
-        val route = settingsRoute(pkg) ?: return
+        val extension = pkg as? Extension ?: return
+        val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
+        val isCrashed = extension.id in crashedExtensions
 
-        IconButton(onClick = { navController.navigate(route) }) {
+        IconButton(onClick = { navController.navigate(logsRoute(extension.id)) }) {
+            BadgedBox(
+                badge = {
+                    if (isCrashed) {
+                        Badge(containerColor = MaterialTheme.colorScheme.error)
+                    }
+                }
+            ) {
+                Icon(
+                    painter = painterResource(drawables.logs),
+                    contentDescription = stringResource(strings.view_logs),
+                )
+            }
+        }
+
+        val route = settingsRoute(pkg) ?: return
+        val isInstalled = isInstalled(pkg.id)
+
+        IconButton(onClick = { navController.navigate(route) }, enabled = isInstalled && !isCrashed) {
             Icon(painter = painterResource(drawables.settings), contentDescription = stringResource(strings.settings))
         }
     }
 
     @Composable
-    override fun StatusBadge(pkg: Package) {
-        val extension = pkg as? Extension ?: return
+    override fun packageTitleColor(pkg: Package): Color {
+        val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
+        return if (pkg.id in crashedExtensions) {
+            MaterialTheme.colorScheme.error
+        } else {
+            super.packageTitleColor(pkg)
+        }
+    }
 
-        var crashed by remember(pkg.id) { mutableStateOf(extensionManager.isExtensionCrashed(extension)) }
-        if (!crashed) return
+    @Composable
+    override fun StatusBadge(pkg: Package, navController: NavController) {
+        val extension = pkg as? Extension ?: return
+        val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
+        if (extension.id !in crashedExtensions) return
 
         Text(
-            text = " • ${stringResource(strings.disabled_crashed)}",
-            style = Typography.labelMedium,
+            text = " • ${stringResource(strings.status_crashed)}",
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.error,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier.padding(start = 2.dp).clickable {
-                    extensionManager.setExtensionCrashed(extension, false)
-                    toast("Re-enabled extension. Restart the app for changes to take effect.")
-                    crashed = false
-                },
+            modifier = Modifier.padding(start = 2.dp),
         )
     }
+
+    private fun logsRoute(extensionId: String): String = "${SettingsRoutes.ExtensionLogs.route}/$extensionId"
 
     @Composable
     override fun ActionExtras(pkg: Package, action: PackageActionContext) {
         val extension = pkg as? Extension ?: return
         val recommendations = getRecommendations(extension)
-        if (recommendations.isEmpty()) return
 
-        FilledIconButton(
-            onClick = { dialogManager.showRecommendations(extension, recommendations) },
-            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-        ) {
-            Icon(
-                painter = painterResource(drawables.widgets),
-                contentDescription = stringResource(strings.recommendations),
-            )
+        if (recommendations.isNotEmpty()) {
+            FilledIconButton(
+                onClick = { dialogManager.showRecommendations(extension, recommendations) },
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(
+                    painter = painterResource(drawables.widgets),
+                    contentDescription = stringResource(strings.recommendations),
+                )
+            }
+        }
+
+        val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
+        val isRestarting = extensionManager.isRestarting
+
+        if (extension.id in crashedExtensions || isRestarting) {
+            FilledIconButton(
+                onClick = {
+                    DefaultScope.launch {
+                        val result = extensionManager.respawnExtension(extension.id)
+                        result.fold(
+                            onSuccess = { toast(strings.extension_restarted) },
+                            onFailure = { toast(it.message ?: strings.unknown_error.getString()) },
+                        )
+                    }
+                },
+                enabled = !isRestarting,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                if (isRestarting) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 3.dp)
+                } else {
+                    Icon(
+                        painter = painterResource(drawables.restart),
+                        contentDescription = stringResource(strings.respawn_ext),
+                    )
+                }
+            }
         }
     }
 

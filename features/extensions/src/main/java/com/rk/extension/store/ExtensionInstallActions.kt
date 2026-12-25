@@ -182,7 +182,7 @@ private suspend fun installExtension(
 
             downloadedFile = file
             if (file == null) {
-                errorMsg = "Download failed"
+                errorMsg = strings.download_failed.getString()
                 withContext(Dispatchers.Main) { errorDialog(action.activity, msg = errorMsg) }
                 return@withContext false
             }
@@ -200,14 +200,14 @@ private suspend fun installExtension(
                     is InstallResult.Success -> {
                         result.extension
                             .loadAfterInstall(result, action.activity)
-                            .onFailure { errorMsg = it.message ?: "Failed to load extension" }
+                            .onFailure { errorMsg = it.message ?: strings.failed_ext_load.getString() }
                             .onSuccess { success = true }
                     }
 
                     is InstallResult.Cancelled -> {}
 
                     else -> {
-                        errorMsg = "Failed to install extension"
+                        errorMsg = strings.failed_ext_install.getString()
                     }
                 }
             } finally {
@@ -283,17 +283,17 @@ fun handleInstallResult(
             if (e is MissingFieldException) {
                 val fields = e.missingFields.joinToString("\n") { "• $it" }
                 dialogRes(
-                    SettingsActivity.instance,
-                    strings.extension_validation_failed.getString(),
-                    strings.manifest_missing_fields.getFilledString(fields),
+                    activity = SettingsActivity.instance,
+                    title = strings.extension_validation_failed.getString(),
+                    msg = strings.manifest_missing_fields.getFilledString(fields),
                     cancelable = false,
                 )
                 onError()
             } else {
                 errorDialog(
-                    activity,
-                    e?.localizedMessage ?: strings.unknown_error.getString(),
-                    strings.extension_validation_failed.getString(),
+                    activity = activity,
+                    title = strings.extension_validation_failed.getString(),
+                    msg = e?.localizedMessage ?: strings.unknown_error.getString(),
                 )
                 onError()
             }
@@ -302,9 +302,9 @@ fun handleInstallResult(
         is InstallResult.ScanRejected -> {
             val details = result.findings.filter { it.isBlocking }.joinToString("\n") { "• ${it.message}" }
             errorDialog(
-                activity,
-                details.ifBlank { strings.security_scan_blocked.getString() },
-                strings.security_scan.getString(),
+                activity = activity,
+                title = strings.security_scan.getString(),
+                msg = details.ifBlank { strings.security_scan_blocked.getString() },
             )
             onError()
         }

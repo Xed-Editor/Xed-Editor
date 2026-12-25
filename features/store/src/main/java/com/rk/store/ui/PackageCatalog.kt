@@ -62,6 +62,7 @@ fun PackageCatalogBody(
             key(pkg.id) {
                 PackageCard(
                     pkg = pkg,
+                    navController = navController,
                     installState = rememberPackageInstallState(pkg),
                     onInstallClick = { runPackageInstallAction(pkg, action) },
                     onUninstallClick = { runPackageUninstallAction(pkg, action) },

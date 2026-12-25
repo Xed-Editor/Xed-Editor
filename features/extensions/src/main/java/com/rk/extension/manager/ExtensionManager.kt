@@ -2,6 +2,9 @@ package com.rk.extension.manager
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import com.rk.DefaultScope
@@ -18,6 +21,9 @@ import com.rk.extension.LocalExtension
 import com.rk.extension.StoreExtension
 import com.rk.extension.UpdatableExtension
 import com.rk.extension.findExtensionApk
+import com.rk.extension.loader.LoadScenario
+import com.rk.extension.loader.load
+import com.rk.extension.loader.onExtensionFailure
 import com.rk.extension.model.ExtensionId
 import com.rk.extension.model.ExtensionManifest
 import com.rk.extension.scanner.ExtensionScanner
@@ -43,7 +49,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 private val Context.localDir: File
@@ -72,12 +77,22 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
 
     private val disabledPrefs by lazy { context.getSharedPreferences("disabled_extensions", Context.MODE_PRIVATE) }
 
-    fun isExtensionCrashed(extension: Extension): Boolean {
-        return disabledPrefs.getBoolean(extension.id, false)
+    private val _crashedExtensions = MutableStateFlow<Set<ExtensionId>>(emptySet())
+    val crashedExtensions: StateFlow<Set<ExtensionId>> = _crashedExtensions.asStateFlow()
+
+    var isRestarting by mutableStateOf(false)
+
+    init {
+        _crashedExtensions.value = disabledPrefs.all.filterValues { it == true }.keys
     }
+
+    fun isExtensionCrashed(extension: Extension): Boolean = isExtensionCrashed(extension.id)
+
+    fun isExtensionCrashed(extensionId: ExtensionId): Boolean = extensionId in _crashedExtensions.value
 
     fun setExtensionCrashed(extension: Extension, disabled: Boolean) {
         disabledPrefs.edit { putBoolean(extension.id, disabled) }
+        _crashedExtensions.update { if (disabled) it + extension.id else it - extension.id }
         if (disabled) {
             launch { Events.publish(ExtensionEvent.Crashed(extension)) }
         } else {
@@ -96,6 +111,38 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
         _loadedExtensions.update { it - extension }
     }
 
+    /** Unloads the currently running instance of [extension], if any, before loading it again. */
+    private fun unloadExtension(extension: LocalExtension) {
+        val loaded = loadedExtensions.value[extension] ?: return
+        runCatching { loaded.api.onDispose() }
+            .onFailure { logError(it, "Extension '${extension.name}' failed in onDispose while restarting") }
+        loaded.scope.cancel()
+        _loadedExtensions.update { it - extension }
+    }
+
+    /**
+     * Re-enables and restarts a single installed extension.
+     *
+     * Clears any crash state, disposes the currently loaded instance and loads the extension again.
+     */
+    suspend fun respawnExtension(extensionId: ExtensionId): Result<ExtensionAPI> =
+        try {
+            isRestarting = true
+            withContext(Dispatchers.IO) {
+                val extension =
+                    installedExtensions.value[extensionId]
+                        ?: return@withContext Result.failure(
+                            IllegalStateException("Extension '$extensionId' is not installed")
+                        )
+
+                unloadExtension(extension)
+                setExtensionCrashed(extension, false)
+                extension.load(context, LoadScenario.NONE).onExtensionFailure(extension)
+            }
+        } finally {
+            isRestarting = false
+        }
+
     /** Handles an extension crash reported by [ExtensionCrashHandler] from any thread. */
     fun handleExtensionCrash(info: ExtensionCrashInfo) {
         installedExtensions.value[info.id]?.let(::handleExtensionCrash)
@@ -104,6 +151,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
     internal fun forgetExtension(extensionId: ExtensionId) {
         _installedExtensions.update { it - extensionId }
         disabledPrefs.edit { remove(extensionId) }
+        _crashedExtensions.update { it - extensionId }
         ExtensionCrashHandler.clearCrashState(extensionId)
     }
 
@@ -232,7 +280,6 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
             }
         }
 
-    @OptIn(ExperimentalSerializationApi::class)
     internal fun validateExtensionDir(dir: File): Result<ExtensionManifest> {
         val extensionJson = dir.resolve("manifest.json")
         if (!extensionJson.exists()) {
@@ -379,6 +426,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
 
                 context.compiledDexDir().deleteWithPackageName(extension.manifest.id)
                 disabledPrefs.edit { remove(extensionId) }
+                _crashedExtensions.update { it - extensionId }
                 ExtensionCrashHandler.clearCrashState(extensionId)
 
                 Result.success(Unit)

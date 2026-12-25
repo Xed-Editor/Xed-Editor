@@ -18,6 +18,7 @@ import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.SettingsRegistry
+import com.rk.settings.extension.ExtensionLogs
 import com.rk.settings.extension.ExtensionSettings
 import com.rk.store.StoreRegistry
 import com.rk.store.ui.PackageDetail
@@ -64,16 +65,22 @@ class ExtensionFeature : Feature {
 
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionDetail.route}/{extensionId}") { navController, backStackEntry ->
-                val extensionId = backStackEntry.arguments?.getString("extensionId")
+                val extensionId = backStackEntry.arguments?.getString("tag")
                 val extension = extensionId?.let { extensionManager.getExtension(it) }
                 PackageDetail(extension, navController)
             }
         )
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionSettings.route}/{extensionId}") { _, backStackEntry ->
-                val extensionId = backStackEntry.arguments?.getString("extensionId")
+                val extensionId = backStackEntry.arguments?.getString("tag")
                 val extension = extensionId?.let { extensionManager.installedExtensions.value[it] }
                 ExtensionSettings(extension)
+            }
+        )
+        routes.add(
+            DynamicRoute("${SettingsRoutes.ExtensionLogs.route}/{extensionId}") { _, backStackEntry ->
+                val extensionId = backStackEntry.arguments?.getString("tag")
+                ExtensionLogs(extensionId)
             }
         )
 

@@ -4,11 +4,12 @@ import android.app.Activity
 import android.content.Intent
 import com.rk.activities.settings.SettingsActivity
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.extension.api.logError
+import com.rk.extension.model.ExtensionId
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.utils.application
-import com.rk.utils.logError
 import com.rk.utils.showErrorSnackbar
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -18,7 +19,7 @@ import kotlinx.coroutines.CancellationException
 
 /** Metadata about the extension that owns a piece of code or a registered object. */
 data class ExtensionCrashInfo(
-    val id: String,
+    val id: ExtensionId,
     val name: String,
 )
 
@@ -151,11 +152,11 @@ object ExtensionCrashHandler {
             return
         }
 
-        logError(error, "Extension '${owner.id}' crashed")
+        owner.id.logError(error, "Extension crashed")
         try {
             onExtensionCrash?.invoke(owner)
         } catch (t: Throwable) {
-            logError(t, "Failed to handle extension crash for ${owner.id}")
+            owner.id.logError(t, "Failed to handle extension crash")
         }
 
         showErrorSnackbar(
@@ -175,8 +176,7 @@ object ExtensionCrashHandler {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             }
-        runCatching { context.startActivity(intent) }
-            .onFailure { logError(it, "Failed to open details for extension '$extensionId'") }
+        runCatching { context.startActivity(intent) }.onFailure { extensionId.logError(it, "Failed to open details") }
     }
 
     /** Clears the reported state so a re-enabled/reloaded extension can crash again and be reported. */

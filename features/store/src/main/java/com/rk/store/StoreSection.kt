@@ -5,10 +5,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import com.rk.common.PackageType
 import com.rk.packages.InstallState
@@ -98,7 +100,10 @@ interface StoreSection {
     fun settingsRoute(pkg: Package): String? = null
 
     /** Extra status shown next to the version, e.g. "disabled after a crash". */
-    @Composable fun StatusBadge(pkg: Package) {}
+    @Composable fun StatusBadge(pkg: Package, navController: NavController) {}
+
+    /** Color of the package name shown in lists and on the detail screen. */
+    @Composable fun packageTitleColor(pkg: Package): Color = MaterialTheme.colorScheme.onSurface
 
     /** Extra actions in the detail screen's top bar. */
     @Composable fun DetailActions(pkg: Package, navController: NavController, scope: RowScope) {}
