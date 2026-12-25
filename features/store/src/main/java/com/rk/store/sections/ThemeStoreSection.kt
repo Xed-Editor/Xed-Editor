@@ -30,6 +30,7 @@ import com.rk.store.ui.PackageCatalogBody
 import com.rk.store.ui.StoreSearchBar
 import com.rk.store.ui.applyPackageFilter
 import com.rk.theme.ThemePackage
+import com.rk.theme.UpdatableTheme
 import com.rk.utils.dialogRes
 import com.rk.utils.errorDialog
 import com.rk.utils.toast
@@ -75,9 +76,19 @@ class ThemeStoreSection : CatalogSection() {
         if (pkg is ThemePackage) themeManager.invalidateSize(pkg)
     }
 
-    override fun install(pkg: Package, action: PackageActionContext) = installTheme(pkg.id, pkg.name, action)
+    @Composable
+    override fun installState(pkg: Package): InstallState {
+        val localThemes by themeManager.localThemes.collectAsStateWithLifecycle()
+        val storeThemes by themeManager.storeThemes.collectAsStateWithLifecycle()
+        val installed = localThemes[pkg.id] ?: return InstallState.Idle
+        return installStateOf(storeThemes[pkg.id]?.let { UpdatableTheme(installed, it) } ?: installed)
+    }
 
-    override fun update(pkg: Package, action: PackageActionContext) = installTheme(pkg.id, pkg.name, action)
+    override fun install(pkg: Package, action: PackageActionContext) =
+        installTheme(pkg.id, pkg.name, InstallState.Installing, action)
+
+    override fun update(pkg: Package, action: PackageActionContext) =
+        installTheme(pkg.id, pkg.name, InstallState.Updating, action)
 
     override fun uninstall(pkg: Package, action: PackageActionContext) {
         dialogRes(
@@ -87,8 +98,12 @@ class ThemeStoreSection : CatalogSection() {
             okRes = strings.uninstall,
             onOk = {
                 action.scope.launch(Dispatchers.Main) {
-                    themeManager.uninstallTheme(pkg.id)
-                    action.updateInstallState(InstallState.Idle)
+                    action.updateInstallState(pkg.id, InstallState.Uninstalling)
+                    try {
+                        themeManager.uninstallTheme(pkg.id)
+                    } finally {
+                        action.clearInstallState(pkg.id)
+                    }
                 }
             },
             onCancel = {},
@@ -135,7 +150,8 @@ private fun ThemeCatalog(section: StoreSectionContext, loadState: CatalogLoadSta
     )
 }
 
-private fun installTheme(id: String, name: String, action: PackageActionContext) {
+private fun installTheme(id: String, name: String, installState: InstallState, action: PackageActionContext) {
+    action.updateInstallState(id, installState)
     DefaultScope.launch(Dispatchers.IO) {
         var errorMsg: String? = null
         var success = false
@@ -160,9 +176,8 @@ private fun installTheme(id: String, name: String, action: PackageActionContext)
         } catch (e: Exception) {
             errorMsg = e.message ?: strings.unknown_err.getString()
         } finally {
-            StoreManager.clearInstall(id)
-
             withContext(Dispatchers.Main) {
+                action.clearInstallState(id)
                 if (success) {
                     showDownloadNotification(action.context, id, name, 1f, isFinished = true)
                     applyThemeAfterInstall(id)

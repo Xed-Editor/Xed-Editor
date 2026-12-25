@@ -14,7 +14,6 @@ import com.rk.extension.loader.loadAfterInstall
 import com.rk.extension.model.ExtensionId
 import com.rk.extension.scanner.ScanApproval
 import com.rk.packages.InstallState
-import com.rk.packages.StoreManager
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -68,11 +67,12 @@ fun requestExtensionInstall(
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
 ) {
-    action.updateInstallState(InstallState.Installing)
+    action.updateInstallState(extension.id, InstallState.Installing)
     DefaultScope.launch {
-        val success = installExtension(extension, action, dialogManager, InstallState.Installing)
-        withContext(Dispatchers.Main) {
-            action.updateInstallState(if (success) InstallState.Installed else InstallState.Idle)
+        try {
+            installExtension(extension, action, dialogManager)
+        } finally {
+            withContext(Dispatchers.Main) { action.clearInstallState(extension.id) }
         }
     }
 }
@@ -83,11 +83,12 @@ fun requestExtensionUpdate(
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
 ) {
-    action.updateInstallState(InstallState.Updating)
+    action.updateInstallState(extension.id, InstallState.Updating)
     DefaultScope.launch {
-        val success = installExtension(extension, action, dialogManager, InstallState.Updating)
-        withContext(Dispatchers.Main) {
-            action.updateInstallState(if (success) InstallState.Installed else InstallState.Idle)
+        try {
+            installExtension(extension, action, dialogManager)
+        } finally {
+            withContext(Dispatchers.Main) { action.clearInstallState(extension.id) }
         }
     }
 }
@@ -100,12 +101,15 @@ fun requestExtensionUninstall(extension: Extension, action: PackageActionContext
         msg = strings.uninstall_ext_dialog_desc.getFilledString(extension.name),
         okRes = strings.uninstall,
         onOk = {
-            action.scope.launch(Dispatchers.IO) {
-                extensionManager.uninstallExtension(extension.id).onFailure { error ->
-                    withContext(Dispatchers.Main) { errorDialog(action.activity, error) }
-                    return@launch
-                }
-                withContext(Dispatchers.Main) { action.updateInstallState(InstallState.Idle) }
+            action.scope.launch(Dispatchers.Main) {
+                action.updateInstallState(extension.id, InstallState.Uninstalling)
+                val result =
+                    try {
+                        withContext(Dispatchers.IO) { extensionManager.uninstallExtension(extension.id) }
+                    } finally {
+                        action.clearInstallState(extension.id)
+                    }
+                result.onFailure { error -> errorDialog(action.activity, error) }
             }
         },
         onCancel = {},
@@ -149,7 +153,6 @@ private suspend fun installExtension(
     extension: Extension,
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
-    installState: InstallState,
 ): Boolean =
     withContext(Dispatchers.IO) {
         val storeExtension =
@@ -162,7 +165,7 @@ private suspend fun installExtension(
         val missing = getMissingDependencies(extension)
         if (missing.isNotEmpty()) {
             if (!dialogManager.awaitDependencies(extension, missing)) return@withContext false
-            if (!installDependencies(missing, action, dialogManager, installState)) return@withContext false
+            if (!installDependencies(missing, action, dialogManager)) return@withContext false
         }
 
         var success = false
@@ -177,7 +180,6 @@ private suspend fun installExtension(
                     name = name,
                     url = ExtensionStoreApi.getPluginDownloadUrl(id),
                     cacheFileName = "ext_download_$id.xed",
-                    installState = installState,
                 )
 
             downloadedFile = file
@@ -219,7 +221,6 @@ private suspend fun installExtension(
             withContext(Dispatchers.Main) { errorDialog(action.activity, msg = errorMsg) }
         } finally {
             downloadedFile?.delete()
-            StoreManager.clearInstall(id)
 
             withContext(Dispatchers.Main) {
                 if (success) {
@@ -237,13 +238,19 @@ private suspend fun installDependencies(
     ids: List<ExtensionId>,
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
-    installState: InstallState,
 ): Boolean {
     for (id in ids) {
         val extension = extensionManager.getExtension(id) ?: continue
-        if (!extensionManager.isInstalled(id)) {
-            if (!installExtension(extension, action, dialogManager, installState)) return false
-        }
+        if (extensionManager.isInstalled(id)) continue
+
+        action.updateInstallState(id, InstallState.Installing)
+        val installed =
+            try {
+                installExtension(extension, action, dialogManager)
+            } finally {
+                withContext(Dispatchers.Main) { action.clearInstallState(id) }
+            }
+        if (!installed) return false
     }
     return true
 }

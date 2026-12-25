@@ -51,6 +51,7 @@ import com.rk.components.XedDropdownMenuItem
 import com.rk.extension.Extension
 import com.rk.extension.UpdatableExtension
 import com.rk.extension.extensionManager
+import com.rk.packages.InstallState
 import com.rk.packages.model.Package
 import com.rk.resources.drawables
 import com.rk.resources.getString
@@ -128,6 +129,14 @@ class ExtensionStoreSection : CatalogSection() {
         if (pkg.hasSettings) {
             "${SettingsRoutes.ExtensionSettings.route}/${pkg.id}"
         } else null
+
+    @Composable
+    override fun installState(pkg: Package): InstallState {
+        val installedExtensions by extensionManager.installedExtensions.collectAsStateWithLifecycle()
+        val storeExtensions by extensionManager.storeExtension.collectAsStateWithLifecycle()
+        val installed = installedExtensions[pkg.id] ?: return InstallState.Idle
+        return installStateOf(storeExtensions[pkg.id]?.let { UpdatableExtension(installed, it) } ?: installed)
+    }
 
     override fun install(pkg: Package, action: PackageActionContext) {
         val extension = pkg as? Extension ?: return

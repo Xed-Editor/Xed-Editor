@@ -165,7 +165,7 @@ private fun AboutSection(
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current as? AppCompatActivity
-    val action = rememberPackageActionContext(context, activity, scope, updateInstallState = { onPackageRemoved() })
+    val action = rememberPackageActionContext(context, activity, scope, onOperationFinished = onPackageRemoved)
     val section = StoreRegistry.sectionFor(sectionType)
     val titleColor = section?.packageTitleColor(pkg) ?: MaterialTheme.colorScheme.onSurface
 

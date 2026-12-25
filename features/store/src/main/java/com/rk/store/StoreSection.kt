@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import com.rk.common.PackageType
 import com.rk.packages.InstallState
+import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.UpdatablePackage
 import java.io.File
@@ -26,8 +27,20 @@ class PackageActionContext(
     val context: Context,
     val activity: AppCompatActivity?,
     val scope: CoroutineScope,
-    val updateInstallState: (InstallState) -> Unit = {},
-)
+    private val onOperationFinished: () -> Unit = {},
+) {
+    /** Publishes [state] for the package [id] while its operation is running. */
+    fun updateInstallState(id: String, state: InstallState) {
+        PackageOperationState.set(id, state)
+    }
+
+    /** Clears the in-flight state of [id] and notifies that the operation finished. */
+    fun clearInstallState(id: String) {
+        PackageOperationState.clear(id)
+        StoreManager.clearDownloadProgress(id)
+        onOperationFinished()
+    }
+}
 
 /** Ambient state of the store screen, handed to the currently selected [StoreSection]. */
 class StoreSectionContext(val navController: NavController, val searchQuery: TextFieldState)
@@ -80,7 +93,7 @@ interface StoreSection {
     /** Indexes the catalogs as needed (or always when [forceRefresh]). */
     suspend fun load(forceRefresh: Boolean)
 
-    fun installState(pkg: Package): InstallState
+    @Composable fun installState(pkg: Package): InstallState
 
     fun install(pkg: Package, action: PackageActionContext) {}
 
@@ -171,8 +184,11 @@ abstract class CatalogSection : StoreSection {
 
     protected abstract suspend fun indexStoreNow()
 
-    override fun installState(pkg: Package): InstallState {
-        if (!isInstalled(pkg.id)) return InstallState.Idle
+    @Composable override fun installState(pkg: Package): InstallState = installStateOf(getPackage(pkg.id))
+
+    /** Maps [pkg] to its install state, or [InstallState.Idle] when it is not installed. */
+    protected fun installStateOf(pkg: Package?): InstallState {
+        if (pkg == null || !isInstalled(pkg.id)) return InstallState.Idle
         return if (pkg is UpdatablePackage && pkg.hasUpdate()) {
             InstallState.Updatable
         } else {
