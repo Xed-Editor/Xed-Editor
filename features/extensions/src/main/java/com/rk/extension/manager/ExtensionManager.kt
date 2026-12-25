@@ -34,6 +34,8 @@ import com.rk.file.FileWrapper
 import com.rk.packages.model.PackageCache
 import com.rk.resources.getString
 import com.rk.resources.strings
+import com.rk.settings.extension.clearCrashedExtensionLogs
+import com.rk.settings.extension.storeCrashedExtensionLogs
 import com.rk.utils.errorDialog
 import com.rk.utils.logError
 import com.rk.utils.logInfo
@@ -94,9 +96,13 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
         disabledPrefs.edit { putBoolean(extension.id, disabled) }
         _crashedExtensions.update { if (disabled) it + extension.id else it - extension.id }
         if (disabled) {
-            launch { Events.publish(ExtensionEvent.Crashed(extension)) }
+            launch {
+                Events.publish(ExtensionEvent.Crashed(extension))
+                storeCrashedExtensionLogs(context, extension.id)
+            }
         } else {
             ExtensionCrashHandler.clearCrashState(extension.id)
+            launch { clearCrashedExtensionLogs(context, extension.id) }
         }
     }
 

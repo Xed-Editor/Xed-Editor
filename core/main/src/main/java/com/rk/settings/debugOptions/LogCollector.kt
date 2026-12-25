@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class LogLevel(val labelRes: Int, val value: Int) {
     ERROR(strings.error, 1),
     WARN(strings.warning, 2),
@@ -18,6 +20,7 @@ enum class LogLevel(val labelRes: Int, val value: Int) {
     DEBUG(strings.debug, 5),
 }
 
+@Serializable
 data class LogEntry(
     val level: LogLevel,
     val message: String,

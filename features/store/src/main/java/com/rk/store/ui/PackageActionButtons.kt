@@ -194,7 +194,11 @@ private fun InstallingButton(modifier: Modifier = Modifier, progress: Float) {
 
                 Spacer(Modifier.width(8.dp))
 
-                Text("${stringResource(strings.installing)} (${(progress * 100).toInt()}%)")
+                if (progress < 1) {
+                    Text("${stringResource(strings.downloading)} (${(progress * 100).toInt()}%)")
+                } else {
+                    Text(stringResource(strings.installing))
+                }
             }
         }
     }

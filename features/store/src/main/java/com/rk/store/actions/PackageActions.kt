@@ -164,7 +164,7 @@ fun showDownloadNotification(
             val percent = (progress * 100).toInt()
             builder.setContentText("$percent%").setProgress(100, percent, false)
         } else {
-            builder.setContentText(strings.installing.getString(context)).setProgress(100, 0, true)
+            builder.setContentText(strings.downloading.getString(context)).setProgress(100, 0, true)
         }
     }
 

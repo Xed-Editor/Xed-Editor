@@ -153,11 +153,7 @@ object ExtensionCrashHandler {
         }
 
         owner.id.logError(error, "Extension crashed")
-        try {
-            onExtensionCrash?.invoke(owner)
-        } catch (t: Throwable) {
-            owner.id.logError(t, "Failed to handle extension crash")
-        }
+        onExtensionCrash?.invoke(owner)
 
         showErrorSnackbar(
             message = strings.extension_crashed.getFilledString(owner.name),

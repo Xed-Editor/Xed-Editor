@@ -1061,4 +1061,5 @@
     <string name="failed_icon_pack_install">Failed to install icon pack</string>
     <string name="failed_ext_install">Failed to install extension</string>
     <string name="failed_ext_load">Failed to load extension</string>
+    <string name="persisted_logs_header">Persisted logs from a previous session</string>
 </resources>
