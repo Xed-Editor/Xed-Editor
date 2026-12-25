@@ -3,6 +3,7 @@ package com.rk.editor
 import android.graphics.Color
 import com.rk.App.Companion.themeManager
 import com.rk.settings.Settings
+import com.rk.theme.supportsDynamicTheming
 import com.rk.utils.withAlpha
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
@@ -127,7 +128,7 @@ class XedColorScheme(
                 setColors(gitConflicted withAlpha 0.3f, GIT_MARKER_CONFLICTED)
             }
 
-            if (!Settings.monet) {
+            if (!Settings.monet && supportsDynamicTheming()) {
                 val editorColors =
                     if (isDarkMode) {
                         themeManager.currentTheme.darkEditorColors

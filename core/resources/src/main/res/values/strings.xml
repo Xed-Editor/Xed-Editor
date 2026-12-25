@@ -173,6 +173,7 @@
     <string name="value_empty_err">Value cannot be empty</string>
     <string name="installing">Installing…</string>
     <string name="updating">Updating…</string>
+    <string name="uninstalling">Uninstalling…</string>
     <string name="install_from_storage">Install from storage</string>
     <string name="no_ext">No extensions found.</string>
     <string name="no_themes">No themes found.</string>

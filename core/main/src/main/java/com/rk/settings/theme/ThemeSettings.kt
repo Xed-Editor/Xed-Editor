@@ -81,8 +81,8 @@ fun ThemeSettings(navController: NavController) {
             SettingsItem(
                 label = stringResource(id = strings.monet),
                 description = stringResource(id = strings.monet_desc),
-                default = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Settings.monet,
-                isEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                default = Settings.monet && supportsDynamicTheming(),
+                isEnabled = supportsDynamicTheming(),
                 state = monetState,
                 sideEffect = {
                     Settings.monet = it
@@ -242,7 +242,7 @@ fun DayNightDialog(showBottomSheet: MutableState<Boolean>, context: Context) {
                                 bottomSheetState.hide()
                                 showBottomSheet.value = false
                             }
-                        },
+                        }
                     ) {
                         Text(text = stringResource(id = strings.cancel))
                     }
