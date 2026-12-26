@@ -617,7 +617,7 @@
     <string name="always_index_projects">Винаги индексиране на проектите</string>
     <string name="always_index_projects_desc">Автоматично индексиране на проектите по подразбиране. Това може да заеме значително място в паметта на устройството.</string>
     <string name="file_watching">Следене на файловете</string>
-    <string name="file_watching_desc">Автоматично обновяване на дървото на файловете и отворените файлове при промени извън редактора</string>
+    <string name="file_watching_desc">Следете файловете за промени, направени извън редактора, и автоматично ги обновявайте, когато бъдат открити промени</string>
     <string name="warn_dont_leave_setup">⚠ Не напускайте този екран, докато настройването не приключи</string>
     <string name="indexing_stats">Индексирани файлове: %1$s, размер на базата данни: %2$s</string>
     <string name="instances">Инстанции</string>
@@ -1041,4 +1041,12 @@
     <string name="storage_distribution_desc">Преглед на използваното от приложението пространство</string>
     <string name="total_storage_usage">Общо използвано от приложението</string>
     <string name="calculating">Изчисляване…</string>
+    <string name="notify_extension_updates">Уведомявай за актуализации на разширенията</string>
+    <string name="notify_extension_updates_desc">Уведомявай ме, когато има налични актуализации на разширенията</string>
+    <string name="detect_external_changes">Откриване на външни промени</string>
+    <string name="detect_external_changes_desc">Автоматично презарежда отворените файлове, когато са променени извън редактора, и предупреждава преди запазване на тези промени</string>
+    <string name="update_version_msg">Налична е нова актуализация (%s)!</string>
+    <string name="no_release_notes">Няма налични бележки за изданието.</string>
+    <string name="extensions_update_available">Някои разширения имат налични актуализации.</string>
+    <string name="url_open_error">Не можа да се отвори URL адресът</string>
 </resources>
