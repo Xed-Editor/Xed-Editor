@@ -8,9 +8,9 @@ import com.android.tools.smali.dexlib2.iface.Annotatable
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class RestrictedApiIndex
 private constructor(
@@ -18,8 +18,6 @@ private constructor(
     val methods: Set<String>,
     val fields: Set<String>,
 ) {
-    val isEmpty: Boolean
-        get() = classes.isEmpty() && methods.isEmpty() && fields.isEmpty()
 
     fun isClassRestricted(type: String): Boolean = type in classes
 

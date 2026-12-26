@@ -39,15 +39,6 @@ data class Finding(
 ) {
     val isBlocking: Boolean
         get() = category == FindingCategory.RESTRICTED_API
-
-    /**
-     * The class descriptor [reference] points to, or `null` when no reference was recorded.
-     *
-     * References are formatted as a class descriptor (`Lcom/foo/Bar;`), a method (`Lcom/foo/Bar;->m()V`) or a field
-     * (`Lcom/foo/Bar;->f:I`), so the owning class is everything before the `->` separator when present.
-     */
-    val referencedClass: String?
-        get() = reference?.substringBefore("->")?.takeIf { it.isNotBlank() }
 }
 
 /**

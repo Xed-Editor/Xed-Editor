@@ -17,13 +17,9 @@ import com.rk.extension.api.logWarn
 import com.rk.extension.extensionManager
 import com.rk.extension.manager.ExtensionManager
 import com.rk.extension.manager.LoadedExtension
-import com.rk.extension.scanner.ExtensionScanner
-import com.rk.extension.scanner.RestrictedApiIndex
 import com.rk.extension.toCrashInfo
 import com.rk.utils.application
 import com.rk.utils.isMainThread
-import java.io.File
-import java.lang.reflect.InvocationTargetException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +28,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.lang.reflect.InvocationTargetException
 
 enum class LoadScenario {
     INSTALL,
@@ -59,13 +57,12 @@ suspend fun LocalExtension.load(
     if (isMainThread()) {
         return Result.failure(
             IllegalStateException(
-                "Attempted to load extension '${manifest.name}' on the main thread. Extension loading must be performed on a background thread."
-            )
+                "Attempted to load extension '${manifest.name}' on the main thread. Extension loading must be performed on a background thread.",
+            ),
         )
     }
 
     return runCatching {
-        scanForRestrictedApis(application)
         verifyCompatibility(application)
 
         val classLoader = createClassLoader(application)
@@ -114,36 +111,6 @@ suspend inline fun <T> Result<T>.onExtensionFailure(
     }
 }
 
-private const val MAX_REPORTED_FINDINGS = 10
-
-private suspend fun LocalExtension.scanForRestrictedApis(application: Application) {
-    val findings = ExtensionScanner().scan(this, RestrictedApiIndex.load(application))
-    if (findings.isEmpty()) {
-        return
-    }
-
-    findings
-        .filterNot { it.isBlocking }
-        .forEach { finding ->
-            val location = "${finding.className}${finding.methodName?.let { "#$it" } ?: ""}"
-            id.logWarn("[scanner] ${finding.severity} ${finding.category}: ${finding.message} at $location")
-        }
-
-    val blocking = findings.filter { it.isBlocking }
-    if (blocking.isNotEmpty()) {
-        throw SecurityException(
-            buildString {
-                append("Extension '${manifest.name}' was blocked because it uses restricted APIs:\n")
-                blocking.take(MAX_REPORTED_FINDINGS).forEach { append("• ${it.message}\n") }
-                if (blocking.size > MAX_REPORTED_FINDINGS) {
-                    append("…and ${blocking.size - MAX_REPORTED_FINDINGS} more")
-                }
-            }
-                .trim()
-        )
-    }
-}
-
 /**
  * Verifies if the extension is compatible with the running version of the editor. Throws an [IllegalStateException] if
  * the app version does not satisfy the extension's requirements.
@@ -155,7 +122,7 @@ private fun LocalExtension.verifyCompatibility(application: Application) {
     val minAppVersion = manifest.minAppVersion
     if (minAppVersion != null && xedVersionCode < minAppVersion) {
         throw IllegalStateException(
-            "Extension '${manifest.name}' (${manifest.version}) is not compatible with this version of Xed-Editor (min: $minAppVersion, current: $xedVersionCode)"
+            "Extension '${manifest.name}' (${manifest.version}) is not compatible with this version of Xed-Editor (min: $minAppVersion, current: $xedVersionCode)",
         )
     }
 }
@@ -186,7 +153,7 @@ private fun LocalExtension.loadMainClass(classLoader: ClassLoader): Class<*> {
 
     if (!ExtensionAPI::class.java.isAssignableFrom(mainClass)) {
         throw IllegalStateException(
-            "The main class '${manifest.mainClass}' of extension '${manifest.name}' does not implement the ExtensionAPI interface. Please ensure the main class correctly implements this interface."
+            "The main class '${manifest.mainClass}' of extension '${manifest.name}' does not implement the ExtensionAPI interface. Please ensure the main class correctly implements this interface.",
         )
     }
 
@@ -207,7 +174,7 @@ private fun LocalExtension.instantiateAPI(
         val constructor = mainClassInstance.getDeclaredConstructor(ExtensionContext::class.java)
         (constructor.newInstance(extContext) as? ExtensionAPI)
             ?: throw IllegalStateException(
-                "Failed to instantiate main class '${mainClassInstance.name}' for extension '${manifest.name}'. Ensure the class implements the ExtensionAPI interface and declares a public constructor accepting ExtensionContext."
+                "Failed to instantiate main class '${mainClassInstance.name}' for extension '${manifest.name}'. Ensure the class implements the ExtensionAPI interface and declares a public constructor accepting ExtensionContext.",
             )
     } catch (err: Throwable) {
         // Unpack Java reflection wrapping to show the real root exception if available
