@@ -33,6 +33,9 @@ data class ExtensionCrashInfo(
  */
 interface ExtensionClassLoaderMarker {
     val extensionCrashInfo: ExtensionCrashInfo
+
+    /** Checks whether this class loader has loaded the class with binary name [name]. */
+    fun hasLoadedClass(name: String): Boolean = false
 }
 
 /**
@@ -47,8 +50,12 @@ object ExtensionCrashHandler {
 
     private val reportedCrashes = ConcurrentHashMap.newKeySet<String>()
 
-    /** Extension classes indexed by their binary class name. */
-    private val classOwners = ConcurrentHashMap<Class<*>, ExtensionCrashInfo>()
+    /** Active extension class loaders indexed by loader instance using weak keys. */
+    private val classLoaders =
+        Collections.synchronizedMap(WeakHashMap<ExtensionClassLoaderMarker, ExtensionCrashInfo>())
+
+    /** Extension classes indexed by Class object using weak keys. */
+    private val classOwners = Collections.synchronizedMap(WeakHashMap<Class<*>, ExtensionCrashInfo>())
 
     /** Explicitly associated objects (e.g. commands created via `Command.copy`). */
     private val objectOwners = Collections.synchronizedMap(WeakHashMap<Any, ExtensionCrashInfo>())
@@ -63,7 +70,20 @@ object ExtensionCrashHandler {
 
     /** Records that [clazz] was loaded from [info]'s extension APK. */
     fun registerClass(clazz: Class<*>, info: ExtensionCrashInfo) {
+        (clazz.classLoader as? ExtensionClassLoaderMarker)?.let { classLoaders[it] = info }
         classOwners[clazz] = info
+    }
+
+    /** Records that [loader] belongs to [info]'s extension APK. */
+    fun registerClassLoader(loader: ExtensionClassLoaderMarker, info: ExtensionCrashInfo) {
+        classLoaders[loader] = info
+    }
+
+    /** Unregisters all class loaders, classes and object owners for [extensionId]. */
+    fun unregisterExtension(extensionId: String) {
+        synchronized(classLoaders) { classLoaders.entries.removeIf { it.value.id == extensionId } }
+        synchronized(classOwners) { classOwners.entries.removeIf { it.value.id == extensionId } }
+        synchronized(objectOwners) { objectOwners.entries.removeIf { it.value.id == extensionId } }
     }
 
     /** Associates a registered object with [owner], or the extension currently creating [target] if omitted. */
@@ -83,7 +103,7 @@ object ExtensionCrashHandler {
     private fun ownerOf(target: Any?): ExtensionCrashInfo? {
         if (target == null) return null
 
-        val clazz = target.javaClass
+        val clazz = target as? Class<*> ?: target.javaClass
         val classLoader = clazz.classLoader
         if (classLoader is ExtensionClassLoaderMarker) {
             return classLoader.extensionCrashInfo
@@ -94,14 +114,18 @@ object ExtensionCrashHandler {
 
     /** Returns the first extension owning a frame in [elements], if any. */
     private fun ownerFromStack(elements: Array<StackTraceElement>): ExtensionCrashInfo? {
-        for (element in elements) {
-            classOwners.forEach { (clazz, info) ->
-                if (clazz.name == element.className) {
-                    return info
-                }
-            }
+        val loaders = synchronized(classLoaders) { classLoaders.toMap() }
+        val owners = synchronized(classOwners) { classOwners.toMap() }
+
+        return elements.firstNotNullOfOrNull { element ->
+            loaders.entries
+                .filter { (loader, _) -> loader.hasLoadedClass(element.className) }
+                .map { it.value }
+                .singleOrNull()
         }
-        return null
+            ?: elements.firstNotNullOfOrNull { element ->
+                owners.entries.filter { (clazz, _) -> clazz.name == element.className }.map { it.value }.singleOrNull()
+            }
     }
 
     /** Returns the extension currently executing on this thread, if any. */

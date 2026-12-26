@@ -244,11 +244,12 @@ suspend fun ExtensionManager.loadAllExtensions() =
  * their associated coroutine scopes, and clears them from the [extensionManager].
  */
 fun ExtensionManager.unloadAllExtensions() {
-    loadedExtensions.value.values.forEach { loaded ->
+    loadedExtensions.value.entries.forEach { (extension, loaded) ->
         runCatching {
             loaded?.api?.onDispose()
             loaded?.scope?.cancel()
         }
+        ExtensionCrashHandler.unregisterExtension(extension.id)
     }
     clearLoadedExtensions()
     cancel()

@@ -38,6 +38,12 @@ class ExtensionClassLoader(
 
     override val extensionCrashInfo = extension.toCrashInfo()
 
+    init {
+        ExtensionCrashHandler.registerClassLoader(this, extensionCrashInfo)
+    }
+
+    override fun hasLoadedClass(name: String): Boolean = findLoadedClass(name) != null
+
     private val checked = ConcurrentHashMap.newKeySet<String>()
     private val denied = ConcurrentHashMap.newKeySet<String>()
 

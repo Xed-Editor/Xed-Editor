@@ -107,6 +107,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
     /** Marks [extension] as crashed, disposes any active instance and stops its coroutines. */
     fun handleExtensionCrash(extension: LocalExtension) {
         setExtensionCrashed(extension, true)
+        ExtensionCrashHandler.unregisterExtension(extension.id)
 
         val loaded = loadedExtensions.value[extension] ?: return
         runCatching { loaded.api.onDispose() }
@@ -117,6 +118,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
 
     /** Unloads the currently running instance of [extension], if any, before loading it again. */
     private fun unloadExtension(extension: LocalExtension) {
+        ExtensionCrashHandler.unregisterExtension(extension.id)
         val loaded = loadedExtensions.value[extension] ?: return
         runCatching { loaded.api.onDispose() }
             .onFailure { logError(it, "Extension '${extension.name}' failed in onDispose while restarting") }
@@ -156,6 +158,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
         _installedExtensions.update { it - extensionId }
         disabledPrefs.edit { remove(extensionId) }
         _crashedExtensions.update { it - extensionId }
+        ExtensionCrashHandler.unregisterExtension(extensionId)
         ExtensionCrashHandler.clearCrashState(extensionId)
     }
 
@@ -433,6 +436,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
                 context.compiledDexDir().deleteWithPackageName(extension.manifest.id)
                 disabledPrefs.edit { remove(extensionId) }
                 _crashedExtensions.update { it - extensionId }
+                ExtensionCrashHandler.unregisterExtension(extensionId)
                 ExtensionCrashHandler.clearCrashState(extensionId)
 
                 Result.success(Unit)
