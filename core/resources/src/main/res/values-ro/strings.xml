@@ -9,7 +9,7 @@
     <string name="report_issue">Raportează o problemă</string>
     <string name="copy">Copiază</string>
     <string name="save_all">Salvează tot</string>
-    <string name="undo">Reface</string>
+    <string name="undo">Fă înapoi</string>
     <string name="settings">Setări</string>
     <string name="search">Caută</string>
     <string name="go_next">Următorul</string>
@@ -54,7 +54,7 @@
     <string name="manage_storage_reason">Xed-Editor are nevoie de acces pentru a edita fișiere în stocarea ta. Vă rugăm să permiteți accesul în următoarea setare a sistemului.</string>
     <string name="ok">Ok</string>
     <string name="clone_repo">Clonează depozitul (Repository)</string>
-    <string name="clone_repo_desc">Clonează depozitul online</string>
+    <string name="clone_repo_desc">Clonează depozitarul online</string>
     <string name="repo_url">URL-ul depozitului</string>
     <string name="branch">Ramura (Branch)</string>
     <string name="private_files">Fișiere private</string>
@@ -81,4 +81,25 @@
     <string name="app_desc">Setări generale ale aplicației</string>
     <string name="auto_save">Salvează automat</string>
     <string name="auto_save_desc">Salvează automat fișierul</string>
+    <string name="scoped_tabs_close_current_project">Sigur dorești să închizi proiectul \'%s\'? Asta va închide și toate ferestrele din spațiul de lucru, inclusiv munca nesalvată.</string>
+    <string name="editor_desc">Setări generale editor</string>
+    <string name="auto_save_delay">Timp între salvări automate</string>
+    <string name="auto_save_delay_desc">Timp în milisecunde între salvări automate</string>
+    <string name="value_invalid">Valoare invalidă</string>
+    <string name="value_small">Valoare prea mică</string>
+    <string name="terminal_desc">Setări generale terminal</string>
+    <string name="unknown_error">Eroare necunoscută</string>
+    <string name="install_failed">Eșec la instalare</string>
+    <string name="light_mode">Luminos</string>
+    <string name="dark_mode">Întunecat</string>
+    <string name="auto_mode">Automat</string>
+    <string name="theme_mode">Mod temă</string>
+    <string name="theme_mode_desc">Schimbă tema de culoare a aplicației</string>
+    <string name="about">Despre</string>
+    <string name="about_desc">Despre Xed-Editor</string>
+    <string name="version">Versiunea</string>
+    <string name="version_code">Cod versiune</string>
+    <string name="github_desc">Pune stea (star) pe GitHub 🤩</string>
+    <string name="telegram">Grup de Telegram</string>
+    <string name="check_for_updates">Verifică pt. actualizări</string>
 </resources>
