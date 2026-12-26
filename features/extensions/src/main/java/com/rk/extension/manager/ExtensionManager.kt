@@ -36,6 +36,8 @@ import com.rk.settings.extension.storeCrashedExtensionLogs
 import com.rk.utils.errorDialog
 import com.rk.utils.logError
 import com.rk.utils.logInfo
+import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -48,7 +50,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.io.File
 
 private val Context.localDir: File
     get() = filesDir.parentFile!!.resolve("local").apply { if (!exists()) mkdirs() }
@@ -343,10 +344,19 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
 
             val extensionInfo = validation.getOrThrow()
 
-            val findings = runCatching {
-                dir.findExtensionApk()?.let { ExtensionScanner().scan(it) } ?: emptyList()
-            }
-                .getOrDefault(emptyList())
+            val apk =
+                dir.findExtensionApk()
+                    ?: return@withContext InstallResult.ValidationFailed(Exception("Missing APK file"))
+
+            val findings =
+                try {
+                    ExtensionScanner().scan(apk)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logError(e, "Security scan failed for extension '${extensionInfo.name}'")
+                    return@withContext InstallResult.Error(ExtensionError.SCAN_FAILED)
+                }
 
             // Let the user review the report first (when a UI is attached), then enforce blocking findings regardless
             // of the decision so a restricted extension can never be installed.

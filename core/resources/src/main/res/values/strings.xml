@@ -168,6 +168,7 @@
     <string name="security_scan_restricted">Restricted API usage</string>
     <string name="security_scan_suspicious">Suspicious behaviour</string>
     <string name="security_scan_blocked">This extension uses restricted APIs and cannot be installed.</string>
+    <string name="security_scan_failed">The security scan of this extension failed, so installation was canceled.</string>
     <string name="tab_opened">Tab opened</string>
     <string name="name_empty_err">Name cannot be empty</string>
     <string name="value_empty_err">Value cannot be empty</string>
