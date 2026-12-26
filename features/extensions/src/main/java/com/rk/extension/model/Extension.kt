@@ -245,6 +245,9 @@ fun Extension.toCrashInfo(): ExtensionCrashInfo =
     ExtensionCrashInfo(
         id = id,
         name = name,
+        version = version,
+        author = author.displayName,
+        repository = repository,
     )
 
 val LocalExtension.apkFile: File

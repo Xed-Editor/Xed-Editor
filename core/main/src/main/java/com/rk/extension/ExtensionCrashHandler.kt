@@ -1,9 +1,11 @@
 package com.rk.extension
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import com.rk.activities.settings.SettingsActivity
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.crashhandler.CrashActivity
 import com.rk.extension.api.RestrictedAPI
 import com.rk.extension.api.logError
 import com.rk.extension.model.ExtensionId
@@ -23,6 +25,9 @@ import kotlinx.coroutines.CancellationException
 data class ExtensionCrashInfo(
     val id: ExtensionId,
     val name: String,
+    val version: String,
+    val author: String,
+    val repository: String?,
 )
 
 /**
@@ -162,9 +167,22 @@ object ExtensionCrashHandler {
 
     /** Reports [error] as an extension crash if it can be attributed to an extension. */
     @RestrictedAPI
-    fun handleCrash(error: Throwable): Boolean {
+    fun handleFatalCrash(context: Context, error: Throwable): Boolean {
         val owner = findOwner(error) ?: return false
-        handleCrash(owner, error)
+
+        owner.id.logError(error, "Extension fatally crashed")
+        onExtensionCrash?.invoke(owner)
+
+        CrashActivity.start(
+            context = context,
+            extensionId = owner.id,
+            extensionName = owner.name,
+            extensionVersion = owner.version,
+            extensionAuthor = owner.author,
+            repository = owner.repository,
+            error = error,
+        )
+
         return true
     }
 

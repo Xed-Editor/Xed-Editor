@@ -146,6 +146,7 @@ fun ExtensionLogs(extensionId: String?) {
                     )
                 }
             },
+            modifier = Modifier.weight(1f),
             colors = ButtonDefaults.textButtonColors().copy(contentColor = textColor),
         ) {
             Row(

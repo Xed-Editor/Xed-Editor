@@ -116,6 +116,11 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
         _loadedExtensions.update { it - extension }
     }
 
+    /** Handles an extension crash reported by [ExtensionCrashHandler] from any thread. */
+    fun handleExtensionCrash(info: ExtensionCrashInfo) {
+        installedExtensions.value[info.id]?.let(::handleExtensionCrash)
+    }
+
     /** Unloads the currently running instance of [extension], if any, before loading it again. */
     private fun unloadExtension(extension: LocalExtension) {
         ExtensionCrashHandler.unregisterExtension(extension.id)
@@ -148,11 +153,6 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
         } finally {
             _restartingExtensions.update { it - extensionId }
         }
-
-    /** Handles an extension crash reported by [ExtensionCrashHandler] from any thread. */
-    fun handleExtensionCrash(info: ExtensionCrashInfo) {
-        installedExtensions.value[info.id]?.let(::handleExtensionCrash)
-    }
 
     internal fun forgetExtension(extensionId: ExtensionId) {
         _installedExtensions.update { it - extensionId }

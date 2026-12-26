@@ -14,7 +14,7 @@ import kotlin.system.exitProcess
 object CrashHandler : Thread.UncaughtExceptionHandler {
     override fun uncaughtException(thread: Thread, ex: Throwable) {
         val extensionCrash = runCatching {
-            ExtensionCrashHandler.handleCrash(ex)
+            ExtensionCrashHandler.handleFatalCrash(application!!, ex)
         }
             .onFailure { it.printStackTrace() }
             .getOrDefault(false)
