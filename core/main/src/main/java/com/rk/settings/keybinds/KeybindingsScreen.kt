@@ -52,10 +52,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
 import com.rk.commands.KeyCombination
 import com.rk.commands.KeybindingsManager
+import com.rk.commands.safeGetIcon
+import com.rk.commands.safeGetLabel
+import com.rk.commands.safeId
 import com.rk.components.InfoBlock
 import com.rk.components.ResetButton
 import com.rk.components.compose.preferences.base.PreferenceLayoutLazyColumn
@@ -74,7 +78,7 @@ fun KeybindingsScreen() {
     var refreshTrigger by remember { mutableIntStateOf(0) }
     val searchQuery = rememberTextFieldState("")
 
-    val commands = CommandProvider.commandList.value
+    val commands by CommandProvider.commandList.collectAsStateWithLifecycle()
     val filteredCommands =
         if (searchQuery.text.isEmpty()) {
                 commands
@@ -82,7 +86,7 @@ fun KeybindingsScreen() {
                 val query = searchQuery.text
 
                 commands.filter { command ->
-                    val labelMatch = command.getLabel().contains(query, ignoreCase = true)
+                    val labelMatch = command.safeGetLabel().contains(query, ignoreCase = true)
                     val prefixMatch = command.prefix?.contains(query, ignoreCase = true) == true
                     val keybindMatch =
                         KeybindingsManager.getKeyCombinationForCommand(command)
@@ -92,7 +96,7 @@ fun KeybindingsScreen() {
                     labelMatch || prefixMatch || keybindMatch
                 }
             }
-            .sortedBy { it.getLabel() }
+            .sortedBy { it.safeGetLabel() }
 
     PreferenceLayoutLazyColumn(
         label = stringResource(id = strings.keybindings),
@@ -140,7 +144,7 @@ fun KeybindingsScreen() {
             )
         }
 
-        items(filteredCommands, key = { it.id }) { command ->
+        items(filteredCommands, key = { it.safeId() }) { command ->
             val keyCombination by
                 remember(refreshTrigger) { derivedStateOf { KeybindingsManager.getKeyCombinationForCommand(command) } }
             Box(modifier = Modifier.animateItem()) {
@@ -162,11 +166,11 @@ fun KeybindingsScreen() {
             command = command,
             onSubmit = { keyCombination ->
                 if (keyCombination == null) {
-                    KeybindingsManager.resetCustomKey(command.id)
+                    KeybindingsManager.resetCustomKey(command.safeId())
                     refreshTrigger++
                     return@EditKeybindsDialog
                 }
-                KeybindingsManager.editCustomKey(command.id, keyCombination)
+                KeybindingsManager.editCustomKey(command.safeId(), keyCombination)
                 refreshTrigger++
             },
             onDismiss = { editCommandKeybinds = null },
@@ -181,13 +185,13 @@ fun KeybindItem(
     searchQuery: String,
     promptKeybinds: (Command) -> Unit,
 ) {
-    val startIndex = command.getLabel().indexOf(searchQuery, ignoreCase = true)
+    val startIndex = command.safeGetLabel().indexOf(searchQuery, ignoreCase = true)
     val endIndex = startIndex + searchQuery.length
     val highlightColor = MaterialTheme.colorScheme.primary
     val highlightedString =
         remember(searchQuery) {
             buildAnnotatedString {
-                append(command.getLabel())
+                append(command.safeGetLabel())
 
                 if (startIndex != -1) {
                     addStyle(
@@ -206,9 +210,9 @@ fun KeybindItem(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 XedIcon(
-                    icon = command.getIcon(),
+                    icon = command.safeGetIcon(),
                     modifier = Modifier.padding(end = 8.dp).size(20.dp),
-                    contentDescription = command.getLabel(),
+                    contentDescription = command.safeGetLabel(),
                 )
 
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -254,7 +258,7 @@ fun EditKeybindsDialog(command: Command, onSubmit: (KeyCombination?) -> Unit, on
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = command.getLabel()) },
+        title = { Text(text = command.safeGetLabel()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = stringResource(strings.press_key))

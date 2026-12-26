@@ -9,6 +9,7 @@ import com.rk.utils.readObject
 import com.rk.utils.toast
 import com.rk.utils.writeObject
 import java.io.Serializable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,7 +55,7 @@ object DrawerPersistence {
         saveMutex.withLock {
             val filesDir = application?.filesDir ?: return@withLock
 
-            runCatching {
+            try {
                 val state =
                     withContext(Dispatchers.IO) {
                         val file = FileWrapper(filesDir.child(DRAWER_STATE))
@@ -69,10 +70,14 @@ object DrawerPersistence {
                     // after taking non-restorable tabs into account
                     val indexedTabs =
                         state.tabStates.mapIndexedNotNull { index, tabState ->
-                            runCatching { tabState.toDrawerTab(viewModel) }
-                                .onFailure { logError(it) }
-                                .getOrNull()
-                                ?.let { tab -> index to tab }
+                            try {
+                                tabState.toDrawerTab(viewModel)?.let { tab -> index to tab }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                logError(e)
+                                null
+                            }
                         }
                     val loadedTabs = indexedTabs.map { it.second }
                     val selectedIndex = indexedTabs.indexOfFirst { it.first == state.currentTabIndex }.coerceAtLeast(0)
@@ -83,11 +88,12 @@ object DrawerPersistence {
                         viewModel.selectDrawerTab(selectedIndex)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                logError(e)
+                toast(strings.project_restore_failed)
             }
-                .onFailure {
-                    logError(it)
-                    toast(strings.project_restore_failed)
-                }
 
             viewModel.stateRestored = true
         }

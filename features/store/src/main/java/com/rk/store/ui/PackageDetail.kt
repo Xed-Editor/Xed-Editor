@@ -129,6 +129,7 @@ fun PackageDetail(pkg: Package?, navController: NavController) {
                     AboutSection(
                         pkg = pkg,
                         sectionType = pkg.type,
+                        navController = navController,
                         refreshKey = refreshKey,
                         installState = installState,
                         onPackageRemoved = {
@@ -156,6 +157,7 @@ fun PackageDetail(pkg: Package?, navController: NavController) {
 private fun AboutSection(
     pkg: Package,
     sectionType: PackageType,
+    navController: NavController,
     refreshKey: Int,
     installState: InstallState,
     onPackageRemoved: () -> Unit,
@@ -163,8 +165,9 @@ private fun AboutSection(
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current as? AppCompatActivity
-    val action = rememberPackageActionContext(context, activity, scope, updateInstallState = { onPackageRemoved() })
+    val action = rememberPackageActionContext(context, activity, scope, onOperationFinished = onPackageRemoved)
     val section = StoreRegistry.sectionFor(sectionType)
+    val titleColor = section?.packageTitleColor(pkg) ?: MaterialTheme.colorScheme.onSurface
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 70.dp)
@@ -172,6 +175,7 @@ private fun AboutSection(
         Column {
             Text(
                 text = pkg.name,
+                color = titleColor,
                 style = Typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -227,7 +231,7 @@ private fun AboutSection(
                     )
                 }
 
-                section?.StatusBadge(pkg)
+                section?.StatusBadge(pkg, navController)
             }
         }
     }

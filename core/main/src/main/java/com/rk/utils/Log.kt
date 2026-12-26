@@ -7,7 +7,7 @@ private const val TAG = "Xed-Editor"
 
 fun Any.logDebug(msg: String) {
     Log.d(this::class.java.simpleName, msg)
-    LogCollector.reportDebug(msg)
+    LogCollector.reportDebug(msg, this::class.java.simpleName)
 }
 
 fun logDebug(msg: String) {
@@ -17,7 +17,7 @@ fun logDebug(msg: String) {
 
 fun Any.logInfo(msg: String) {
     Log.i(this::class.java.simpleName, msg)
-    LogCollector.reportInfo(msg)
+    LogCollector.reportInfo(msg, this::class.java.simpleName)
 }
 
 fun logInfo(msg: String) {
@@ -27,7 +27,7 @@ fun logInfo(msg: String) {
 
 fun Any.logWarn(msg: String) {
     Log.w(this::class.java.simpleName, msg)
-    LogCollector.reportWarn(msg)
+    LogCollector.reportWarn(msg, this::class.java.simpleName)
 }
 
 fun logWarn(msg: String) {
@@ -37,7 +37,7 @@ fun logWarn(msg: String) {
 
 fun Any.logError(msg: String) {
     Log.e(this::class.java.simpleName, msg)
-    LogCollector.reportError(msg)
+    LogCollector.reportError(msg, this::class.java.simpleName)
 }
 
 fun logError(msg: String) {
@@ -49,9 +49,9 @@ fun Any.logError(throwable: Throwable, msg: String? = null) {
     Log.e(this::class.java.simpleName, msg ?: "", throwable)
 
     if (msg == null) {
-        LogCollector.reportError(throwable.stackTraceToString())
+        LogCollector.reportError(throwable.stackTraceToString(), this::class.java.simpleName)
     } else {
-        LogCollector.reportError("$msg: \n${throwable.stackTraceToString()}")
+        LogCollector.reportError("$msg: \n${throwable.stackTraceToString()}", this::class.java.simpleName)
     }
 }
 

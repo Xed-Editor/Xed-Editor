@@ -97,6 +97,12 @@ fun SmallPackageActionButton(
                 Icon(painterResource(drawables.update), contentDescription = stringResource(strings.update))
             }
         }
+
+        InstallState.Uninstalling -> {
+            IconButton(modifier = modifier, onClick = {}, enabled = false) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            }
+        }
     }
 }
 
@@ -132,6 +138,10 @@ fun PackageActionButtons(
 
             InstallState.Updating -> {
                 UpdatingButton(Modifier.weight(1f), progress)
+            }
+
+            InstallState.Uninstalling -> {
+                UninstallingButton(Modifier.weight(1f))
             }
         }
 
@@ -184,7 +194,39 @@ private fun InstallingButton(modifier: Modifier = Modifier, progress: Float) {
 
                 Spacer(Modifier.width(8.dp))
 
-                Text("${stringResource(strings.installing)} (${(progress * 100).toInt()}%)")
+                if (progress < 1) {
+                    Text("${stringResource(strings.downloading)} (${(progress * 100).toInt()}%)")
+                } else {
+                    Text(stringResource(strings.installing))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UninstallingButton(modifier: Modifier = Modifier) {
+    Button(
+        modifier = modifier,
+        onClick = {},
+        enabled = false,
+        contentPadding = PaddingValues(0.dp),
+        shape = ButtonDefaults.shape,
+    ) {
+        Box(
+            modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight).fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                )
+
+                Spacer(Modifier.width(8.dp))
+
+                Text(stringResource(strings.uninstalling))
             }
         }
     }

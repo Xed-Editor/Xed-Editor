@@ -216,7 +216,7 @@ sealed interface AppEvent : Event {
     data class LanguageChanged(val newLanguage: Locale, val oldLanguage: Locale?) : AppEvent
 
     /** Event triggered when a log entry is written to the application debug logs. */
-    data class LogEntryWritten(val logEntry: LogEntry, val extensionId: String?) : AppEvent
+    data class LogEntryWritten(val logEntry: LogEntry, val tag: String?) : AppEvent
 }
 
 /** Represents a subscription to an event. */

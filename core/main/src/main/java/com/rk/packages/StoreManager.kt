@@ -39,19 +39,12 @@ object StoreManager {
 
     private val _downloadProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
     val downloadProgress: StateFlow<Map<String, Float>> = _downloadProgress.asStateFlow()
-    private val _activeInstalls = MutableStateFlow<Map<String, InstallState>>(emptyMap())
-    val activeInstalls: StateFlow<Map<String, InstallState>> = _activeInstalls.asStateFlow()
-
-    fun setActiveInstall(id: String, state: InstallState) {
-        _activeInstalls.update { it + (id to state) }
-    }
 
     fun setDownloadProgress(id: String, progress: Float) {
         _downloadProgress.update { it + (id to progress) }
     }
 
-    fun clearInstall(id: String) {
-        _activeInstalls.update { it - id }
+    fun clearDownloadProgress(id: String) {
         _downloadProgress.update { it - id }
     }
 

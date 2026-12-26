@@ -1,5 +1,6 @@
 package com.rk.commands
 
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +39,8 @@ object ToolbarConfiguration {
 
     @XedExtensionPoint
     fun addEditorToolbarCommand(command: Command, index: Int? = null) {
-        addEditorToolbarCommand(command.id, index)
+        ExtensionCrashHandler.associate(command)
+        addEditorToolbarCommand(command.safeId(), index)
     }
 
     @XedExtensionPoint
@@ -54,7 +56,7 @@ object ToolbarConfiguration {
 
     @XedExtensionPoint
     fun removeEditorToolbarCommand(command: Command) {
-        removeEditorToolbarCommand(command.id)
+        removeEditorToolbarCommand(command.safeId())
     }
 
     private val _globalCommands =
@@ -69,6 +71,7 @@ object ToolbarConfiguration {
 
     @XedExtensionPoint
     fun addGlobalToolbarCommand(command: Command, index: Int? = null) {
+        ExtensionCrashHandler.associate(command)
         _globalCommands.update { current ->
             val existingIndex = current.indexOf(command)
 
@@ -100,6 +103,7 @@ object ToolbarConfiguration {
     @XedExtensionPoint
     fun removeGlobalToolbarCommand(command: Command) {
         _globalCommands.update { it - command }
+        ExtensionCrashHandler.disassociate(command)
     }
 
     @XedExtensionPoint

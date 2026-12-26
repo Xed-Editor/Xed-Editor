@@ -11,9 +11,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.rk.activities.main.ui.TaskOutputState
+import com.rk.extension.ExtensionCrashHandler
+import com.rk.extension.runExtensionCatching
 import com.rk.utils.AnsiTheme
 import com.rk.utils.parseAnsiToAnnotatedString
 import com.rk.utils.stripAnsi
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +36,34 @@ abstract class Task {
     abstract fun stop()
 
     abstract fun dismiss()
+}
+
+/** Safely reads [Task.id], reporting extension failures instead of crashing the app. */
+fun Task.safeId(): String = runExtensionCatching(target = this, onError = { UUID.randomUUID().toString() }) { id }
+
+/** Safely reads [Task.label], reporting extension failures instead of crashing the app. */
+fun Task.safeLabel(): String = runExtensionCatching(target = this, onError = { "" }) { label }
+
+/** Safely reads [Task.isRunning], reporting extension failures instead of crashing the app. */
+fun Task.safeIsRunning(): Boolean = runExtensionCatching(target = this, onError = { false }) { isRunning }
+
+/** Safely reads [Task.output], reporting extension failures instead of crashing the app. */
+fun Task.safeOutput(): List<OutputLine> = runExtensionCatching(target = this, onError = { emptyList() }) { output }
+
+/** Safely reads [Task.latestLine], reporting extension failures instead of crashing the app. */
+fun Task.safeLatestLine(): String = runExtensionCatching(target = this, onError = { "" }) { latestLine }
+
+/** Safely reads [Task.progress], reporting extension failures instead of crashing the app. */
+fun Task.safeProgress(): Float? = runExtensionCatching(target = this, onError = { null }) { progress }
+
+/** Safely calls [Task.stop], reporting extension failures instead of crashing the app. */
+fun Task.safeStop() {
+    runExtensionCatching(target = this, onError = {}) { stop() }
+}
+
+/** Safely calls [Task.dismiss], reporting extension failures instead of crashing the app. */
+fun Task.safeDismiss() {
+    runExtensionCatching(target = this, onError = {}) { dismiss() }
 }
 
 interface OutputLine {
@@ -205,20 +236,23 @@ object TaskRegistry {
         get() = _tasks.asStateFlow()
 
     fun addTask(task: Task) {
+        val taskId = runExtensionCatching(target = task, onError = { null }) { task.id } ?: return
+        ExtensionCrashHandler.associate(task)
         _tasks.update { tasks ->
-            val existingTask = tasks.find { it.id == task.id }
+            val existingTask = tasks.find { it.safeId() == taskId }
 
-            if (existingTask?.isRunning == true) {
+            if (existingTask?.safeIsRunning() == true) {
                 return@update tasks
             }
 
-            tasks.filterNot { it.id == task.id } + task
+            tasks.filterNot { it.safeId() == taskId } + task
         }
         TaskOutputState.updateActiveTask()
     }
 
     fun removeTask(task: Task) {
         _tasks.update { it - task }
+        ExtensionCrashHandler.disassociate(task)
         TaskOutputState.updateActiveTask()
     }
 }

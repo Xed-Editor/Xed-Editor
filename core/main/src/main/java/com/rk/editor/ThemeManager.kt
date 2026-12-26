@@ -46,29 +46,30 @@ object ThemeManager {
             val darkTheme = isDarkTheme(context)
             val amoled = Settings.amoled
 
-            val themeModel =
+            val basePath =
                 when {
-                    darkTheme && amoled ->
-                        buildThemeModel(
-                            context = context,
-                            basePath = TEXTMATE_AMOLED_PREFIX + DARCULA_THEME,
-                            baseName = DARCULA_THEME,
-                            darkTheme = true,
-                        )
-                    darkTheme ->
-                        buildThemeModel(
-                            context = context,
-                            basePath = TEXTMATE_PREFIX + DARCULA_THEME,
-                            baseName = DARCULA_THEME,
-                            darkTheme = true,
-                        )
-                    else ->
-                        buildThemeModel(
-                            context = context,
-                            basePath = TEXTMATE_PREFIX + QUIETLIGHT_THEME,
-                            baseName = QUIETLIGHT_THEME,
-                            darkTheme = false,
-                        )
+                    darkTheme && amoled -> TEXTMATE_AMOLED_PREFIX + DARCULA_THEME
+                    darkTheme -> TEXTMATE_PREFIX + DARCULA_THEME
+                    else -> TEXTMATE_PREFIX + QUIETLIGHT_THEME
+                }
+
+            val baseName =
+                when {
+                    darkTheme && amoled -> DARCULA_THEME
+                    darkTheme -> DARCULA_THEME
+                    else -> QUIETLIGHT_THEME
+                }
+
+            val themeModel =
+                if (Settings.monet) {
+                    buildDefaultModel(context, basePath, baseName)
+                } else {
+                    buildThemeModel(
+                        context = context,
+                        basePath = basePath,
+                        baseName = baseName,
+                        darkTheme = darkTheme,
+                    )
                 }
 
             XedColorScheme(patchArgs, themeModel).also {
@@ -80,6 +81,12 @@ object ThemeManager {
     fun createColorSchemeBlocking(context: Context, patchArgs: Editor.PatchArgs?): TextMateColorScheme = runBlocking {
         createColorScheme(context, patchArgs)
     }
+
+    private suspend fun buildDefaultModel(context: Context, basePath: String, baseName: String) =
+        withContext(Dispatchers.IO) {
+            val inputStream = context.assets.open(basePath)
+            ThemeModel(IThemeSource.fromInputStream(inputStream, baseName, null))
+        }
 
     /**
      * Build a [io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel] by applying the user's theme onto a

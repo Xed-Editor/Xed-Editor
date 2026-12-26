@@ -52,7 +52,12 @@ import com.rk.resources.strings
 import com.rk.runner.RunnerManager
 import com.rk.runner.ShellBasedRunner
 import com.rk.runner.ShellBasedRunners
-import com.rk.utils.logError
+import com.rk.runner.safeDescription
+import com.rk.runner.safeGetIcon
+import com.rk.runner.safeHasSettings
+import com.rk.runner.safeIsEnabled
+import com.rk.runner.safeLabel
+import com.rk.runner.safeLaunchSettings
 import com.rk.utils.openDocs
 import com.rk.utils.toast
 import kotlinx.coroutines.launch
@@ -161,28 +166,18 @@ fun RunnerSettings(modifier: Modifier = Modifier, navController: NavController) 
             PreferenceGroup(heading = stringResource(strings.ext)) {
                 extensionRunners.forEach { runner ->
                     SettingsItem(
-                        label = runner.label,
-                        description = runner.description,
+                        label = runner.safeLabel(),
+                        description = runner.safeDescription(),
                         startWidget = {
                             XedIcon(
-                                icon = runner.getIcon(context) ?: Icon.ResourceIcon(drawableRes = drawables.run),
+                                icon = runner.safeGetIcon(context) ?: Icon.ResourceIcon(drawableRes = drawables.run),
                                 contentDescription = null,
                                 modifier = Modifier.padding(start = 16.dp),
                             )
                         },
-                        default = runner.isEnabled(),
+                        default = runner.safeIsEnabled(),
                         sideEffect = runner::setEnabled,
-                        onClick = {
-                                runCatching {
-                                    runner.launchSettings(context)
-                                }
-                                    .onFailure {
-                                        logError("Can't launch settings of runner '${runner.id}'")
-                                        toast(strings.unknown_err.getString(context))
-                                    }
-                                Unit
-                            }
-                                .takeIf { runner.hasSettings },
+                        onClick = { runner.safeLaunchSettings(context) }.takeIf { runner.safeHasSettings() },
                     )
                 }
             }

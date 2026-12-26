@@ -25,6 +25,7 @@ import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.store.PackageActionContext
+import com.rk.store.PackageOperationState
 import com.rk.store.StoreRegistry
 import com.rk.utils.LoadingPopup
 import com.rk.utils.application
@@ -56,8 +57,8 @@ fun runPackageUninstallAction(pkg: Package, action: PackageActionContext) {
 /** Install state of [pkg], combining in-flight store operations with the state reported by its section. */
 @Composable
 fun rememberPackageInstallState(pkg: Package): InstallState {
-    val activeInstalls by StoreManager.activeInstalls.collectAsStateWithLifecycle()
-    return activeInstalls[pkg.id] ?: StoreRegistry.sectionFor(pkg.type)?.installState(pkg) ?: InstallState.Idle
+    val activeOperations by PackageOperationState.active.collectAsStateWithLifecycle()
+    return activeOperations[pkg.id] ?: StoreRegistry.sectionFor(pkg.type)?.installState(pkg) ?: InstallState.Idle
 }
 
 /** Progress of the download that is currently running for [id], or 0 when nothing is downloading. */
@@ -73,11 +74,11 @@ fun rememberPackageActionContext(
     context: Context,
     activity: AppCompatActivity?,
     scope: CoroutineScope,
-    updateInstallState: (InstallState) -> Unit = {},
+    onOperationFinished: () -> Unit = {},
 ): PackageActionContext {
-    val callback by rememberUpdatedState(updateInstallState)
+    val callback by rememberUpdatedState(onOperationFinished)
     return remember(context, activity, scope) {
-        PackageActionContext(context = context, activity = activity, scope = scope) { state -> callback(state) }
+        PackageActionContext(context = context, activity = activity, scope = scope) { callback() }
     }
 }
 
@@ -91,12 +92,10 @@ suspend fun downloadPackageFile(
     name: String,
     url: String,
     cacheFileName: String,
-    installState: InstallState = InstallState.Installing,
 ): File? {
     val destFile = File(context.cacheDir, cacheFileName)
 
     withContext(Dispatchers.Main) {
-        StoreManager.setActiveInstall(id, installState)
         StoreManager.setDownloadProgress(id, 0f)
         showDownloadNotification(context, id, name, 0f)
     }
@@ -165,7 +164,7 @@ fun showDownloadNotification(
             val percent = (progress * 100).toInt()
             builder.setContentText("$percent%").setProgress(100, percent, false)
         } else {
-            builder.setContentText(strings.installing.getString(context)).setProgress(100, 0, true)
+            builder.setContentText(strings.downloading.getString(context)).setProgress(100, 0, true)
         }
     }
 

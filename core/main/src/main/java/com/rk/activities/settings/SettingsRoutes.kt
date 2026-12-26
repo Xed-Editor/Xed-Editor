@@ -39,6 +39,8 @@ sealed class SettingsRoutes(val route: String) {
 
     data object ExtensionSettings : SettingsRoutes("extension_settings")
 
+    data object ExtensionLogs : SettingsRoutes("extension_logs")
+
     data object DeveloperOptions : SettingsRoutes("developer_options")
 
     data object AppLogs : SettingsRoutes("app_logs")

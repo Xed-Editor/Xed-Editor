@@ -241,6 +241,15 @@ data class UpdatableExtension(val installed: LocalExtension, val store: StoreExt
     override suspend fun getReviews() = store.getReviews()
 }
 
+fun Extension.toCrashInfo(): ExtensionCrashInfo =
+    ExtensionCrashInfo(
+        id = id,
+        name = name,
+        version = version,
+        author = author.displayName,
+        repository = repository,
+    )
+
 val LocalExtension.apkFile: File
     get() = run {
         val dir = File(installPath)

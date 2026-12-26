@@ -14,7 +14,6 @@ import com.rk.extension.loader.loadAfterInstall
 import com.rk.extension.model.ExtensionId
 import com.rk.extension.scanner.ScanApproval
 import com.rk.packages.InstallState
-import com.rk.packages.StoreManager
 import com.rk.resources.getFilledString
 import com.rk.resources.getString
 import com.rk.resources.strings
@@ -68,11 +67,12 @@ fun requestExtensionInstall(
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
 ) {
-    action.updateInstallState(InstallState.Installing)
+    action.updateInstallState(extension.id, InstallState.Installing)
     DefaultScope.launch {
-        val success = installExtension(extension, action, dialogManager, InstallState.Installing)
-        withContext(Dispatchers.Main) {
-            action.updateInstallState(if (success) InstallState.Installed else InstallState.Idle)
+        try {
+            installExtension(extension, action, dialogManager)
+        } finally {
+            withContext(Dispatchers.Main) { action.clearInstallState(extension.id) }
         }
     }
 }
@@ -83,11 +83,12 @@ fun requestExtensionUpdate(
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
 ) {
-    action.updateInstallState(InstallState.Updating)
+    action.updateInstallState(extension.id, InstallState.Updating)
     DefaultScope.launch {
-        val success = installExtension(extension, action, dialogManager, InstallState.Updating)
-        withContext(Dispatchers.Main) {
-            action.updateInstallState(if (success) InstallState.Installed else InstallState.Idle)
+        try {
+            installExtension(extension, action, dialogManager)
+        } finally {
+            withContext(Dispatchers.Main) { action.clearInstallState(extension.id) }
         }
     }
 }
@@ -100,12 +101,15 @@ fun requestExtensionUninstall(extension: Extension, action: PackageActionContext
         msg = strings.uninstall_ext_dialog_desc.getFilledString(extension.name),
         okRes = strings.uninstall,
         onOk = {
-            action.scope.launch(Dispatchers.IO) {
-                extensionManager.uninstallExtension(extension.id).onFailure { error ->
-                    withContext(Dispatchers.Main) { errorDialog(action.activity, error) }
-                    return@launch
-                }
-                withContext(Dispatchers.Main) { action.updateInstallState(InstallState.Idle) }
+            action.scope.launch(Dispatchers.Main) {
+                action.updateInstallState(extension.id, InstallState.Uninstalling)
+                val result =
+                    try {
+                        withContext(Dispatchers.IO) { extensionManager.uninstallExtension(extension.id) }
+                    } finally {
+                        action.clearInstallState(extension.id)
+                    }
+                result.onFailure { error -> errorDialog(action.activity, error) }
             }
         },
         onCancel = {},
@@ -149,7 +153,6 @@ private suspend fun installExtension(
     extension: Extension,
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
-    installState: InstallState,
 ): Boolean =
     withContext(Dispatchers.IO) {
         val storeExtension =
@@ -162,7 +165,7 @@ private suspend fun installExtension(
         val missing = getMissingDependencies(extension)
         if (missing.isNotEmpty()) {
             if (!dialogManager.awaitDependencies(extension, missing)) return@withContext false
-            if (!installDependencies(missing, action, dialogManager, installState)) return@withContext false
+            if (!installDependencies(missing, action, dialogManager)) return@withContext false
         }
 
         var success = false
@@ -177,12 +180,11 @@ private suspend fun installExtension(
                     name = name,
                     url = ExtensionStoreApi.getPluginDownloadUrl(id),
                     cacheFileName = "ext_download_$id.xed",
-                    installState = installState,
                 )
 
             downloadedFile = file
             if (file == null) {
-                errorMsg = "Download failed"
+                errorMsg = strings.download_failed.getString()
                 withContext(Dispatchers.Main) { errorDialog(action.activity, msg = errorMsg) }
                 return@withContext false
             }
@@ -200,14 +202,14 @@ private suspend fun installExtension(
                     is InstallResult.Success -> {
                         result.extension
                             .loadAfterInstall(result, action.activity)
-                            .onFailure { errorMsg = it.message ?: "Failed to load extension" }
+                            .onFailure { errorMsg = it.message ?: strings.failed_ext_load.getString() }
                             .onSuccess { success = true }
                     }
 
                     is InstallResult.Cancelled -> {}
 
                     else -> {
-                        errorMsg = "Failed to install extension"
+                        errorMsg = strings.failed_ext_install.getString()
                     }
                 }
             } finally {
@@ -219,7 +221,6 @@ private suspend fun installExtension(
             withContext(Dispatchers.Main) { errorDialog(action.activity, msg = errorMsg) }
         } finally {
             downloadedFile?.delete()
-            StoreManager.clearInstall(id)
 
             withContext(Dispatchers.Main) {
                 if (success) {
@@ -237,13 +238,19 @@ private suspend fun installDependencies(
     ids: List<ExtensionId>,
     action: PackageActionContext,
     dialogManager: ExtensionDialogManager,
-    installState: InstallState,
 ): Boolean {
     for (id in ids) {
         val extension = extensionManager.getExtension(id) ?: continue
-        if (!extensionManager.isInstalled(id)) {
-            if (!installExtension(extension, action, dialogManager, installState)) return false
-        }
+        if (extensionManager.isInstalled(id)) continue
+
+        action.updateInstallState(id, InstallState.Installing)
+        val installed =
+            try {
+                installExtension(extension, action, dialogManager)
+            } finally {
+                withContext(Dispatchers.Main) { action.clearInstallState(id) }
+            }
+        if (!installed) return false
     }
     return true
 }
@@ -283,17 +290,17 @@ fun handleInstallResult(
             if (e is MissingFieldException) {
                 val fields = e.missingFields.joinToString("\n") { "• $it" }
                 dialogRes(
-                    SettingsActivity.instance,
-                    strings.extension_validation_failed.getString(),
-                    strings.manifest_missing_fields.getFilledString(fields),
+                    activity = SettingsActivity.instance,
+                    title = strings.extension_validation_failed.getString(),
+                    msg = strings.manifest_missing_fields.getFilledString(fields),
                     cancelable = false,
                 )
                 onError()
             } else {
                 errorDialog(
-                    activity,
-                    e?.localizedMessage ?: strings.unknown_error.getString(),
-                    strings.extension_validation_failed.getString(),
+                    activity = activity,
+                    title = strings.extension_validation_failed.getString(),
+                    msg = e?.stackTraceToString() ?: strings.unknown_error.getString(),
                 )
                 onError()
             }
@@ -302,9 +309,9 @@ fun handleInstallResult(
         is InstallResult.ScanRejected -> {
             val details = result.findings.filter { it.isBlocking }.joinToString("\n") { "• ${it.message}" }
             errorDialog(
-                activity,
-                details.ifBlank { strings.security_scan_blocked.getString() },
-                strings.security_scan.getString(),
+                activity = activity,
+                title = strings.security_scan.getString(),
+                msg = details.ifBlank { strings.security_scan_blocked.getString() },
             )
             onError()
         }

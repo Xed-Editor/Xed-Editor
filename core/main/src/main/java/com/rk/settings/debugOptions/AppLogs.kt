@@ -46,7 +46,7 @@ fun AppLogs() {
             }
         }
 
-    LogScreen(logText, "App Logs Report", "app_logs", flow = logFlow) { LogLevelDropdown(logLevel, { logLevel = it }) }
+    LogScreen(logText, "App Logs Report", "app_logs", flow = logFlow) { LogLevelDropdown(logLevel) { logLevel = it } }
 }
 
 private fun buildLogs(logLevel: LogLevel): String {

@@ -173,6 +173,7 @@
     <string name="value_empty_err">Value cannot be empty</string>
     <string name="installing">Installing…</string>
     <string name="updating">Updating…</string>
+    <string name="uninstalling">Uninstalling…</string>
     <string name="install_from_storage">Install from storage</string>
     <string name="no_ext">No extensions found.</string>
     <string name="no_themes">No themes found.</string>
@@ -732,7 +733,8 @@
     <string name="check_ubuntu">Check Ubuntu</string>
     <string name="check_network_access">Check network access</string>
     <string name="check_abnormalities">Check abnormalities</string>
-    <string name="disabled_crashed">Disabled (Crashed)</string>
+    <string name="extension_crashed">Extension \'%1$s\' crashed and has been disabled.</string>
+    <string name="extension_restarted">Extension restarted</string>
     <string name="download_count">Download count</string>
     <string name="publish_date">Publish date</string>
     <string name="update_date">Update date</string>
@@ -1053,4 +1055,11 @@
     <string name="no_release_notes">No release notes available.</string>
     <string name="extensions_update_available">Some extensions have updates available.</string>
     <string name="url_open_error">Could not open URL</string>
+    <string name="respawn_ext">Respawn extension</string>
+    <string name="download_failed">Download failed</string>
+    <string name="failed_theme_install">Failed to install theme</string>
+    <string name="failed_icon_pack_install">Failed to install icon pack</string>
+    <string name="failed_ext_install">Failed to install extension</string>
+    <string name="failed_ext_load">Failed to load extension</string>
+    <string name="persisted_logs_header">Persisted logs from a previous session</string>
 </resources>

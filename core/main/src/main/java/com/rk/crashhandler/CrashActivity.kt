@@ -37,16 +37,13 @@ import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.theme.GitColorScheme
 import com.rk.theme.XedTheme
-import com.rk.utils.SourceCodeProvider
 import com.rk.utils.copyToClipboard
 import com.rk.utils.logError
-import com.rk.utils.openUrl
 import com.rk.utils.origin
+import com.rk.utils.reportLogs
 import com.rk.xededitor.BuildConfig
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -192,7 +189,15 @@ class CrashActivity : ComponentActivity() {
                                         if (showReport) {
                                             TextButton(
                                                 onClick = {
-                                                    runCatching { reportLogs(crashText, context) }
+                                                    runCatching {
+                                                        reportLogs(
+                                                            context = context,
+                                                            logText = crashText,
+                                                            issueTitle = "Crash Report",
+                                                            copyLabel = "crash_report",
+                                                            repository = intent.getStringExtra("repository"),
+                                                        )
+                                                    }
                                                         .onFailure { logErrorOrExit(it) }
                                                 }
                                             ) {
@@ -238,25 +243,6 @@ class CrashActivity : ComponentActivity() {
                 runCatching { finishAffinity() }
                 exitProcess(1)
             }
-    }
-
-    private fun reportLogs(crashText: String, context: Context) {
-        val repo = intent.getStringExtra("repository")
-        val baseUrl =
-            if (!repo.isNullOrEmpty()) {
-                repo.removeSuffix("/")
-            } else {
-                "https://github.com/Xed-Editor/Xed-Editor"
-            }
-        if (SourceCodeProvider.fromUrl(baseUrl) != SourceCodeProvider.GitHub) {
-            context.openUrl(baseUrl)
-            return
-        }
-
-        val issueUrl =
-            "$baseUrl/issues/new?title=Crash%20Report&body=" +
-                URLEncoder.encode("``` \n$crashText\n ```", StandardCharsets.UTF_8.toString())
-        context.openUrl(issueUrl)
     }
 
     private fun buildCrashReport(): String {

@@ -12,6 +12,7 @@ import com.rk.DefaultScope
 import com.rk.activities.settings.SettingsRoutes
 import com.rk.activities.settings.StoreCategories
 import com.rk.common.PackageType
+import com.rk.icons.pack.UpdatableIconPack
 import com.rk.packages.InstallState
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
@@ -70,9 +71,19 @@ class IconPackStoreSection : CatalogSection() {
 
     override suspend fun indexStoreNow() = iconPackManager.indexStoreIconPacks()
 
-    override fun install(pkg: Package, action: PackageActionContext) = installIconPack(pkg.id, pkg.name, action)
+    @Composable
+    override fun installState(pkg: Package): InstallState {
+        val localIconPacks by iconPackManager.localIconPacks.collectAsStateWithLifecycle()
+        val storeIconPacks by iconPackManager.storeIconPacks.collectAsStateWithLifecycle()
+        val installed = localIconPacks[pkg.id] ?: return InstallState.Idle
+        return installStateOf(storeIconPacks[pkg.id]?.let { UpdatableIconPack(installed, it) } ?: installed)
+    }
 
-    override fun update(pkg: Package, action: PackageActionContext) = installIconPack(pkg.id, pkg.name, action)
+    override fun install(pkg: Package, action: PackageActionContext) =
+        installIconPack(pkg.id, pkg.name, InstallState.Installing, action)
+
+    override fun update(pkg: Package, action: PackageActionContext) =
+        installIconPack(pkg.id, pkg.name, InstallState.Updating, action)
 
     override fun uninstall(pkg: Package, action: PackageActionContext) {
         dialogRes(
@@ -82,8 +93,12 @@ class IconPackStoreSection : CatalogSection() {
             okRes = strings.uninstall,
             onOk = {
                 action.scope.launch(Dispatchers.Main) {
-                    iconPackManager.uninstallIconPack(pkg.id)
-                    action.updateInstallState(InstallState.Idle)
+                    action.updateInstallState(pkg.id, InstallState.Uninstalling)
+                    try {
+                        iconPackManager.uninstallIconPack(pkg.id)
+                    } finally {
+                        action.clearInstallState(pkg.id)
+                    }
                 }
             },
             onCancel = {},
@@ -130,7 +145,8 @@ private fun IconPackCatalog(section: StoreSectionContext, loadState: CatalogLoad
     )
 }
 
-private fun installIconPack(id: String, name: String, action: PackageActionContext) {
+private fun installIconPack(id: String, name: String, installState: InstallState, action: PackageActionContext) {
+    action.updateInstallState(id, installState)
     DefaultScope.launch(Dispatchers.IO) {
         var errorMsg: String? = null
         var success = false
@@ -147,17 +163,16 @@ private fun installIconPack(id: String, name: String, action: PackageActionConte
 
             if (file != null) {
                 success = iconPackManager.installIconPack(file) != null
-                if (!success) errorMsg = "Failed to install icon pack"
+                if (!success) errorMsg = strings.failed_icon_pack_install.getString()
                 file.delete()
             } else {
-                errorMsg = "Download failed"
+                errorMsg = strings.download_failed.getString()
             }
         } catch (e: Exception) {
             errorMsg = e.message ?: strings.unknown_err.getString()
         } finally {
-            StoreManager.clearInstall(id)
-
             withContext(Dispatchers.Main) {
+                action.clearInstallState(id)
                 if (success) {
                     showDownloadNotification(action.context, id, name, 1f, isFinished = true)
                     applyIconPackAfterInstall(id)

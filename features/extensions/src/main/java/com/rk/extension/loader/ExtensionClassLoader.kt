@@ -1,11 +1,14 @@
 package com.rk.extension.loader
 
+import com.rk.extension.ExtensionClassLoaderMarker
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.LocalExtension
 import com.rk.extension.api.RestrictedAPI
 import com.rk.extension.api.logWarn
 import com.rk.extension.apkFile
 import com.rk.extension.scanner.SuspiciousApiRule
 import com.rk.extension.scanner.SuspiciousApiRules
+import com.rk.extension.toCrashInfo
 import dalvik.system.PathClassLoader
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
@@ -31,13 +34,24 @@ class ExtensionClassLoader(
     val extension: LocalExtension,
     parent: ClassLoader?,
     private val ignoredPackages: Set<String> = DEFAULT_IGNORED_PACKAGES,
-) : PathClassLoader(extension.apkFile.absolutePath, parent) {
+) : PathClassLoader(extension.apkFile.absolutePath, parent), ExtensionClassLoaderMarker {
+
+    override val extensionCrashInfo = extension.toCrashInfo()
+
+    init {
+        ExtensionCrashHandler.registerClassLoader(this, extensionCrashInfo)
+    }
+
+    override fun hasLoadedClass(name: String): Boolean = findLoadedClass(name) != null
 
     private val checked = ConcurrentHashMap.newKeySet<String>()
     private val denied = ConcurrentHashMap.newKeySet<String>()
 
     override fun loadClass(name: String, resolve: Boolean): Class<*> {
         val clazz = super.loadClass(name, resolve)
+        if (clazz.classLoader === this) {
+            ExtensionCrashHandler.registerClass(clazz, extensionCrashInfo)
+        }
         verify(clazz)
         return clazz
     }

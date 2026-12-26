@@ -78,6 +78,13 @@ import com.rk.activities.main.MainActivity
 import com.rk.extension.api.OutputLine
 import com.rk.extension.api.Task
 import com.rk.extension.api.TaskRegistry
+import com.rk.extension.api.safeDismiss
+import com.rk.extension.api.safeIsRunning
+import com.rk.extension.api.safeLabel
+import com.rk.extension.api.safeLatestLine
+import com.rk.extension.api.safeOutput
+import com.rk.extension.api.safeProgress
+import com.rk.extension.api.safeStop
 import com.rk.resources.drawables
 import com.rk.resources.strings
 import com.rk.utils.AnsiTheme
@@ -109,7 +116,7 @@ fun TaskOutputView(modifier: Modifier = Modifier) {
             themeManager.currentTheme.lightTerminalColors
         }
 
-    val lines = activeTask.output
+    val lines = activeTask.safeOutput()
     val listState = rememberLazyListState()
     val hScrollState = rememberScrollState()
 
@@ -184,8 +191,8 @@ fun TaskOutputView(modifier: Modifier = Modifier) {
 
                 Header(activeTask, expanded)
 
-                if (activeTask.isRunning) {
-                    val progress = activeTask.progress
+                if (activeTask.safeIsRunning()) {
+                    val progress = activeTask.safeProgress()
                     if (progress != null) {
                         LinearProgressIndicator(
                             progress = { progress },
@@ -348,7 +355,7 @@ private fun Header(task: Task, expanded: Boolean) {
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = task.label,
+                text = task.safeLabel(),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -357,8 +364,8 @@ private fun Header(task: Task, expanded: Boolean) {
 
             Text(
                 text =
-                    task.latestLine.ifBlank {
-                        if (task.isRunning) {
+                    task.safeLatestLine().ifBlank {
+                        if (task.safeIsRunning()) {
                             stringResource(strings.running)
                         } else {
                             stringResource(strings.finished)
@@ -371,15 +378,15 @@ private fun Header(task: Task, expanded: Boolean) {
             )
         }
 
-        if (task.isRunning) {
-            IconButton(onClick = { task.stop() }) {
+        if (task.safeIsRunning()) {
+            IconButton(onClick = { task.safeStop() }) {
                 Icon(
                     painter = painterResource(drawables.stop),
                     contentDescription = stringResource(strings.stop),
                 )
             }
         } else {
-            IconButton(onClick = { task.dismiss() }) {
+            IconButton(onClick = { task.safeDismiss() }) {
                 Icon(
                     painter = painterResource(drawables.close),
                     contentDescription = stringResource(strings.close),

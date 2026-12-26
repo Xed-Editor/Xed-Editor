@@ -37,6 +37,12 @@ import com.rk.commands.Command
 import com.rk.commands.KeybindingsManager
 import com.rk.commands.ToggleableCommand
 import com.rk.commands.ToolbarConfiguration
+import com.rk.commands.safeGetIcon
+import com.rk.commands.safeGetLabel
+import com.rk.commands.safeIsEnabled
+import com.rk.commands.safeIsOn
+import com.rk.commands.safeIsSupported
+import com.rk.commands.safeOnLongClick
 import com.rk.components.XedDropdownMenuItem
 import com.rk.components.compose.utils.holdable
 import com.rk.icons.Icon
@@ -64,7 +70,7 @@ fun EditorToolbarActions(modifier: Modifier = Modifier, viewModel: MainViewModel
 
         // Filter visible actions first
         val visibleActions =
-            remember(allActions, currentTab, currentDrawerTabIndex) { allActions.filter { it.isSupported() } }
+            remember(allActions, currentTab, currentDrawerTabIndex) { allActions.filter { it.safeIsSupported() } }
 
         // Calculate actual number of actions to show in toolbar
         var actualVisibleCount = min(visibleActions.size, maxVisibleCount)
@@ -92,12 +98,12 @@ fun EditorToolbarActions(modifier: Modifier = Modifier, viewModel: MainViewModel
                             val displayKeyCombination = keyCombination?.getDisplayName()
 
                             XedDropdownMenuItem(
-                                enabled = command.isEnabled(),
+                                enabled = command.safeIsEnabled(),
                                 text = {
                                     Text(
-                                        text = command.getLabel(),
+                                        text = command.safeGetLabel(),
                                         color =
-                                            if (command is ToggleableCommand && command.isOn()) {
+                                            if (command is ToggleableCommand && command.safeIsOn()) {
                                                 MaterialTheme.colorScheme.primary
                                             } else {
                                                 Color.Unspecified
@@ -110,10 +116,10 @@ fun EditorToolbarActions(modifier: Modifier = Modifier, viewModel: MainViewModel
                                 },
                                 leadingIcon = {
                                     XedIcon(
-                                        command.getIcon(),
-                                        contentDescription = command.getLabel(),
+                                        command.safeGetIcon(),
+                                        contentDescription = command.safeGetLabel(),
                                         tint =
-                                            if (command is ToggleableCommand && command.isOn()) {
+                                            if (command is ToggleableCommand && command.safeIsOn()) {
                                                 MaterialTheme.colorScheme.primary
                                             } else LocalContentColor.current,
                                     )
@@ -149,15 +155,15 @@ fun ToolbarAction(command: Command) {
         modifier =
             Modifier.size(48.dp)
                 .holdable(
-                    enabled = command.isEnabled(),
+                    enabled = command.safeIsEnabled(),
                     repeatOnHold = command.repeatOnHold,
-                    onLongClick = { activity?.let { command.onLongClick(ActionContext(it)) } ?: false },
+                    onLongClick = { activity?.let { command.safeOnLongClick(ActionContext(it)) } ?: false },
                     onClick = { activity?.let { command.perform(ActionContext(it)) } },
                 ),
-        enabled = command.isEnabled(),
+        enabled = command.safeIsEnabled(),
         colors =
             IconButtonDefaults.iconButtonColors().let {
-                if (command is ToggleableCommand && command.isOn())
+                if (command is ToggleableCommand && command.safeIsOn())
                     it.copy(
                         contentColor = MaterialTheme.colorScheme.primary,
                         disabledContentColor = MaterialTheme.colorScheme.primary,
@@ -166,8 +172,8 @@ fun ToolbarAction(command: Command) {
             },
     ) {
         XedIcon(
-            icon = if (command.preferText) Icon.TextIcon(command.getLabel()) else command.getIcon(),
-            contentDescription = command.getLabel(),
+            icon = if (command.preferText) Icon.TextIcon(command.safeGetLabel()) else command.safeGetIcon(),
+            contentDescription = command.safeGetLabel(),
         )
     }
 }

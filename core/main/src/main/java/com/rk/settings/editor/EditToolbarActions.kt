@@ -34,6 +34,7 @@ import com.mohamedrejeb.compose.dnd.reorder.ReorderableItem
 import com.mohamedrejeb.compose.dnd.reorder.rememberReorderState
 import com.rk.commands.CommandProvider
 import com.rk.commands.ToolbarConfiguration
+import com.rk.commands.safeId
 import com.rk.components.InfoBlock
 import com.rk.components.ResetButton
 import com.rk.components.compose.preferences.base.LocalIsExpandedScreen
@@ -96,13 +97,14 @@ fun EditToolbarActions(modifier: Modifier = Modifier) {
                         )
                     }
 
-                    items(commands, key = { it.id }) { command ->
+                    items(commands, key = { it.safeId() }) { command ->
+                        val commandId = command.safeId()
                         ReorderableItem(
                             state = reorderState,
-                            key = command.id,
-                            data = command.id,
+                            key = commandId,
+                            data = commandId,
                             onDragEnter = { state ->
-                                val index = commandIds.indexOf(command.id)
+                                val index = commandIds.indexOf(commandId)
                                 if (index == -1) return@ReorderableItem
 
                                 val oldIndex = commandIds.indexOf(state.data)
@@ -122,7 +124,7 @@ fun EditToolbarActions(modifier: Modifier = Modifier) {
                                     },
                                 command = command,
                             ) {
-                                commandIds.remove(command.id)
+                                commandIds.remove(commandId)
                                 saveOrder(commandIds)
                             }
                         }

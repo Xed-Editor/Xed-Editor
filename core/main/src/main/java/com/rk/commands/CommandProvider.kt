@@ -37,6 +37,7 @@ import com.rk.commands.lsp.FormatSelectionCommand
 import com.rk.commands.lsp.GoToDefinitionCommand
 import com.rk.commands.lsp.GoToReferencesCommand
 import com.rk.commands.lsp.RenameSymbolCommand
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.api.DisposableManager
 import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
@@ -142,6 +143,7 @@ object CommandProvider {
 
     @XedExtensionPoint
     fun registerCommand(command: Command) {
+        ExtensionCrashHandler.associate(command)
         val index = _commandList.value.indexOf(command)
         if (index >= 0) {
             _commandList.update { list -> list.toMutableList().also { it[index] = command } }
@@ -154,6 +156,7 @@ object CommandProvider {
     @XedExtensionPoint
     fun unregisterCommand(command: Command) {
         _commandList.update { it - command }
+        ExtensionCrashHandler.disassociate(command)
         KeybindingsManager.invalidate()
     }
 
@@ -176,9 +179,10 @@ object CommandProvider {
     fun getParentCommand(command: Command): Command? = findParent(command, commandList.value)
 
     private fun findParent(target: Command, commands: List<Command>): Command? {
+        val targetId = target.safeId()
         for (parent in commands) {
-            val children = parent.childCommands
-            if (children.any { it.id == target.id }) return parent
+            val children = parent.safeChildCommands()
+            if (children.any { it.safeId() == targetId }) return parent
 
             val match = findParent(target, children)
             if (match != null) return match
@@ -188,8 +192,8 @@ object CommandProvider {
 
     private fun findRecursive(id: String, commands: List<Command>): Command? {
         for (command in commands) {
-            if (command.id == id) return command
-            val children = command.childCommands
+            if (command.safeId() == id) return command
+            val children = command.safeChildCommands()
 
             val match = findRecursive(id, children)
             if (match != null) return match

@@ -50,7 +50,7 @@ import com.rk.theme.supportsDynamicTheming
 import kotlinx.coroutines.launch
 
 @Composable
-fun ThemeScreen(navController: NavController, modifier: Modifier = Modifier) {
+fun ThemeSettings(navController: NavController) {
     val showDayNightBottomSheet = remember { mutableStateOf(false) }
     val monetState = remember { mutableStateOf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Settings.monet) }
     val amoledState = remember { mutableStateOf(Settings.amoled) }
@@ -81,8 +81,8 @@ fun ThemeScreen(navController: NavController, modifier: Modifier = Modifier) {
             SettingsItem(
                 label = stringResource(id = strings.monet),
                 description = stringResource(id = strings.monet_desc),
-                default = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Settings.monet,
-                isEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                default = Settings.monet && supportsDynamicTheming(),
+                isEnabled = supportsDynamicTheming(),
                 state = monetState,
                 sideEffect = {
                     Settings.monet = it

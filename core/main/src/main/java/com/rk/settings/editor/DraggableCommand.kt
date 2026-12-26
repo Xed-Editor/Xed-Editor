@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rk.commands.Command
 import com.rk.commands.CommandProvider
+import com.rk.commands.safeGetIcon
+import com.rk.commands.safeGetLabel
+import com.rk.commands.safeId
 import com.rk.components.compose.preferences.base.PreferenceTemplate
 import com.rk.icons.XedIcon
 import com.rk.resources.drawables
@@ -31,7 +34,7 @@ import com.rk.resources.strings
 
 @Composable
 fun DraggableCommand(modifier: Modifier = Modifier, command: Command, onRemove: () -> Unit) {
-    val parentLabelState = remember(command.id) { CommandProvider.getParentCommand(command)?.getLabel() }
+    val parentLabelState = remember(command.safeId()) { CommandProvider.getParentCommand(command)?.safeGetLabel() }
 
     Surface(shape = MaterialTheme.shapes.large, tonalElevation = 1.dp, modifier = modifier) {
         PreferenceTemplate(
@@ -47,15 +50,15 @@ fun DraggableCommand(modifier: Modifier = Modifier, command: Command, onRemove: 
                     )
 
                     XedIcon(
-                        icon = command.getIcon(),
+                        icon = command.safeGetIcon(),
                         modifier = Modifier.padding(end = 8.dp).size(20.dp),
-                        contentDescription = command.getLabel(),
+                        contentDescription = command.safeGetLabel(),
                     )
 
                     Column {
                         Row {
                             command.prefix?.let { Text(text = "$it: ", color = MaterialTheme.colorScheme.primary) }
-                            Text(text = command.getLabel(), style = MaterialTheme.typography.bodyLarge)
+                            Text(text = command.safeGetLabel(), style = MaterialTheme.typography.bodyLarge)
                         }
                         parentLabelState?.let {
                             Text(

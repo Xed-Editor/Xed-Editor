@@ -2,6 +2,7 @@ package com.rk
 
 import android.app.Application
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.ExtensionUpdateChecker
 import com.rk.extension.api.DynamicRoute
 import com.rk.extension.extensionManager
@@ -17,6 +18,7 @@ import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.settings.SettingsRegistry
+import com.rk.settings.extension.ExtensionLogs
 import com.rk.settings.extension.ExtensionSettings
 import com.rk.store.StoreRegistry
 import com.rk.store.ui.PackageDetail
@@ -46,6 +48,7 @@ class ExtensionFeature : Feature {
     @OptIn(DelicateCoroutinesApi::class)
     override fun init(application: Application) {
         extensionManager = ExtensionManager(application)
+        ExtensionCrashHandler.onExtensionCrash = { info -> extensionManager.handleExtensionCrash(info) }
 
         // Initialize and load extensions
         GlobalScope.launch(Dispatchers.IO) {
@@ -74,6 +77,12 @@ class ExtensionFeature : Feature {
                 ExtensionSettings(extension)
             }
         )
+        routes.add(
+            DynamicRoute("${SettingsRoutes.ExtensionLogs.route}/{extensionId}") { _, backStackEntry ->
+                val extensionId = backStackEntry.arguments?.getString("extensionId")
+                ExtensionLogs(extensionId)
+            }
+        )
 
         routes.forEach { SettingsRegistry.registerRoute(it) }
     }
@@ -82,6 +91,7 @@ class ExtensionFeature : Feature {
         // `ActivityProvider` is owned by `App`, not by this feature: unregistering it here would break core dialogs
         // whenever extensions are switched off.
         extensionManager.unloadAllExtensions()
+        ExtensionCrashHandler.onExtensionCrash = null
         application.unregisterActivityLifecycleCallbacks(ExtensionAPIManager)
 
         StoreRegistry.unregister(storeSection)
