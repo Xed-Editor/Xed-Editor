@@ -1042,5 +1042,13 @@
     <string name="ai_effort_high">Yüksek</string>
     <string name="ai_effort_max">Maksimum</string>
     <string name="file_watching">Dosya izleme</string>
-    <string name="file_watching_desc">Dosya ağacını ve açık dosyaları, düzenleyici dışında değiştirildiklerinde otomatik olarak yenile</string>
+    <string name="file_watching_desc">Dosyaları düzenleyici dışında yapılan değişiklikler için izleyin ve değişiklik algılandığında bunları otomatik olarak yenileyin</string>
+    <string name="notify_extension_updates">Uzantı güncellemelerini bildir</string>
+    <string name="notify_extension_updates_desc">Uzantı güncellemeleri mevcut olduğunda bildir</string>
+    <string name="detect_external_changes">Dış değişiklikleri algıla</string>
+    <string name="detect_external_changes_desc">Düzenleyici dışında değiştirilen açık dosyaları otomatik olarak yeniden yükle ve bu değişikliklerin üzerine kaydetmeden önce uyar</string>
+    <string name="update_version_msg">Yeni bir güncelleme mevcut (%s)!</string>
+    <string name="no_release_notes">Sürüm notları mevcut değil.</string>
+    <string name="extensions_update_available">Bazı uzantılar için güncelleme mevcut.</string>
+    <string name="url_open_error">URL açılamadı</string>
 </resources>

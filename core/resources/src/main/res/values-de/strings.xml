@@ -903,4 +903,20 @@
     <string name="total_storage_usage">Gesamtnutzung der App</string>
     <string name="calculating">Wird berechnet…</string>
     <string name="file_changed_on_disk">Datei auf dem Datenträger geändert</string>
+    <string name="no_release_notes">Keine Versionshinweise verfügbar.</string>
+    <string name="extensions_update_available">Für einige Erweiterungen sind Aktualisierungen verfügbar.</string>
+    <string name="url_open_error">URL konnte nicht geöffnet werden</string>
+    <string name="notify_extension_updates">Über Erweiterungsaktualisierungen benachrichtigen</string>
+    <string name="notify_extension_updates_desc">Benenachrichtigen, wenn Erweiterungsaktualisierungen verfügbar sind</string>
+    <string name="file_watching">Dateiüberwachung</string>
+    <string name="detect_external_changes">Externe Änderungen erkennen</string>
+    <string name="account_signed_in_since">Angemeldet seit</string>
+    <string name="account_email_verified">Verifiziert</string>
+    <string name="account_email_unverified">Nicht verifiziert</string>
+    <string name="account_administrator">Administrator</string>
+    <string name="account_manage">Konto verwalten</string>
+    <string name="account_sign_out">Abmelden</string>
+    <string name="account_sign_out_confirm_title">Beim Xed-Editor abmelden?</string>
+    <string name="account_sign_out_success">Abgemeldet</string>
+    <string name="connecting">Wird verbunden…</string>
 </resources>
