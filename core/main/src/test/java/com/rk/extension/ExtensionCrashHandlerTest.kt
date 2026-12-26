@@ -22,8 +22,8 @@ class ExtensionCrashHandlerTest {
 
     @Test
     fun testSameClassNameDifferentExtensionsDoesNotDisableWrongExtension() {
-        val infoA = ExtensionCrashInfo("extA", "Extension A")
-        val infoB = ExtensionCrashInfo("extB", "Extension B")
+        val infoA = ExtensionCrashInfo("extA", "Extension A", "1.0.0", "Unknown", "")
+        val infoB = ExtensionCrashInfo("extB", "Extension B", "1.0.0", "Unknown", "")
 
         // Both extensions bundle the same library (e.g. Gson), but each has its own extension class
         val loaderA = TestExtensionClassLoader(infoA, setOf("com.google.gson.Gson", "com.extA.MyPlugin"))
@@ -50,7 +50,7 @@ class ExtensionCrashHandlerTest {
 
     @Test
     fun testUnregisterExtensionRemovesLoaderEntries() {
-        val infoA = ExtensionCrashInfo("extA", "Extension A")
+        val infoA = ExtensionCrashInfo("extA", "Extension A", "1.0.0", "Unknown", "")
         val loaderA = TestExtensionClassLoader(infoA, setOf("com.extA.MyPlugin"))
 
         ExtensionCrashHandler.registerClassLoader(loaderA, infoA)
