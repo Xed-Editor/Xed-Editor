@@ -357,7 +357,7 @@
     <string name="data_loss_risk_content">Bu uygulama; yazılım kararsızlığı, sistem arızaları, beklenmedik sonlanmalar veya depolama donanımı sorunları gibi öngörülemeyen durumlar nedeniyle veri kaybı yaşanabileceği bilgisiyle kullanıma sunulmuştur. Tüm kritik verilerin bağımsız ve düzenli yedeklerini almak tamamen kullanıcının sorumluluğundadır.</string>
     <string name="terminal_risks_content">Bu uygulama, dosya sisteminize doğrudan erişim sağlayan terminal işlevini içerir. Çalıştırdığınız komutlar dosyaları veya dizinleri kalıcı olarak silebilir; bu nedenle bunları çalıştırmadan önce ne işe yaradıklarını anlamak sizin sorumluluğunuzdadır.</string>
     <string name="third_party_ext">Üçüncü Taraf Eklentiler</string>
-    <string name="third_party_ext_content">Bu uygulama, harici taraflarca geliştirilen üçüncü taraf uzantılarını destekler. Dosyalarınıza erişebilir veya değiştirebilir, rastgele kod yürütebilir veya hatalar, güvenlik açıkları veya kötü amaçlı kod içerebilirler. Üçüncü taraf eklentilerini onaylamıyoruz veya bunlarla ilgili sorumluluk kabul etmiyoruz; bunları yüklemek ve kullanmak tamamen kendi sorumluluğunuzdadır.</string>
+    <string name="third_party_ext_content">Bu uygulama, harici taraflarca geliştirilen üçüncü taraf eklentileri destekler. Dosyalarınıza erişebilir veya değiştirebilir, rastgele kod yürütebilir veya hatalar, güvenlik açıkları veya kötü amaçlı kod içerebilirler. Üçüncü taraf eklentilerini onaylamıyoruz veya bunlarla ilgili sorumluluk kabul etmiyoruz; bunları yüklemek ve kullanmak tamamen kendi sorumluluğunuzdadır.</string>
     <string name="no_warranty">Garanti Yoktur</string>
     <string name="no_warranty_content">Bu yazılım GNU Genel Kamu Lisansı v3.0 altında dağıtılmaktadır ve ticari elverişlilik, belirli bir amaca uygunluk ve ihlal etmeme garantileri dahil ancak bunlarla sınırlı olmamak üzere, açık veya zımni hiçbir türden garanti olmaksızın, OLDUĞU GİBİ sağlanmaktadır.</string>
     <string name="not_liable">Sorumluluğun Sınırlandırılması</string>
@@ -605,8 +605,8 @@
     <string name="manage_terminal_font">Terminal yazı tiplerini yönet</string>
     <string name="terminal_font_warning">Terminalde \'etc/font.ttf\' yolunda bulunan yazı tipi dosyası, aşağıda tanımlanan özel yazı tipini geçersiz kılmaktadır. Özel yazı tiplerinin uygulanması için bu dosyanın terminal korumalı alanından kaldırılması gerekmektedir.</string>
     <string name="manifest_missing_fields">manifest.json dosyasında eksik veya geçersiz özellikler var:\n%s\n\nLütfen dosyayı kontrol edin ve tekrar deneyin.</string>
-    <string name="ext_not_found">Uzantı bulunamadı</string>
-    <string name="ext_not_found_desc">Bu sayfa kullanılamıyor. Bu durum, yerel bir uzantının kaldırılması veya bir mağaza uzantısının sahibi tarafından kayıt defterinden silinmesi nedeniyle meydana gelebilir.</string>
+    <string name="ext_not_found">Eklenti bulunamadı</string>
+    <string name="ext_not_found_desc">Bu sayfa kullanılamıyor. Bu durum, yerel bir eklentinin kaldırılması veya bir mağaza eklentisinin sahibi tarafından kayıt defterinden silinmesi nedeniyle meydana gelebilir.</string>
     <string name="downloads">İndirmeler</string>
     <string name="rating">Puanlama</string>
     <string name="overview">Genel bakış</string>
@@ -649,9 +649,9 @@
     <string name="sort_lines_descending">Satırları azalan sırada sırala</string>
     <string name="updating">Güncelleniyor…</string>
     <string name="choose_runner">Çalıştırıcıyı seç</string>
-    <string name="ext_cleanup_failed">Uzantı temizleme başarısız oldu</string>
-    <string name="uninstall_ext_dialog">Uzantı kaldırılsın mı?</string>
-    <string name="uninstall_ext_dialog_desc">\'%s\' uzantısını kaldırmak istediğinizden emin misiniz?</string>
+    <string name="ext_cleanup_failed">Eklenti temizleme başarısız oldu</string>
+    <string name="uninstall_ext_dialog">Eklenti kaldırılsın mı?</string>
+    <string name="uninstall_ext_dialog_desc">\'%s\' eklentisini kaldırmak istediğinizden emin misiniz?</string>
     <string name="invalid_terminal_extra_keys">Terminal ek tuşları için geçersiz biçim. Varsayılan tuşlar yüklenecektir.</string>
     <string name="clipboard_keybindings">Pano kısayol tuşları</string>
     <string name="clipboard_keybindings_desc">Donanım klavyeleri için kopyala ve yapıştır tuş kısayollarını etkinleştir</string>
@@ -661,7 +661,7 @@
     <string name="document_highlight">Olayları vurgula</string>
     <string name="document_highlight_desc">İmleçteki sembolün geçtiği yerleri vurgula</string>
     <string name="formatter_lsp_desc">Mevcut dil sunucusunu kullan</string>
-    <string name="browse_extensions">Uzantılara Göz At</string>
+    <string name="browse_extensions">Eklentilere Göz At</string>
     <string name="terminal_health">Terminal durumu</string>
     <string name="terminal_health_desc">Terminal ortamındaki sorunları belirlemek için tanılama çalıştırın</string>
     <string name="no_logs">Kayıt yok</string>
@@ -694,7 +694,7 @@
     <string name="enable_logcat_desc">Logcat\'i çalıştır ve günlükleri günlükler ekranında yazdır</string>
     <string name="logcat_running">Logcat çalışıyor</string>
     <string name="logcat_running_desc">Logcat, logları loglar ekranına yazdırıyor.</string>
-    <string name="unsupported_architecture">Bu uzantı cihaz mimarinizde desteklenmiyor.</string>
+    <string name="unsupported_architecture">Bu eklenti cihaz mimarinizde desteklenmiyor.</string>
     <string name="view">Görüntüleme</string>
     <string name="ext_recommendations_msg">Bu önerilen eklentiler de ilginizi çekebilir.</string>
     <string name="missing_dependencies">Eksik bağımlılıklar</string>
@@ -1043,12 +1043,22 @@
     <string name="ai_effort_max">Maksimum</string>
     <string name="file_watching">Dosya izleme</string>
     <string name="file_watching_desc">Dosyaları düzenleyici dışında yapılan değişiklikler için izleyin ve değişiklik algılandığında bunları otomatik olarak yenileyin</string>
-    <string name="notify_extension_updates">Uzantı güncellemelerini bildir</string>
-    <string name="notify_extension_updates_desc">Uzantı güncellemeleri mevcut olduğunda bildir</string>
+    <string name="notify_extension_updates">Eklenti güncellemelerini bildir</string>
+    <string name="notify_extension_updates_desc">Eklenti güncellemeleri mevcut olduğunda bildir</string>
     <string name="detect_external_changes">Dış değişiklikleri algıla</string>
     <string name="detect_external_changes_desc">Düzenleyici dışında değiştirilen açık dosyaları otomatik olarak yeniden yükle ve bu değişikliklerin üzerine kaydetmeden önce uyar</string>
     <string name="update_version_msg">Yeni bir güncelleme mevcut (%s)!</string>
     <string name="no_release_notes">Sürüm notları mevcut değil.</string>
-    <string name="extensions_update_available">Bazı uzantılar için güncelleme mevcut.</string>
+    <string name="extensions_update_available">Bazı eklentiler için güncelleme mevcut.</string>
     <string name="url_open_error">URL açılamadı</string>
+    <string name="uninstalling">Kaldırılıyor…</string>
+    <string name="extension_crashed">\'%1$s\' eklentisi çöktü ve devre dışı bırakıldı.</string>
+    <string name="extension_restarted">Eklenti yeniden başlatıldı</string>
+    <string name="respawn_ext">Eklentiyi yeniden başlat</string>
+    <string name="download_failed">İndirme başarısız oldu</string>
+    <string name="failed_theme_install">Tema yüklenemedi</string>
+    <string name="failed_icon_pack_install">Simge paketi yüklenemedi</string>
+    <string name="failed_ext_install">Eklenti yüklenemedi</string>
+    <string name="failed_ext_load">Eklenti yüklenemedi</string>
+    <string name="persisted_logs_header">Önceki oturumdan kalıcı olarak saklanan günlükler</string>
 </resources>
