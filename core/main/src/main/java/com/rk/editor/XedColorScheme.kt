@@ -128,7 +128,7 @@ class XedColorScheme(
                 setColors(gitConflicted withAlpha 0.3f, GIT_MARKER_CONFLICTED)
             }
 
-            if (!Settings.monet && supportsDynamicTheming()) {
+            if (!Settings.monet || !supportsDynamicTheming()) {
                 val editorColors =
                     if (isDarkMode) {
                         themeManager.currentTheme.darkEditorColors
