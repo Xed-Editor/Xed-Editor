@@ -61,6 +61,7 @@ import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.PersonalReview
 import com.rk.packages.model.Review
+import com.rk.packages.model.ReviewStats
 import com.rk.packages.model.ReviewsResponse
 import com.rk.resources.drawables
 import com.rk.resources.strings
@@ -98,6 +99,7 @@ fun ReviewsPage(
     onLoaded: () -> Unit,
     scope: CoroutineScope,
     modifier: Modifier = Modifier,
+    onRatingChanged: (Float?) -> Unit = {},
 ) {
     var state by remember(pkg) { mutableStateOf<ReviewsStatus>(ReviewsStatus.Loading) }
     var personalReview by remember(pkg) { mutableStateOf<PersonalReview?>(null) }
@@ -123,12 +125,14 @@ fun ReviewsPage(
         state = result
         if (result is ReviewsStatus.Success) {
             personalReview = result.response.userReview
+            onRatingChanged(result.response.stats.average)
         }
         onLoaded()
     }
 
     val onPostReview: (Int, String) -> Unit = { score, content ->
         val trimmed = content.trim()
+        val previousScore = personalReview?.score
         scope.launch {
             isProcessing = true
             runCatching { StoreManager.postReview(pkg.type, pkg.id, score, trimmed) }
@@ -137,8 +141,14 @@ fun ReviewsPage(
 
                     val current = state
                     if (current is ReviewsStatus.Success) {
-                        val newResponse = current.response.copy(userReview = createdReview)
+                        val updatedStats = current.response.stats.afterReviewSaved(previousScore, createdReview.score)
+                        val newResponse =
+                            current.response.copy(
+                                userReview = createdReview,
+                                stats = updatedStats,
+                            )
                         state = ReviewsStatus.Success(newResponse)
+                        onRatingChanged(updatedStats.average)
                     }
                     personalReview = createdReview
                     isEditing = false
@@ -162,12 +172,15 @@ fun ReviewsPage(
                     .onSuccess {
                         val current = state
                         if (current is ReviewsStatus.Success) {
+                            val updatedStats = current.response.stats.afterReviewDeleted(existing.score)
                             val newResponse =
                                 current.response.copy(
                                     reviews = current.response.reviews.filterNot { it.id == existing.id },
                                     userReview = null,
+                                    stats = updatedStats,
                                 )
                             state = ReviewsStatus.Success(newResponse)
+                            onRatingChanged(updatedStats.average)
                         }
                         personalReview = null
                         isEditing = false
@@ -564,6 +577,27 @@ fun ReviewStars(score: Int) {
             )
         }
     }
+}
+
+private fun ReviewStats.afterReviewSaved(previousScore: Int?, newScore: Int): ReviewStats {
+    val oldAverage = average
+    if (previousScore != null && oldAverage != null && count > 0) {
+        val total = oldAverage * count - previousScore + newScore
+        return ReviewStats(average = total / count, count = count)
+    }
+
+    val newCount = count + 1
+    val total = (oldAverage ?: 0f) * count + newScore
+    return ReviewStats(average = total / newCount, count = newCount)
+}
+
+private fun ReviewStats.afterReviewDeleted(score: Int): ReviewStats {
+    val newCount = (count - 1).coerceAtLeast(0)
+    if (newCount == 0) return ReviewStats(average = null, count = 0)
+
+    val oldAverage = average ?: return ReviewStats(average = null, count = newCount)
+    val total = (oldAverage * count - score).coerceAtLeast(0f)
+    return ReviewStats(average = total / newCount, count = newCount)
 }
 
 private suspend fun loadReviews(

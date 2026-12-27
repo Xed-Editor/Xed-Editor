@@ -1,5 +1,7 @@
 package com.rk.file
 
+import java.io.Serializable
+
 /**
  * An immutable snapshot of a [FileObject], exposing its attributes as static properties rather than suspendable
  * operations.
@@ -33,7 +35,7 @@ data class FileSnapshot(
     val length: Long,
     val lastModified: Long?,
     val mimeType: String?,
-)
+) : Serializable
 
 /**
  * An entry combining a live [FileObject] with its corresponding [FileSnapshot].
@@ -51,4 +53,4 @@ data class FileSnapshot(
 data class FileEntry(
     val file: FileObject,
     val snapshot: FileSnapshot,
-)
+) : Serializable
