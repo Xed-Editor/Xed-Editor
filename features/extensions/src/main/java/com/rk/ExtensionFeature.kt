@@ -93,20 +93,20 @@ class ExtensionFeature : Feature {
                 val extensionId = backStackEntry.arguments?.getString("extensionId")
                 val extension = extensionId?.let { extensionManager.getExtension(it) }
                 PackageDetail(extension, navController)
-            },
+            }
         )
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionSettings.route}/{extensionId}") { _, backStackEntry ->
                 val extensionId = backStackEntry.arguments?.getString("extensionId")
                 val extension = extensionId?.let { extensionManager.installedExtensions.value[it] }
                 ExtensionSettings(extension)
-            },
+            }
         )
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionLogs.route}/{extensionId}") { _, backStackEntry ->
                 val extensionId = backStackEntry.arguments?.getString("extensionId")
                 ExtensionLogs(extensionId)
-            },
+            }
         )
 
         routes.forEach { SettingsRegistry.registerRoute(it) }

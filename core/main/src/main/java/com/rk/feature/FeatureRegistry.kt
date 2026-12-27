@@ -57,7 +57,7 @@ object FeatureRegistry {
                 key = "account",
                 default = true,
                 icon = Icon.VectorIcon(Icons.Outlined.Person),
-            ),
+            )
         )
         registerToggle(
             FeatureToggle(
@@ -78,7 +78,7 @@ object FeatureRegistry {
                         onComplete(false)
                     }
                 },
-            ),
+            )
         )
     }
 

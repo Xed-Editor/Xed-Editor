@@ -97,13 +97,7 @@ private fun AccountPackageItem(pkg: AccountPackage) {
     val context = LocalContext.current
 
     PreferenceTemplate(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable(
-                    onClick = {
-                        openInBrowser(context, pkg.detailUrl)
-                    },
-                ),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = { openInBrowser(context, pkg.detailUrl) }),
         startWidget = { PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 48.dp) },
         title = {
             Text(
@@ -142,9 +136,7 @@ fun ProfileCard(user: AccountUser?) {
             startWidget = {
                 Box(modifier = Modifier.padding(start = 16.dp)) { ProfileIcon(user = user, avatarSize = avatarSize) }
             },
-            onClick = {
-                openInBrowser(context, AccountConfig.DASHBOARD_URL)
-            },
+            onClick = { openInBrowser(context, AccountConfig.DASHBOARD_URL) },
             label = user.name.takeIf { it.isNotBlank() } ?: stringResource(strings.unknown),
             description = user.email,
             showSwitch = false,

@@ -63,9 +63,9 @@ import com.rk.store.actions.runPackageUpdateAction
 import com.rk.theme.Typography
 import com.rk.utils.formatFileSize
 import com.rk.utils.formatNumberCompact
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * Detail screen shared by every package type.

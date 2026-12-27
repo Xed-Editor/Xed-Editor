@@ -157,9 +157,7 @@ fun ReviewsPage(
                     logError(it)
                     toast(strings.rating_update_failed)
                 }
-                .also {
-                    isProcessing = false
-                }
+                .also { isProcessing = false }
         }
     }
 
@@ -189,9 +187,7 @@ fun ReviewsPage(
                         logError(it)
                         toast(strings.rating_update_failed)
                     }
-                    .also {
-                        isProcessing = false
-                    }
+                    .also { isProcessing = false }
             }
         }
     }

@@ -13,15 +13,9 @@ data class PackageCache(
 
 @Serializable data class ReviewStats(val average: Float? = null, val count: Int = 0)
 
-@Serializable
-data class PostReviewResponse(
-    val review: Review,
-)
+@Serializable data class PostReviewResponse(val review: Review)
 
-@Serializable
-data class DeleteReviewResponse(
-    val success: Boolean = false,
-)
+@Serializable data class DeleteReviewResponse(val success: Boolean = false)
 
 @Serializable
 data class ReviewPostBody(
