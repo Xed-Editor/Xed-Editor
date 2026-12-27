@@ -65,6 +65,7 @@ import com.rk.utils.formatFileSize
 import com.rk.utils.formatNumberCompact
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Detail screen shared by every package type.
@@ -250,7 +251,7 @@ private fun AboutSection(
 
     val size = remember(pkg.size) { pkg.size?.let { formatFileSize(it) } ?: "---" }
 
-    val ratingText = rating?.toString() ?: "---"
+    val ratingText = rating?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "---"
     val showStar = rating != null
 
     val downloadCount = remember(pkg.downloads) { pkg.downloads?.let { formatNumberCompact(it) } ?: "---" }

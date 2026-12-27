@@ -583,12 +583,12 @@ private fun ReviewStats.afterReviewSaved(previousScore: Int?, newScore: Int): Re
     val oldAverage = average
     if (previousScore != null && oldAverage != null && count > 0) {
         val total = oldAverage * count - previousScore + newScore
-        return ReviewStats(average = total / count, count = count)
+        return ReviewStats(average = (total / count).coerceIn(0f, 5f), count = count)
     }
 
     val newCount = count + 1
     val total = (oldAverage ?: 0f) * count + newScore
-    return ReviewStats(average = total / newCount, count = newCount)
+    return ReviewStats(average = (total / newCount).coerceIn(0f, 5f), count = newCount)
 }
 
 private fun ReviewStats.afterReviewDeleted(score: Int): ReviewStats {
@@ -597,7 +597,7 @@ private fun ReviewStats.afterReviewDeleted(score: Int): ReviewStats {
 
     val oldAverage = average ?: return ReviewStats(average = null, count = newCount)
     val total = (oldAverage * count - score).coerceAtLeast(0f)
-    return ReviewStats(average = total / newCount, count = newCount)
+    return ReviewStats(average = (total / newCount).coerceIn(0f, 5f), count = newCount)
 }
 
 private suspend fun loadReviews(
