@@ -855,6 +855,7 @@
     <string name="delete_rating_confirm_title">Delete your rating?</string>
     <string name="delete_rating_confirm_msg">Your rating and review will be permanently removed.</string>
     <string name="rating_update_failed">Could not update your rating</string>
+    <string name="edited">(edited)</string>
     <string name="you">You</string>
     <string name="command_palette_swipe_hint">Tip: You can also open the command palette by swiping down from the toolbar!</string>
     <string name="retry">Retry</string>

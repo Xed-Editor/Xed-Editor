@@ -51,10 +51,12 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.rk.account.AccountManager
 import com.rk.account.AccountManager.accessToken
+import com.rk.activities.settings.SettingsRoutes
+import com.rk.activities.settings.settingsNavController
 import com.rk.common.PackageType
+import com.rk.components.InfoBlock
 import com.rk.components.StateScreen
 import com.rk.components.XedCard
-import com.rk.components.compose.preferences.base.PreferenceGroup
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.PersonalReview
@@ -102,6 +104,11 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
     val client = remember { okHttpClient }
 
     LaunchedEffect(pkg, refreshKey) {
+        if (!pkg.supportsReviews) {
+            state = ReviewsStatus.Error.NotSupported
+            return@LaunchedEffect
+        }
+
         state = ReviewsStatus.Loading
         isEditing = false
         showDeleteDialog = false
@@ -116,9 +123,9 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
     }
 
     val onPostReview: (Int, String) -> Unit = { score, content ->
-        isProcessing = true
         val trimmed = content.trim()
         scope.launch {
+            isProcessing = true
             runCatching { StoreManager.postReview(pkg.type, pkg.id, score, trimmed) }
                 .onSuccess { review ->
                     val createdReview = review.toPersonalReview()
@@ -135,15 +142,17 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
                     logError(it)
                     toast(strings.rating_update_failed)
                 }
+                .also {
+                    isProcessing = false
+                }
         }
-        isProcessing = false
     }
 
     val onDeleteReview: () -> Unit = {
-        isProcessing = true
         val existing = personalReview
         if (existing != null) {
             scope.launch {
+                isProcessing = true
                 runCatching { StoreManager.deleteReview(existing.id) }
                     .onSuccess {
                         val current = state
@@ -162,9 +171,11 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
                         logError(it)
                         toast(strings.rating_update_failed)
                     }
+                    .also {
+                        isProcessing = false
+                    }
             }
         }
-        isProcessing = false
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -200,12 +211,16 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
                             val myReview = personalReview
                             when {
                                 session == null -> {
-                                    PreferenceGroup {
-                                        Text(
-                                            text = stringResource(strings.review_sign_in_required),
-                                            modifier = Modifier.padding(16.dp),
-                                        )
-                                    }
+                                    InfoBlock(
+                                        text = stringResource(strings.review_sign_in_required),
+                                        icon = {
+                                            Icon(painter = painterResource(drawables.lock), contentDescription = null)
+                                        },
+                                        horizontalPadding = 0.dp,
+                                        onClick = {
+                                            settingsNavController.get()?.navigate(SettingsRoutes.Account.route)
+                                        },
+                                    )
                                 }
 
                                 myReview == null -> {
@@ -234,6 +249,7 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
                                 else -> {
                                     PersonalReviewItem(
                                         personalReview = myReview,
+                                        enabled = !isProcessing,
                                         onEdit = { isEditing = true },
                                         onDelete = { showDeleteDialog = true },
                                     )
@@ -381,6 +397,7 @@ fun RatingInput(score: Int, onScoreChange: (Int) -> Unit, modifier: Modifier = M
 fun PersonalReviewItem(
     personalReview: PersonalReview,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
@@ -394,7 +411,7 @@ fun PersonalReviewItem(
             score = personalReview.score,
             content = personalReview.content,
             createdAt = personalReview.createdAt,
-            updatedAt = personalReview.createdAt, // TODO
+            updatedAt = personalReview.updatedAt ?: personalReview.createdAt,
             userName = currentUserName,
             userImage = currentUserImage,
         )
@@ -403,6 +420,7 @@ fun PersonalReviewItem(
         review = review,
         modifier = modifier,
         isOwn = true,
+        enabled = enabled,
         onEdit = onEdit,
         onDelete = onDelete,
     )
@@ -413,10 +431,12 @@ fun ReviewItem(
     review: Review,
     modifier: Modifier = Modifier,
     isOwn: Boolean = false,
+    enabled: Boolean = true,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val isEdited = review.createdAt != review.updatedAt
 
     XedCard(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -443,11 +463,21 @@ fun ReviewItem(
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isOwn) stringResource(strings.your_rating) else review.userName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (isOwn) stringResource(strings.your_rating) else review.userName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (isEdited) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(strings.edited),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
 
                     ReviewStars(review.score)
                 }
@@ -481,7 +511,7 @@ fun ReviewItem(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (onEdit != null) {
-                        TextButton(onClick = onEdit) {
+                        TextButton(onClick = onEdit, enabled = enabled) {
                             Icon(
                                 imageVector = Icons.Outlined.Edit,
                                 contentDescription = null,
@@ -494,6 +524,7 @@ fun ReviewItem(
                     if (onDelete != null) {
                         TextButton(
                             onClick = onDelete,
+                            enabled = enabled,
                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         ) {
                             Icon(

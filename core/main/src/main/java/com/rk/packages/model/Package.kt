@@ -44,6 +44,7 @@ data class PersonalReview(
     val score: Int,
     val content: String? = null,
     val createdAt: Long,
+    val updatedAt: Long? = null,
 )
 
 @Serializable
@@ -57,7 +58,7 @@ data class Review(
     val userImage: String,
 ) {
     fun toPersonalReview(): PersonalReview {
-        return PersonalReview(id, score, content, createdAt)
+        return PersonalReview(id, score, content, createdAt, updatedAt)
     }
 }
 
@@ -91,7 +92,7 @@ interface Package {
     val createdAt: Long?
     val updatedAt: Long?
 
-    suspend fun getReviews(): List<Review>
+    val supportsReviews: Boolean
 }
 
 interface UpdatablePackage : Package {

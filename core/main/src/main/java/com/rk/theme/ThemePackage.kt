@@ -7,7 +7,6 @@ import com.rk.common.PackageType
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.PackageAuthor
-import com.rk.packages.model.Review
 import com.rk.packages.model.UpdatablePackage
 
 interface ThemePackage : Package {
@@ -79,7 +78,7 @@ data class StoreTheme(val entry: ThemeEntry) : ThemePackage {
     override val updatedAt: Long
         get() = entry.updatedAt
 
-    override suspend fun getReviews(): List<Review> = emptyList()
+    override val supportsReviews = true
 }
 
 data class LocalTheme(
@@ -145,7 +144,7 @@ data class LocalTheme(
 
     override var size by mutableStateOf(initSize)
 
-    override suspend fun getReviews(): List<Review> = emptyList()
+    override val supportsReviews = false
 }
 
 data class UpdatableTheme(val installed: LocalTheme, val store: StoreTheme) : ThemePackage, UpdatablePackage {
@@ -215,5 +214,5 @@ data class UpdatableTheme(val installed: LocalTheme, val store: StoreTheme) : Th
     override val updatedAt: Long
         get() = store.updatedAt
 
-    override suspend fun getReviews() = store.getReviews()
+    override val supportsReviews = true
 }

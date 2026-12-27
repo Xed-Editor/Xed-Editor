@@ -10,7 +10,6 @@ import com.rk.file.FileTypeManager
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.PackageAuthor
-import com.rk.packages.model.Review
 import com.rk.packages.model.UpdatablePackage
 import java.io.File
 
@@ -83,7 +82,7 @@ data class StoreIconPack(val entry: IconPackEntry) : IconPackPackage {
     override val updatedAt: Long
         get() = entry.updatedAt
 
-    override suspend fun getReviews(): List<Review> = emptyList()
+    override val supportsReviews = true
 }
 
 data class LocalIconPack(
@@ -149,7 +148,7 @@ data class LocalIconPack(
 
     override var size by mutableStateOf(initSize)
 
-    override suspend fun getReviews(): List<Review> = emptyList()
+    override val supportsReviews = false
 
     private val installDir: File
         get() = File(installPath)
@@ -296,5 +295,5 @@ data class UpdatableIconPack(val installed: LocalIconPack, val store: StoreIconP
     override val updatedAt: Long
         get() = store.updatedAt
 
-    override suspend fun getReviews() = store.getReviews()
+    override val supportsReviews = true
 }
