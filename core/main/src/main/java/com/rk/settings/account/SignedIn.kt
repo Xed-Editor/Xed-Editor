@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
@@ -72,20 +71,24 @@ fun SignedInSection(session: AccountSession) {
 
     if (isLoading) {
         Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator()
         }
     }
 
     if (extensions.isNotEmpty()) {
-        PreferenceGroup(heading = stringResource(strings.ext)) { extensions.forEach { AccountPackageItem(it) } }
+        PreferenceGroup(heading = stringResource(strings.my_extensions)) {
+            extensions.forEach { AccountPackageItem(it) }
+        }
     }
 
     if (themes.isNotEmpty()) {
-        PreferenceGroup(heading = stringResource(strings.themes)) { themes.forEach { AccountPackageItem(it) } }
+        PreferenceGroup(heading = stringResource(strings.my_themes)) { themes.forEach { AccountPackageItem(it) } }
     }
 
     if (iconPacks.isNotEmpty()) {
-        PreferenceGroup(heading = stringResource(strings.icon_packs)) { iconPacks.forEach { AccountPackageItem(it) } }
+        PreferenceGroup(heading = stringResource(strings.my_icon_packs)) {
+            iconPacks.forEach { AccountPackageItem(it) }
+        }
     }
 }
 
@@ -121,7 +124,7 @@ private fun AccountPackageItem(pkg: AccountPackage) {
         },
         endWidget = {
             Icon(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(12.dp),
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
             )
@@ -177,5 +180,5 @@ private fun IconPackEntry.toAccountPackage() =
         version = manifest.version,
         iconUrl = StoreManager.getIconPackIconUrl(id),
         updatedAt = updatedAt,
-        detailUrl = "${AccountConfig.WEB_BASE}/icon-pack/$id",
+        detailUrl = "${AccountConfig.WEB_BASE}/icon-packs/$id",
     )

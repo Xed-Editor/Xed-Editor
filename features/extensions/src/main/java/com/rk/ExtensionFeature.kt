@@ -64,7 +64,7 @@ class ExtensionFeature : Feature {
                         version = entry.manifest.version,
                         iconUrl = ExtensionStoreApi.getIconUrl(entry.id),
                         updatedAt = entry.updatedAt,
-                        detailUrl = "${AccountConfig.WEB_BASE}/extensions/$entry.id",
+                        detailUrl = "${AccountConfig.WEB_BASE}/extensions/${entry.id}",
                     )
                 }
         }

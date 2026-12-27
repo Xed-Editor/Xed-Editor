@@ -1083,4 +1083,7 @@
     <string name="failed_ext_load">Failed to load extension</string>
     <string name="persisted_logs_header">Persisted logs from a previous session</string>
     <string name="review_sign_in_required">Sign in to leave a review.</string>
+    <string name="my_extensions">My extensions</string>
+    <string name="my_themes">My themes</string>
+    <string name="my_icon_packs">My icon packs</string>
 </resources>
