@@ -1044,4 +1044,14 @@
     <string name="no_release_notes">릴리스 노트가 없습니다.</string>
     <string name="extensions_update_available">확장의 업데이트가 있습니다.</string>
     <string name="url_open_error">URL을 열 수 없음</string>
+    <string name="uninstalling">제거 중…</string>
+    <string name="extension_crashed">\'%1$s\' 확장이 충돌했으며 비활성화되었습니다.</string>
+    <string name="download_failed">다운로드 실패</string>
+    <string name="failed_theme_install">테마 설치 실패</string>
+    <string name="failed_icon_pack_install">아이콘 팩 설치 실패</string>
+    <string name="failed_ext_install">확장 설치 실패</string>
+    <string name="failed_ext_load">확장 불러오기 실패</string>
+    <string name="persisted_logs_header">이전 세션에서 저장된 로그</string>
+    <string name="extension_restarted">확장 다시 시작함</string>
+    <string name="respawn_ext">확장 다시 시작</string>
 </resources>
