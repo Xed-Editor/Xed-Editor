@@ -30,6 +30,7 @@ import com.rk.extension.scanner.Finding
 import com.rk.extension.scanner.FindingCategory
 import com.rk.extension.scanner.FindingSeverity
 import com.rk.resources.strings
+import com.rk.theme.yellowStatus
 
 @Composable
 fun ExtensionScanReportDialog(
@@ -105,10 +106,10 @@ private fun SectionHeader(text: String, color: Color = MaterialTheme.colorScheme
 @Composable
 private fun FindingRow(finding: Finding) {
     val color =
-        when (finding.severity) {
-            FindingSeverity.CRITICAL -> MaterialTheme.colorScheme.error
-            FindingSeverity.WARNING -> MaterialTheme.colorScheme.tertiary
-            FindingSeverity.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
+        when {
+            finding.isBlocking || finding.severity == FindingSeverity.CRITICAL -> MaterialTheme.colorScheme.error
+            finding.severity == FindingSeverity.WARNING -> MaterialTheme.colorScheme.yellowStatus
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
 
     val location = buildString {

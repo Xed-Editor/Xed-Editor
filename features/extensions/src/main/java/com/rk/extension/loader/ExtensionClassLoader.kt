@@ -27,13 +27,10 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @param extension the extension whose APK is loaded.
  * @param parent the parent class loader that exposes the editor APIs.
- * @param ignoredPackages classes whose binary name starts with one of these prefixes are not inspected for restricted
- *   members, keeping the check cheap and avoiding walking the Android/Kotlin runtime.
  */
 class ExtensionClassLoader(
     val extension: LocalExtension,
     parent: ClassLoader?,
-    private val ignoredPackages: Set<String> = DEFAULT_IGNORED_PACKAGES,
 ) : PathClassLoader(extension.apkFile.absolutePath, parent), ExtensionClassLoaderMarker {
 
     override val extensionCrashInfo = extension.toCrashInfo()
@@ -71,18 +68,12 @@ class ExtensionClassLoader(
 
         reportSuspiciousClass(name)
 
-        if (!shouldVerify(name)) {
-            return
-        }
-
         val member = findRestrictedMember(clazz)
         if (member != null) {
             denied.add(name)
             throw RestrictedApiException(member, extensionName = extension.name)
         }
     }
-
-    private fun shouldVerify(name: String): Boolean = ignoredPackages.none { name.startsWith(it) }
 
     private fun reportSuspiciousClass(name: String) {
         val descriptor = descriptorOf(name)
@@ -141,30 +132,6 @@ class ExtensionClassLoader(
 
     private fun descriptorOf(name: String): String =
         if (name.startsWith("[")) name.replace('.', '/') else "L${name.replace('.', '/')};"
-
-    companion object {
-        private val DEFAULT_IGNORED_PACKAGES =
-            setOf(
-                "java.",
-                "javax.",
-                "sun.",
-                "com.sun.",
-                "dalvik.",
-                "libcore.",
-                "android.",
-                "androidx.",
-                "kotlin.",
-                "kotlinx.",
-                "org.jetbrains.",
-                "org.intellij.",
-                "org.w3c.",
-                "org.xml.",
-                "org.json.",
-                "org.apache.",
-                "com.google.",
-                "com.android.",
-            )
-    }
 }
 
 /** Thrown when an extension attempts to resolve a class or member annotated with [RestrictedAPI]. */
@@ -180,5 +147,5 @@ class RestrictedApiException(api: String, extensionName: String?) :
                 append("'")
             }
             append(": the API is annotated with @RestrictedAPI")
-        }
+        },
     )

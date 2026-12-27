@@ -28,12 +28,12 @@ import com.rk.utils.dialogRes
 import com.rk.utils.errorDialog
 import com.rk.utils.logError
 import com.rk.utils.toast
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.MissingFieldException
+import java.io.File
 
 /** Missing dependencies of [extension] that are not installed yet. */
 fun getMissingDependencies(extension: Extension): List<ExtensionId> {
@@ -276,6 +276,9 @@ fun handleInstallResult(
             when (result.error) {
                 ExtensionError.OUTDATED_CLIENT ->
                     errorDialog(activity, strings.install_failed.getString(), strings.outdated_client.getString())
+
+                ExtensionError.SCAN_FAILED ->
+                    errorDialog(activity, strings.security_scan.getString(), strings.security_scan_failed.getString())
             }
             onError()
         }

@@ -11,21 +11,18 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.Reference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.rk.extension.LocalExtension
-import com.rk.extension.apkFile
+import com.rk.extension.model.ExtensionId
 import com.rk.utils.application
-import java.io.File
+import com.rk.utils.logInfo
+import com.rk.utils.logWarn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
-class ExtensionScanner {
-
-    suspend fun scan(extension: LocalExtension, restrictedApis: RestrictedApiIndex? = null): List<Finding> =
-        scan(extension.apkFile, extension.name, restrictedApis)
+class ExtensionScanner(private val extensionId: ExtensionId) {
 
     suspend fun scan(
         apkFile: File,
-        extensionName: String? = null,
         restrictedApis: RestrictedApiIndex? = null,
     ): List<Finding> {
         val index = restrictedApis ?: application?.let { RestrictedApiIndex.load(it) } ?: RestrictedApiIndex.EMPTY
@@ -93,7 +90,7 @@ class ExtensionScanner {
                                 className = classDef.type,
                                 methodName = method.name,
                                 reference = methodSignature(reference),
-                            )
+                            ),
                         )
                 }
             }
@@ -110,7 +107,7 @@ class ExtensionScanner {
                                 className = classDef.type,
                                 methodName = method.name,
                                 reference = fieldSignature(reference),
-                            )
+                            ),
                         )
                 }
             }
@@ -122,7 +119,7 @@ class ExtensionScanner {
         }
 
         for (rule in SuspiciousApiRules.match(reference)) {
-            findings.add(
+            val finding =
                 Finding(
                     category = rule.category,
                     severity = rule.severity,
@@ -131,7 +128,15 @@ class ExtensionScanner {
                     methodName = method.name,
                     reference = reference.toString(),
                 )
-            )
+
+            val message =
+                "Suspicious usage detected in '$extensionId': ${rule.severity} ${rule.category}: ${rule.message} ($reference)"
+            if (!IgnoredFindingLocations.isIgnored(finding)) {
+                findings.add(finding)
+                logWarn(message)
+            } else {
+                logInfo(message)
+            }
         }
     }
 
