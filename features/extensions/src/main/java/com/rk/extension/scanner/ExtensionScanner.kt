@@ -15,9 +15,9 @@ import com.rk.extension.model.ExtensionId
 import com.rk.utils.application
 import com.rk.utils.logInfo
 import com.rk.utils.logWarn
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 class ExtensionScanner(private val extensionId: ExtensionId) {
 
@@ -90,7 +90,7 @@ class ExtensionScanner(private val extensionId: ExtensionId) {
                                 className = classDef.type,
                                 methodName = method.name,
                                 reference = methodSignature(reference),
-                            ),
+                            )
                         )
                 }
             }
@@ -107,7 +107,7 @@ class ExtensionScanner(private val extensionId: ExtensionId) {
                                 className = classDef.type,
                                 methodName = method.name,
                                 reference = fieldSignature(reference),
-                            ),
+                            )
                         )
                 }
             }

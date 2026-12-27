@@ -36,6 +36,7 @@ import com.rk.settings.extension.storeCrashedExtensionLogs
 import com.rk.utils.errorDialog
 import com.rk.utils.logError
 import com.rk.utils.logInfo
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +50,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.io.File
 
 private val Context.localDir: File
     get() = filesDir.parentFile!!.resolve("local").apply { if (!exists()) mkdirs() }
@@ -144,7 +144,7 @@ open class ExtensionManager(private val context: Application) : CoroutineScope b
                 val extension =
                     installedExtensions.value[extensionId]
                         ?: return@withContext Result.failure(
-                            IllegalStateException("Extension '$extensionId' is not installed"),
+                            IllegalStateException("Extension '$extensionId' is not installed")
                         )
 
                 unloadExtension(extension)

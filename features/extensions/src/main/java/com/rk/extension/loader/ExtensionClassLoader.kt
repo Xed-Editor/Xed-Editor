@@ -147,5 +147,5 @@ class RestrictedApiException(api: String, extensionName: String?) :
                 append("'")
             }
             append(": the API is annotated with @RestrictedAPI")
-        },
+        }
     )
