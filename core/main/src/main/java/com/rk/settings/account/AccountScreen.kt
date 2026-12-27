@@ -4,19 +4,15 @@ import android.content.Context
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,6 +37,7 @@ import coil.compose.SubcomposeAsyncImage
 import com.rk.account.AccountManager
 import com.rk.account.AccountUser
 import com.rk.components.compose.preferences.base.PreferenceLayout
+import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
 import com.rk.utils.toast
@@ -62,19 +60,31 @@ fun AccountScreen() {
         horizontalAlignment = if (signedIn) Alignment.Start else Alignment.CenterHorizontally,
         actions = {
             if (signedIn) {
-                IconButton(onClick = { showMenu = true }) {
-                    Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = null)
-                    DropdownMenu(
-                        expanded = showMenu && !confirmSignOut,
-                        onDismissRequest = { showMenu = false },
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors().copy(contentColor = MaterialTheme.colorScheme.error),
+                    onClick = { confirmSignOut = true },
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(strings.account_sign_out)) },
-                            onClick = { confirmSignOut = true },
-                            leadingIcon = { Icon(imageVector = Icons.Outlined.Delete, null) },
-                        )
+                        Icon(painter = painterResource(drawables.logout), contentDescription = null)
+                        Text(text = stringResource(id = strings.account_sign_out))
                     }
                 }
+                //                IconButton(onClick = { showMenu = true }) {
+                //                    Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = null)
+                //                    DropdownMenu(
+                //                        expanded = showMenu && !confirmSignOut,
+                //                        onDismissRequest = { showMenu = false },
+                //                    ) {
+                //                        DropdownMenuItem(
+                //                            text = { Text(stringResource(strings.account_sign_out)) },
+                //                            onClick = { confirmSignOut = true },
+                //                            leadingIcon = { Icon(painter = painterResource(drawables.logout), null) },
+                //                        )
+                //                    }
+                //                }
             }
         },
     ) {
@@ -123,7 +133,7 @@ fun AccountScreen() {
 }
 
 @Composable
-fun ProfileIcon(modifier: Modifier = Modifier, user: AccountUser?, avatarSize: Dp) {
+fun ProfileIcon(user: AccountUser?, avatarSize: Dp) {
     if (user == null || user.image.isNullOrBlank()) {
         Surface(shape = CircleShape) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(avatarSize)) {

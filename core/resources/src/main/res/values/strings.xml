@@ -635,6 +635,14 @@
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
     </plurals>
+    <plurals name="time_months_ago">
+        <item quantity="one">%d month ago</item>
+        <item quantity="other">%d months ago</item>
+    </plurals>
+    <plurals name="time_years_ago">
+        <item quantity="one">%d year ago</item>
+        <item quantity="other">%d years ago</item>
+    </plurals>
     <string name="manage">Manage</string>
     <string name="no_instances">No instances</string>
     <string name="uptime">Uptime: %s</string>
@@ -838,9 +846,18 @@
     <string name="theme_format_error">Xed-Editor no longer supports installing legacy single-file JSON themes. If this is your theme, please update it according to the current theme template and try again.</string>
     <string name="unknown_package_format">Could not determine package type.</string>
     <string name="no_reviews">No reviews</string>
+    <string name="your_rating">Your rating</string>
+    <string name="rate_package">Rate this package</string>
+    <string name="edit_rating">Edit rating</string>
+    <string name="delete_rating">Delete rating</string>
+    <string name="rating_comment_hint">Write a review (optional)</string>
+    <string name="submit_review">Submit</string>
+    <string name="delete_rating_confirm_title">Delete your rating?</string>
+    <string name="delete_rating_confirm_msg">Your rating and review will be permanently removed.</string>
+    <string name="rating_update_failed">Could not update your rating</string>
+    <string name="you">You</string>
     <string name="command_palette_swipe_hint">Tip: You can also open the command palette by swiping down from the toolbar!</string>
     <string name="retry">Retry</string>
-
     <string name="account_desc">Sign in with xed-editor.app</string>
     <string name="account_sign_in_title">Sign in to Xed-Editor</string>
     <string name="account_sign_in_desc">Use your xed-editor.app account to publish extensions, themes and icon packs, and to manage your reviews across devices.</string>
@@ -1063,4 +1080,5 @@
     <string name="failed_ext_install">Failed to install extension</string>
     <string name="failed_ext_load">Failed to load extension</string>
     <string name="persisted_logs_header">Persisted logs from a previous session</string>
+    <string name="review_sign_in_required">Sign in to leave a review.</string>
 </resources>

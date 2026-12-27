@@ -59,6 +59,12 @@ import com.rk.resources.getString
 import com.rk.resources.plurals
 import com.rk.resources.strings
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.io.ObjectInputStream
@@ -67,12 +73,6 @@ import java.net.URI
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(DelicateCoroutinesApi::class)
 inline fun runOnUiThread(runnable: Runnable) {
@@ -129,7 +129,7 @@ private fun showSnackbarInternal(
                         withDismissAction = withDismissAction,
                         duration = duration,
                         isError = isError,
-                    )
+                    ),
                 )
             when (result) {
                 SnackbarResult.Dismissed -> onDismiss()
@@ -499,6 +499,8 @@ fun timeAgo(currentTimeMillis: Long, startTimeMillis: Long): String? {
     val minutes = seconds / 60
     val hours = minutes / 60
     val days = hours / 24
+    val months = days / 31
+    val years = days / 365
 
     if (seconds < 1) return strings.time_just_now.getString()
 
@@ -506,7 +508,9 @@ fun timeAgo(currentTimeMillis: Long, startTimeMillis: Long): String? {
         seconds < 60 -> plurals.time_seconds_ago.getQuantityString(seconds, seconds)
         minutes < 60 -> plurals.time_minutes_ago.getQuantityString(minutes, minutes)
         hours < 24 -> plurals.time_hours_ago.getQuantityString(hours, hours)
-        else -> plurals.time_days_ago.getQuantityString(days, days)
+        days < 31 -> plurals.time_days_ago.getQuantityString(days, days)
+        months < 12 -> plurals.time_months_ago.getQuantityString(months, months)
+        else -> plurals.time_years_ago.getQuantityString(years, years)
     }
 }
 

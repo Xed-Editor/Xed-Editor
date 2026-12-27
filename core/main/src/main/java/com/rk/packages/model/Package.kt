@@ -13,18 +13,53 @@ data class PackageCache(
 
 @Serializable data class ReviewStats(val average: Float? = null, val count: Int = 0)
 
-@Serializable data class ReviewsResponse(val reviews: List<Review>, val stats: ReviewStats)
+@Serializable
+data class PostReviewResponse(
+    val review: Review,
+)
+
+@Serializable
+data class DeleteReviewResponse(
+    val success: Boolean = false,
+)
+
+@Serializable
+data class ReviewPostBody(
+    val packageType: String,
+    val packageId: String,
+    val content: String,
+    val score: Int,
+)
+
+@Serializable
+data class ReviewsResponse(
+    val reviews: List<Review>,
+    val stats: ReviewStats,
+    val personalReview: PersonalReview? = null,
+)
+
+@Serializable
+data class PersonalReview(
+    val id: Int,
+    val score: Int,
+    val content: String? = null,
+    val createdAt: Long,
+)
 
 @Serializable
 data class Review(
     val id: Int,
     val score: Int,
-    val content: String,
+    val content: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
     val userName: String,
     val userImage: String,
-)
+) {
+    fun toPersonalReview(): PersonalReview {
+        return PersonalReview(id, score, content, createdAt)
+    }
+}
 
 /**
  * A package that can be browsed, installed and updated by the store.

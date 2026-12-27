@@ -1,7 +1,12 @@
 package com.rk.packages
 
+import com.rk.account.AccountManager.accessToken
 import com.rk.common.PackageType
 import com.rk.icons.pack.IconPackEntry
+import com.rk.packages.model.DeleteReviewResponse
+import com.rk.packages.model.PostReviewResponse
+import com.rk.packages.model.Review
+import com.rk.packages.model.ReviewPostBody
 import com.rk.theme.ThemeEntry
 import com.rk.utils.logError
 import com.rk.utils.okHttpClient
@@ -16,8 +21,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val THEMES_API_BASE = "https://xed-editor.app/api/themes"
 private const val ICONPACKS_API_BASE = "https://xed-editor.app/api/icon-packs"
@@ -112,6 +119,33 @@ object StoreManager {
             .addQueryParameter("packageId", id)
             .addQueryParameter("packageType", type.value)
             .build()
+
+    suspend fun postReview(type: PackageType, packageId: String, score: Int, content: String): Review =
+        withContext(Dispatchers.IO) {
+            val postBody = ReviewPostBody(type.value, packageId, content, score)
+            val bodyJson = json.encodeToString(postBody)
+            val requestBody = bodyJson.toRequestBody("application/json".toMediaType())
+
+            val req = Request.Builder().url(REVIEWS_API_BASE).accessToken().post(requestBody).build()
+            return@withContext client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) error("HTTP ${res.code}")
+                val jsonString = res.body.string()
+                json.decodeFromString<PostReviewResponse>(jsonString).review
+            }
+        }
+
+    suspend fun deleteReview(reviewId: Int) =
+        withContext(Dispatchers.IO) {
+            val url = REVIEWS_API_BASE.toHttpUrl().newBuilder().addQueryParameter("id", reviewId.toString()).build()
+
+            val req = Request.Builder().url(url).accessToken().delete().build()
+            return@withContext client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) error("HTTP ${res.code}")
+                val jsonString = res.body.string()
+                val success = json.decodeFromString<DeleteReviewResponse>(jsonString).success
+                if (!success) throw Exception("Delete review failed")
+            }
+        }
 
     private fun requestJson(url: String): String {
         val req = Request.Builder().url(url).build()

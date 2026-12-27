@@ -18,7 +18,7 @@ fun SignedInSection(session: AccountSession) {
     val context = LocalContext.current
     val user = session.user
 
-    PreferenceGroup() { ProfileCard(user) }
+    PreferenceGroup { ProfileCard(user) }
 
     // todo
 
@@ -34,7 +34,7 @@ fun ProfileCard(user: AccountUser?) {
                 Box(modifier = Modifier.padding(start = 16.dp)) { ProfileIcon(user = user, avatarSize = avatarSize) }
             },
             label = user.name?.takeIf { it.isNotBlank() } ?: stringResource(strings.unknown),
-            description = user.id,
+            description = user.email,
             showSwitch = false,
         )
     }
