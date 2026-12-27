@@ -955,7 +955,7 @@
     <string name="input_behavior_msg">Gerçek giriş davranışı IME\'ye bağlı olarak değişebilir. CJK dilleri kullanıcıları \"Öneri yok\" seçeneğinden kaçınmalıdır, çünkü bu diller önerilere dayanır.</string>
     <string name="scoped_tabs_close_current_project">\'%s\' projesini kapatmak istediğinize emin misiniz? Bu, kaydedilmemiş çalışma da dahil olmak üzere bu çalışma alanındaki tüm sekmeleri de kapatır.</string>
     <string name="security_scan">Güvenlik taraması</string>
-    <string name="security_scan_desc">%1$s kurulumdan önce tarandı. Aşağıdaki bulguları inceleyin.</string>
+    <string name="security_scan_desc">\'%1$s\' kurulumdan önce tarandı. Aşağıdaki bulguları inceleyin.</string>
     <string name="security_scan_clean">Hiçbir sorun bulunamadı.</string>
     <string name="security_scan_restricted">Kısıtlı API kullanımı</string>
     <string name="security_scan_suspicious">Şüpheli davranış</string>
@@ -1061,4 +1061,5 @@
     <string name="failed_ext_install">Eklenti yüklenemedi</string>
     <string name="failed_ext_load">Eklenti yüklenemedi</string>
     <string name="persisted_logs_header">Önceki oturumdan kalıcı olarak saklanan günlükler</string>
+    <string name="security_scan_failed">Bu eklentinin güvenlik taraması başarısız oldu, bu nedenle yükleme iptal edildi.</string>
 </resources>
