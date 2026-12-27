@@ -1,6 +1,5 @@
 package com.rk.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,7 +40,6 @@ fun BasicToggle(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsItem(
     modifier: Modifier = Modifier,

@@ -1,7 +1,12 @@
 package com.rk
 
 import android.app.Application
+import com.rk.account.AccountConfig
+import com.rk.account.AccountPackage
+import com.rk.account.AccountPackageProvider
+import com.rk.account.AccountPackageRegistry
 import com.rk.activities.settings.SettingsRoutes
+import com.rk.common.PackageType
 import com.rk.extension.ExtensionCrashHandler
 import com.rk.extension.ExtensionUpdateChecker
 import com.rk.extension.api.DynamicRoute
@@ -10,6 +15,7 @@ import com.rk.extension.loader.loadAllExtensions
 import com.rk.extension.loader.unloadAllExtensions
 import com.rk.extension.manager.ExtensionAPIManager
 import com.rk.extension.manager.ExtensionManager
+import com.rk.extension.store.ExtensionStoreApi
 import com.rk.extension.store.ExtensionStoreSection
 import com.rk.feature.Feature
 import com.rk.feature.FeatureToggle
@@ -44,6 +50,24 @@ class ExtensionFeature : Feature {
 
     private val routes = mutableListOf<DynamicRoute>()
     private val storeSection = ExtensionStoreSection()
+    private val accountPackageProvider =
+        object : AccountPackageProvider {
+            override val type = PackageType.EXTENSION
+
+            override suspend fun fetchPublished(): List<AccountPackage> =
+                ExtensionStoreApi.fetchMyExtensions().map { entry ->
+                    AccountPackage(
+                        id = entry.id,
+                        type = PackageType.EXTENSION,
+                        name = entry.manifest.name,
+                        description = entry.manifest.description,
+                        version = entry.manifest.version,
+                        iconUrl = ExtensionStoreApi.getIconUrl(entry.id),
+                        updatedAt = entry.updatedAt,
+                        detailUrl = "${AccountConfig.WEB_BASE}/extensions/${entry.id}",
+                    )
+                }
+        }
 
     @OptIn(DelicateCoroutinesApi::class)
     override fun init(application: Application) {
@@ -62,26 +86,27 @@ class ExtensionFeature : Feature {
 
         // Contribute the extension catalog and its install/update/uninstall flow to the store.
         StoreRegistry.register(storeSection)
+        AccountPackageRegistry.register(accountPackageProvider)
 
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionDetail.route}/{extensionId}") { navController, backStackEntry ->
                 val extensionId = backStackEntry.arguments?.getString("extensionId")
                 val extension = extensionId?.let { extensionManager.getExtension(it) }
                 PackageDetail(extension, navController)
-            }
+            },
         )
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionSettings.route}/{extensionId}") { _, backStackEntry ->
                 val extensionId = backStackEntry.arguments?.getString("extensionId")
                 val extension = extensionId?.let { extensionManager.installedExtensions.value[it] }
                 ExtensionSettings(extension)
-            }
+            },
         )
         routes.add(
             DynamicRoute("${SettingsRoutes.ExtensionLogs.route}/{extensionId}") { _, backStackEntry ->
                 val extensionId = backStackEntry.arguments?.getString("extensionId")
                 ExtensionLogs(extensionId)
-            }
+            },
         )
 
         routes.forEach { SettingsRegistry.registerRoute(it) }
@@ -95,6 +120,7 @@ class ExtensionFeature : Feature {
         application.unregisterActivityLifecycleCallbacks(ExtensionAPIManager)
 
         StoreRegistry.unregister(storeSection)
+        AccountPackageRegistry.unregister(accountPackageProvider)
 
         routes.forEach { SettingsRegistry.unregisterRoute(it) }
         routes.clear()

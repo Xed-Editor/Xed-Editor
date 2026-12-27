@@ -20,4 +20,6 @@ object AccountConfig {
     const val WEB_HOST = "xed-editor.app"
 
     const val DASHBOARD_URL = "$WEB_BASE/dashboard"
+
+    const val PUBLISH_URL = "$WEB_BASE/publish"
 }

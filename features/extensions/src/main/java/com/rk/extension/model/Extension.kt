@@ -9,7 +9,6 @@ import com.rk.extension.model.ExtensionManifest
 import com.rk.extension.store.ExtensionEntry
 import com.rk.extension.store.ExtensionStoreApi
 import com.rk.packages.model.Package
-import com.rk.packages.model.Review
 import com.rk.packages.model.UpdatablePackage
 import com.rk.xededitor.BuildConfig
 import java.io.File
@@ -88,7 +87,7 @@ data class StoreExtension(private val entry: ExtensionEntry) : Extension {
     override val updatedAt
         get() = entry.updatedAt
 
-    override suspend fun getReviews(): List<Review> = emptyList()
+    override val supportsReviews = true
 }
 
 /** Extensions that are installed locally (from disk). */
@@ -168,7 +167,7 @@ data class LocalExtension(
 
     override var size by mutableStateOf(initSize)
 
-    override suspend fun getReviews(): List<Review> = emptyList()
+    override val supportsReviews = false
 }
 
 data class UpdatableExtension(val installed: LocalExtension, val store: StoreExtension) : Extension, UpdatablePackage {
@@ -238,7 +237,7 @@ data class UpdatableExtension(val installed: LocalExtension, val store: StoreExt
     override val updatedAt
         get() = store.updatedAt
 
-    override suspend fun getReviews() = store.getReviews()
+    override val supportsReviews = true
 }
 
 fun Extension.toCrashInfo(): ExtensionCrashInfo =

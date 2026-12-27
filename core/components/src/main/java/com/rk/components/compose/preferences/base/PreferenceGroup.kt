@@ -44,12 +44,13 @@ fun PreferenceGroup(
     dividerStartIndent: Dp = 0.dp,
     dividerEndIndent: Dp = 0.dp,
     dividersToSkip: Int = 0,
+    horizontalPadding: Dp = 16.dp,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {
         PreferenceGroupHeading(heading)
         Surface(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = horizontalPadding),
             shape = MaterialTheme.shapes.large,
             tonalElevation = 1.dp,
         ) {

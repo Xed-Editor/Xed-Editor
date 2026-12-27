@@ -47,6 +47,7 @@ import com.rk.components.compose.preferences.base.RefreshablePreferenceLayout
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
 import com.rk.packages.InstallState
+import com.rk.packages.PackageIcon
 import com.rk.packages.model.Package
 import com.rk.packages.model.UpdatablePackage
 import com.rk.resources.drawables
@@ -64,6 +65,7 @@ import com.rk.utils.formatFileSize
 import com.rk.utils.formatNumberCompact
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Detail screen shared by every package type.
@@ -78,6 +80,7 @@ fun PackageDetail(pkg: Package?, navController: NavController) {
     var isRefreshing by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var showSourceCodeSheet by remember { mutableStateOf(false) }
+    var rating by remember { mutableStateOf(pkg?.rating) }
 
     val notFoundRes =
         when (pkg?.type) {
@@ -132,6 +135,7 @@ fun PackageDetail(pkg: Package?, navController: NavController) {
                         navController = navController,
                         refreshKey = refreshKey,
                         installState = installState,
+                        rating = rating,
                         onPackageRemoved = {
                             if (section.getPackage(pkg.id) == null) {
                                 navController.popBackStack()
@@ -140,7 +144,13 @@ fun PackageDetail(pkg: Package?, navController: NavController) {
                         scope = scope,
                     )
                 }
-                TabSection(pkg, scope, refreshKey, onLoaded = { isRefreshing = false })
+                TabSection(
+                    pkg = pkg,
+                    scope = scope,
+                    refreshKey = refreshKey,
+                    onLoaded = { isRefreshing = false },
+                    onRatingChanged = { rating = it },
+                )
 
                 if (showSourceCodeSheet) {
                     SourceCodeSheet(pkg) { showSourceCodeSheet = false }
@@ -160,6 +170,7 @@ private fun AboutSection(
     navController: NavController,
     refreshKey: Int,
     installState: InstallState,
+    rating: Float?,
     onPackageRemoved: () -> Unit,
     scope: CoroutineScope,
 ) {
@@ -240,8 +251,8 @@ private fun AboutSection(
 
     val size = remember(pkg.size) { pkg.size?.let { formatFileSize(it) } ?: "---" }
 
-    val rating = pkg.rating?.toString() ?: "---"
-    val showStar = pkg.rating != null
+    val ratingText = rating?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "---"
+    val showStar = rating != null
 
     val downloadCount = remember(pkg.downloads) { pkg.downloads?.let { formatNumberCompact(it) } ?: "---" }
 
@@ -250,7 +261,7 @@ private fun AboutSection(
         PackageStats(
             Modifier.weight(1f),
             stringResource(strings.rating).uppercase(),
-            rating,
+            ratingText,
             if (showStar) Icons.Default.Star else null,
         )
         PackageStats(Modifier.weight(1f), stringResource(strings.size).uppercase(), size)
@@ -297,7 +308,13 @@ enum class PackageRoutes(val icon: Icon, val label: String, val route: String) {
 }
 
 @Composable
-private fun TabSection(pkg: Package, scope: CoroutineScope, refreshKey: Int, onLoaded: () -> Unit) {
+private fun TabSection(
+    pkg: Package,
+    scope: CoroutineScope,
+    refreshKey: Int,
+    onLoaded: () -> Unit,
+    onRatingChanged: (Float?) -> Unit,
+) {
     val pagerState = rememberPagerState(initialPage = 0) { PackageRoutes.entries.size }
 
     PrimaryScrollableTabRow(edgePadding = 16.dp, selectedTabIndex = pagerState.currentPage) {
@@ -320,7 +337,14 @@ private fun TabSection(pkg: Package, scope: CoroutineScope, refreshKey: Int, onL
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             when (PackageRoutes.entries[page]) {
                 PackageRoutes.OVERVIEW -> MarkdownViewer(pkg.readmeUrl, refreshKey, onLoaded)
-                PackageRoutes.REVIEWS -> ReviewsPage(pkg, refreshKey, onLoaded)
+                PackageRoutes.REVIEWS ->
+                    ReviewsPage(
+                        pkg = pkg,
+                        refreshKey = refreshKey,
+                        onLoaded = onLoaded,
+                        scope = scope,
+                        onRatingChanged = onRatingChanged,
+                    )
                 PackageRoutes.CHANGELOG -> MarkdownViewer(pkg.changelogUrl, refreshKey, onLoaded)
             }
         }

@@ -3,6 +3,7 @@ package com.rk.account
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.rk.extension.api.RestrictedAPI
 import com.rk.utils.application
 import kotlinx.serialization.json.Json
 
@@ -11,6 +12,7 @@ internal val accountJson = Json {
     encodeDefaults = true
 }
 
+@RestrictedAPI
 internal object AccountStore {
     private const val PREFS_NAME = "xed_account"
 
@@ -27,6 +29,7 @@ internal object AccountStore {
 
     private const val PENDING_TTL_MS = 30 * 60 * 1000L
 
+    @RestrictedAPI
     private val prefs: SharedPreferences
         get() = application!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 

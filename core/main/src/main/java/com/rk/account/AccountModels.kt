@@ -6,8 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AccountUser(
     val id: String,
-    val name: String? = null,
-    val email: String = "",
+    val name: String,
+    val email: String,
     val emailVerified: Boolean = false,
     val image: String? = null,
     val isBanned: Boolean = false,

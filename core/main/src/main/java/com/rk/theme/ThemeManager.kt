@@ -59,6 +59,7 @@ import kotlinx.serialization.json.JsonElement as KJsonElement
 data class ThemeEntry(
     val id: String,
     val manifest: ThemeManifest,
+    val downloads: Int? = null,
     val size: Long? = null,
     val createdAt: Long,
     val updatedAt: Long,

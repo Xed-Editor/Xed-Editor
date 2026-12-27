@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
@@ -22,26 +21,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
 import com.rk.App
-import com.rk.common.PackageType
 import com.rk.components.compose.preferences.base.PreferenceTemplate
 import com.rk.packages.InstallState
+import com.rk.packages.PackageIcon
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.UpdatablePackage
-import com.rk.resources.drawables
 import com.rk.resources.strings
 import com.rk.store.StoreRegistry
 import com.rk.theme.Typography
@@ -130,31 +122,6 @@ fun PackageCard(
                 outdatedWarning = outdatedClient || !pkg.isSupportedArchitecture(),
             )
         },
-    )
-}
-
-/** Icon of a package, falling back to the placeholder of its [type]. */
-@Composable
-fun PackageIcon(iconUrl: String, type: PackageType, size: Dp) {
-    val placeholder =
-        when (type) {
-            PackageType.THEME -> drawables.palette
-            PackageType.ICON_PACK -> drawables.widgets
-            else -> drawables.extension
-        }
-
-    AsyncImage(
-        model =
-            ImageRequest.Builder(LocalContext.current)
-                .data(iconUrl)
-                .placeholder(placeholder)
-                .error(placeholder)
-                .crossfade(true)
-                .diskCachePolicy(CachePolicy.ENABLED)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .build(),
-        modifier = Modifier.size(size).clip(RoundedCornerShape(8.dp)),
-        contentDescription = null,
     )
 }
 

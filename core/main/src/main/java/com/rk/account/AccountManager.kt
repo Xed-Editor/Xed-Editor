@@ -1,6 +1,7 @@
 package com.rk.account
 
 import android.net.Uri
+import com.rk.extension.api.RestrictedAPI
 import com.rk.utils.logError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,7 +10,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 
+@RestrictedAPI
 object AccountManager {
     private const val REFRESH_MARGIN_MS = 5 * 60 * 1000L
 
@@ -123,12 +126,21 @@ object AccountManager {
         _signInState.value = SignInState.Idle
     }
 
+    @RestrictedAPI
     suspend fun validAccessToken(): String? {
         val current = _session.value ?: return null
         if (current.expiresAt - System.currentTimeMillis() > REFRESH_MARGIN_MS) {
             return current.accessToken
         }
         return if (refresh()) _session.value?.accessToken else null
+    }
+
+    @RestrictedAPI
+    suspend fun Request.Builder.accessToken(): Request.Builder {
+        val accessToken = validAccessToken()
+        return if (accessToken != null) {
+            header("Authorization", "Bearer $accessToken")
+        } else this
     }
 
     private suspend fun refresh(): Boolean = refreshMutex.withLock {
