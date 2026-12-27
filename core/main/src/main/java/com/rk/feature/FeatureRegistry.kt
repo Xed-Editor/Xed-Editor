@@ -55,10 +55,9 @@ object FeatureRegistry {
             FeatureToggle(
                 name = "Account",
                 key = "account",
-                // disabled by default for now
-                default = BuildConfig.DEBUG,
+                default = true,
                 icon = Icon.VectorIcon(Icons.Outlined.Person),
-            )
+            ),
         )
         registerToggle(
             FeatureToggle(
@@ -79,7 +78,7 @@ object FeatureRegistry {
                         onComplete(false)
                     }
                 },
-            )
+            ),
         )
     }
 

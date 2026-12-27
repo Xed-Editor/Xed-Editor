@@ -35,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +56,7 @@ import com.rk.common.PackageType
 import com.rk.components.InfoBlock
 import com.rk.components.StateScreen
 import com.rk.components.XedCard
+import com.rk.feature.FeatureRegistry
 import com.rk.packages.StoreManager
 import com.rk.packages.model.Package
 import com.rk.packages.model.PersonalReview
@@ -68,6 +68,7 @@ import com.rk.utils.logError
 import com.rk.utils.okHttpClient
 import com.rk.utils.timeAgo
 import com.rk.utils.toast
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,7 +92,13 @@ sealed interface ReviewsStatus {
 }
 
 @Composable
-fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: Modifier = Modifier) {
+fun ReviewsPage(
+    pkg: Package,
+    refreshKey: Int,
+    onLoaded: () -> Unit,
+    scope: CoroutineScope,
+    modifier: Modifier = Modifier,
+) {
     var state by remember(pkg) { mutableStateOf<ReviewsStatus>(ReviewsStatus.Loading) }
     var personalReview by remember(pkg) { mutableStateOf<PersonalReview?>(null) }
     var isEditing by remember(pkg) { mutableStateOf(false) }
@@ -100,7 +107,6 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
 
     val session by AccountManager.session.collectAsState()
 
-    val scope = rememberCoroutineScope()
     val client = remember { okHttpClient }
 
     LaunchedEffect(pkg, refreshKey) {
@@ -116,7 +122,6 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
         val result = loadReviews(pkg.id, pkg.type, client, forceRefresh)
         state = result
         if (result is ReviewsStatus.Success) {
-            println(result)
             personalReview = result.response.userReview
         }
         onLoaded()
@@ -217,9 +222,10 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
                                             Icon(painter = painterResource(drawables.lock), contentDescription = null)
                                         },
                                         horizontalPadding = 0.dp,
-                                        onClick = {
-                                            settingsNavController.get()?.navigate(SettingsRoutes.Account.route)
-                                        },
+                                        onClick =
+                                            if (FeatureRegistry.isEnabled("account")) {
+                                                { settingsNavController.get()?.navigate(SettingsRoutes.Account.route) }
+                                            } else null,
                                     )
                                 }
 
@@ -346,6 +352,7 @@ fun ReviewEditorCard(
             OutlinedTextField(
                 value = content,
                 onValueChange = { content = it },
+                enabled = !isProcessing,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(strings.rating_comment_hint)) },
                 minLines = 2,

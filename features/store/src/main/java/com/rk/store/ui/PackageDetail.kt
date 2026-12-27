@@ -321,7 +321,7 @@ private fun TabSection(pkg: Package, scope: CoroutineScope, refreshKey: Int, onL
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             when (PackageRoutes.entries[page]) {
                 PackageRoutes.OVERVIEW -> MarkdownViewer(pkg.readmeUrl, refreshKey, onLoaded)
-                PackageRoutes.REVIEWS -> ReviewsPage(pkg, refreshKey, onLoaded)
+                PackageRoutes.REVIEWS -> ReviewsPage(pkg, refreshKey, onLoaded, scope)
                 PackageRoutes.CHANGELOG -> MarkdownViewer(pkg.changelogUrl, refreshKey, onLoaded)
             }
         }

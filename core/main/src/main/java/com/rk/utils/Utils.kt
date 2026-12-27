@@ -60,6 +60,12 @@ import com.rk.resources.getString
 import com.rk.resources.plurals
 import com.rk.resources.strings
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.io.ObjectInputStream
@@ -68,12 +74,6 @@ import java.net.URI
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(DelicateCoroutinesApi::class)
 inline fun runOnUiThread(runnable: Runnable) {
@@ -510,7 +510,7 @@ fun timeAgo(currentTimeMillis: Long, startTimeMillis: Long): String? {
         minutes < 60 -> plurals.time_minutes_ago.getQuantityString(minutes, minutes)
         hours < 24 -> plurals.time_hours_ago.getQuantityString(hours, hours)
         days < 31 -> plurals.time_days_ago.getQuantityString(days, days)
-        months < 12 -> plurals.time_months_ago.getQuantityString(months, months)
+        days < 365 -> plurals.time_months_ago.getQuantityString(months, months)
         else -> plurals.time_years_ago.getQuantityString(years, years)
     }
 }

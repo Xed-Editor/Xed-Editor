@@ -56,7 +56,7 @@ private fun Categories(navController: NavController) {
         PreferenceCategory(
             label = stringResource(strings.account),
             description =
-                account?.user?.let { user -> user.name?.takeIf { it.isNotBlank() } ?: user.email.ifBlank { null } }
+                account?.user?.let { user -> user.name.takeIf { it.isNotBlank() } ?: user.email.ifBlank { null } }
                     ?: stringResource(strings.account_desc),
             startWidget = { ProfileIcon(user = account?.user, avatarSize = 24.dp) },
             onNavigate = { navController.navigate(SettingsRoutes.Account.route) },
