@@ -43,6 +43,7 @@ import kotlinx.serialization.json.Json
 data class IconPackEntry(
     val id: String,
     val manifest: IconPackManifest,
+    val downloads: Int? = null,
     val size: Long? = null,
     val createdAt: Long,
     val updatedAt: Long,

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -44,7 +43,6 @@ import com.rk.store.actions.installAutoDetect
  * install a package that the user opened from storage. Themes and icon packs come from this module, extensions from
  * `:features:extensions` when it is bundled and enabled.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StoreScreen(navController: NavController, query: String? = null, category: String? = null) {
     val activity = LocalActivity.current as? AppCompatActivity

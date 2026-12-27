@@ -68,7 +68,7 @@ data class StoreIconPack(val entry: IconPackEntry) : IconPackPackage {
         get() = null
 
     override val downloads: Int?
-        get() = null
+        get() = entry.downloads
 
     override val rating: Float?
         get() = entry.rating.average

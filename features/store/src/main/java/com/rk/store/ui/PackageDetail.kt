@@ -47,6 +47,7 @@ import com.rk.components.compose.preferences.base.RefreshablePreferenceLayout
 import com.rk.icons.Icon
 import com.rk.icons.XedIcon
 import com.rk.packages.InstallState
+import com.rk.packages.PackageIcon
 import com.rk.packages.model.Package
 import com.rk.packages.model.UpdatablePackage
 import com.rk.resources.drawables

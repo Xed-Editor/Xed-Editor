@@ -883,6 +883,7 @@
     <string name="account_sign_out_confirm_title">Sign out of Xed-Editor?</string>
     <string name="account_sign_out_confirm_message">This device will be signed out of your xed-editor.app account. You can sign back in at any time.</string>
     <string name="account_sign_out_success">Signed out</string>
+    <string name="publish">Publish</string>
     <string name="connecting">Connecting…</string>
     <string name="ai_feature_label">AI</string>
     <string name="ai_chat_label">Chat</string>

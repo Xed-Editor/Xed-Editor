@@ -1,7 +1,5 @@
 package com.rk.settings.account
 
-import android.content.Context
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -9,9 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,14 +32,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import coil.compose.SubcomposeAsyncImage
+import com.rk.account.AccountConfig
 import com.rk.account.AccountManager
 import com.rk.account.AccountUser
 import com.rk.components.compose.preferences.base.PreferenceLayout
 import com.rk.resources.drawables
 import com.rk.resources.getString
 import com.rk.resources.strings
+import com.rk.utils.openInBrowser
 import com.rk.utils.toast
 import kotlinx.coroutines.launch
 
@@ -50,7 +51,6 @@ fun AccountScreen() {
     val session by AccountManager.session.collectAsState()
     val signInState by AccountManager.signInState.collectAsState()
     var confirmSignOut by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
 
     val signedIn = session != null
 
@@ -58,6 +58,15 @@ fun AccountScreen() {
         label = stringResource(strings.account),
         verticalArrangement = if (signedIn) Arrangement.spacedBy(8.dp) else Arrangement.Center,
         horizontalAlignment = if (signedIn) Alignment.Start else Alignment.CenterHorizontally,
+        fab = {
+            if (signedIn) {
+                ExtendedFloatingActionButton(
+                    onClick = { openInBrowser(context, AccountConfig.PUBLISH_URL) },
+                    icon = { Icon(imageVector = Icons.Outlined.Add, contentDescription = null) },
+                    text = { Text(stringResource(strings.publish)) },
+                )
+            }
+        },
         actions = {
             if (signedIn) {
                 TextButton(
@@ -72,19 +81,6 @@ fun AccountScreen() {
                         Text(text = stringResource(id = strings.account_sign_out))
                     }
                 }
-                //                IconButton(onClick = { showMenu = true }) {
-                //                    Icon(imageVector = Icons.Outlined.MoreVert, contentDescription = null)
-                //                    DropdownMenu(
-                //                        expanded = showMenu && !confirmSignOut,
-                //                        onDismissRequest = { showMenu = false },
-                //                    ) {
-                //                        DropdownMenuItem(
-                //                            text = { Text(stringResource(strings.account_sign_out)) },
-                //                            onClick = { confirmSignOut = true },
-                //                            leadingIcon = { Icon(painter = painterResource(drawables.logout), null) },
-                //                        )
-                //                    }
-                //                }
             }
         },
     ) {
@@ -163,15 +159,4 @@ fun ProfileIcon(user: AccountUser?, avatarSize: Dp) {
             },
         )
     }
-}
-
-private fun openInBrowser(context: Context, url: String) {
-    runCatching {
-        CustomTabsIntent.Builder()
-            .setShowTitle(true)
-            .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
-            .build()
-            .launchUrl(context, url.toUri())
-    }
-        .onFailure { toast(it.message ?: strings.account_browser_error.getString()) }
 }

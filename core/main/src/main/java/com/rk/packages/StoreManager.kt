@@ -147,13 +147,16 @@ object StoreManager {
             }
         }
 
-    private fun requestJson(url: String): String {
-        val req = Request.Builder().url(url).build()
+    private suspend fun requestJson(url: String, authenticated: Boolean = false): String {
+        val req = Request.Builder().url(url).apply { if (authenticated) accessToken() }.build()
         return client.newCall(req).execute().use { res ->
             if (!res.isSuccessful) error("HTTP ${res.code}")
             res.body.string()
         }
     }
+
+    private fun mineUrl(base: String): String =
+        base.toHttpUrl().newBuilder().addQueryParameter("mine", "true").build().toString()
 
     suspend fun fetchThemes(): List<ThemeEntry> =
         withContext(Dispatchers.IO) {
@@ -169,6 +172,26 @@ object StoreManager {
         withContext(Dispatchers.IO) {
             runCatching {
                 val jsonString = requestJson(ICONPACKS_API_BASE)
+                json.decodeFromString<IconPackListResponse>(jsonString).iconPacks
+            }
+                .onFailure { logError(it) }
+                .getOrElse { emptyList() }
+        }
+
+    suspend fun fetchMyThemes(): List<ThemeEntry> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val jsonString = requestJson(mineUrl(THEMES_API_BASE), authenticated = true)
+                json.decodeFromString<ThemeListResponse>(jsonString).themes
+            }
+                .onFailure { logError(it) }
+                .getOrElse { emptyList() }
+        }
+
+    suspend fun fetchMyIconPacks(): List<IconPackEntry> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val jsonString = requestJson(mineUrl(ICONPACKS_API_BASE), authenticated = true)
                 json.decodeFromString<IconPackListResponse>(jsonString).iconPacks
             }
                 .onFailure { logError(it) }

@@ -1,6 +1,7 @@
 package com.rk.extension.store
 
 import android.util.Log
+import com.rk.account.AccountManager.accessToken
 import com.rk.extension.model.ExtensionManifest
 import com.rk.packages.model.ReviewStats
 import com.rk.utils.logError
@@ -9,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -41,6 +43,18 @@ object ExtensionStoreApi {
                 .getOrElse { emptyList() }
         }
 
+    suspend fun fetchMyExtensions(): List<ExtensionEntry> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url =
+                    EXTENSION_API_BASE.toHttpUrl().newBuilder().addQueryParameter("mine", "true").build().toString()
+                val jsonString = requestJson(url, authenticated = true)
+                json.decodeFromString<ExtensionListResponse>(jsonString).extensions
+            }
+                .onFailure { logError(it) }
+                .getOrElse { emptyList() }
+        }
+
     fun getIconUrl(id: String): String = "$EXTENSION_API_BASE/$id/icon.png"
 
     fun getReadmeUrl(id: String): String = "$EXTENSION_API_BASE/$id/README.md"
@@ -49,8 +63,8 @@ object ExtensionStoreApi {
 
     fun getPluginDownloadUrl(id: String): String = "$EXTENSION_API_BASE/$id/plugin.zip"
 
-    private fun requestJson(url: String): String {
-        val req = Request.Builder().url(url).build()
+    private suspend fun requestJson(url: String, authenticated: Boolean = false): String {
+        val req = Request.Builder().url(url).apply { if (authenticated) accessToken() }.build()
         return client.newCall(req).execute().use { res ->
             if (!res.isSuccessful) error("HTTP ${res.code}")
             val body = res.body.string()

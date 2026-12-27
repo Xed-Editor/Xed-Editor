@@ -64,7 +64,7 @@ data class StoreTheme(val entry: ThemeEntry) : ThemePackage {
         get() = null
 
     override val downloads: Int?
-        get() = null
+        get() = entry.downloads
 
     override val rating: Float?
         get() = entry.rating.average
