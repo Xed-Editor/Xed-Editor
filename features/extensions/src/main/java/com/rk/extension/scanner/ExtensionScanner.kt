@@ -11,12 +11,15 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.Reference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.rk.extension.model.ExtensionId
 import com.rk.utils.application
-import java.io.File
+import com.rk.utils.logInfo
+import com.rk.utils.logWarn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
-class ExtensionScanner {
+class ExtensionScanner(private val extensionId: ExtensionId) {
 
     suspend fun scan(
         apkFile: File,
@@ -40,8 +43,6 @@ class ExtensionScanner {
     }
 
     private fun scanClass(classDef: ClassDef, index: RestrictedApiIndex, findings: MutableSet<Finding>) {
-        val checkSuspiciousApis = !dexDescriptorIsIgnoredLibraryClass(classDef.type)
-
         classDef.superclass?.let { superclass ->
             if (index.isClassRestricted(superclass)) {
                 findings.add(restrictedClassFinding(classDef, null, superclass))
@@ -59,10 +60,10 @@ class ExtensionScanner {
             for (instruction in implementation.instructions) {
                 if (instruction !is ReferenceInstruction) continue
 
-                inspectReference(classDef, method, instruction.reference, index, findings, checkSuspiciousApis)
+                inspectReference(classDef, method, instruction.reference, index, findings)
 
                 if (instruction is DualReferenceInstruction) {
-                    inspectReference(classDef, method, instruction.reference2, index, findings, checkSuspiciousApis)
+                    inspectReference(classDef, method, instruction.reference2, index, findings)
                 }
             }
         }
@@ -74,7 +75,6 @@ class ExtensionScanner {
         reference: Reference,
         index: RestrictedApiIndex,
         findings: MutableSet<Finding>,
-        checkSuspiciousApis: Boolean = true,
     ) {
         when (reference) {
             is MethodReference -> {
@@ -118,12 +118,8 @@ class ExtensionScanner {
             }
         }
 
-        if (!checkSuspiciousApis) {
-            return
-        }
-
         for (rule in SuspiciousApiRules.match(reference)) {
-            findings.add(
+            val finding =
                 Finding(
                     category = rule.category,
                     severity = rule.severity,
@@ -131,8 +127,16 @@ class ExtensionScanner {
                     className = classDef.type,
                     methodName = method.name,
                     reference = reference.toString(),
-                ),
-            )
+                )
+
+            val message =
+                "Suspicious usage detected in '$extensionId': ${rule.severity} ${rule.category}: ${rule.message} ($reference)"
+            if (!IgnoredFindingLocations.isIgnored(finding)) {
+                findings.add(finding)
+                logWarn(message)
+            } else {
+                logInfo(message)
+            }
         }
     }
 

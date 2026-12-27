@@ -8,7 +8,6 @@ import com.rk.extension.api.logWarn
 import com.rk.extension.apkFile
 import com.rk.extension.scanner.SuspiciousApiRule
 import com.rk.extension.scanner.SuspiciousApiRules
-import com.rk.extension.scanner.isInIgnoredPackage
 import com.rk.extension.toCrashInfo
 import dalvik.system.PathClassLoader
 import java.lang.reflect.Constructor
@@ -68,10 +67,6 @@ class ExtensionClassLoader(
         }
 
         reportSuspiciousClass(name)
-
-        if (name.isInIgnoredPackage()) {
-            return
-        }
 
         val member = findRestrictedMember(clazz)
         if (member != null) {
