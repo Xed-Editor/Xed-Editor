@@ -35,7 +35,7 @@ data class ReviewPostBody(
 data class ReviewsResponse(
     val reviews: List<Review>,
     val stats: ReviewStats,
-    val personalReview: PersonalReview? = null,
+    val userReview: PersonalReview? = null,
 )
 
 @Serializable

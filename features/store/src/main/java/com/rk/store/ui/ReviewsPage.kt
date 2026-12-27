@@ -109,7 +109,8 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
         val result = loadReviews(pkg.id, pkg.type, client, forceRefresh)
         state = result
         if (result is ReviewsStatus.Success) {
-            personalReview = result.response.personalReview
+            println(result)
+            personalReview = result.response.userReview
         }
         onLoaded()
     }
@@ -124,7 +125,7 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
 
                     val current = state
                     if (current is ReviewsStatus.Success) {
-                        val newResponse = current.response.copy(personalReview = createdReview)
+                        val newResponse = current.response.copy(userReview = createdReview)
                         state = ReviewsStatus.Success(newResponse)
                     }
                     personalReview = createdReview
@@ -150,7 +151,7 @@ fun ReviewsPage(pkg: Package, refreshKey: Int, onLoaded: () -> Unit, modifier: M
                             val newResponse =
                                 current.response.copy(
                                     reviews = current.response.reviews.filterNot { it.id == existing.id },
-                                    personalReview = null,
+                                    userReview = null,
                                 )
                             state = ReviewsStatus.Success(newResponse)
                         }

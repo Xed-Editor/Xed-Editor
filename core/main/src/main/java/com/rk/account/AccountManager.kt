@@ -136,11 +136,11 @@ object AccountManager {
     }
 
     @RestrictedAPI
-    suspend fun Request.Builder.accessToken(): Request.Builder = let {
+    suspend fun Request.Builder.accessToken(): Request.Builder {
         val accessToken = validAccessToken()
-        if (accessToken != null) {
+        return if (accessToken != null) {
             header("Authorization", "Bearer $accessToken")
-        } else it
+        } else this
     }
 
     private suspend fun refresh(): Boolean = refreshMutex.withLock {
