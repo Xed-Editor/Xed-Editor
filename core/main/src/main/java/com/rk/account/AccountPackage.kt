@@ -2,6 +2,7 @@ package com.rk.account
 
 import androidx.compose.runtime.mutableStateListOf
 import com.rk.common.PackageType
+import com.rk.extension.api.RestrictedAPI
 
 data class AccountPackage(
     val id: String,
@@ -20,6 +21,7 @@ interface AccountPackageProvider {
     suspend fun fetchPublished(): List<AccountPackage>
 }
 
+@RestrictedAPI
 object AccountPackageRegistry {
     val providers: List<AccountPackageProvider>
         field = mutableStateListOf<AccountPackageProvider>()

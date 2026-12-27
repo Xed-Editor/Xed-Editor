@@ -101,9 +101,8 @@ fun AccountScreen() {
             )
         } else {
             SignedInSection(session = current)
+            Spacer(Modifier.height(88.dp))
         }
-
-        Spacer(Modifier.height(88.dp))
     }
 
     if (confirmSignOut) {
