@@ -2,7 +2,8 @@
   "information_for_contributors": [
     "This file has been converted from https://github.com/emilast/vscode-logfile-highlighter/blob/master/syntaxes/log.tmLanguage",
     "If you want to provide a fix or improvement, please create a pull request against the original repository.",
-    "Once accepted there, we are happy to receive an update request."
+    "Once accepted there, we are happy to receive an update request.",
+    "Local change: Joni has no variable-length look-behind, so the single-letter level rules and the short date rule differ from the original."
   ],
   "version": "https://github.com/emilast/vscode-logfile-highlighter/commit/eb50e785c27b4b4f7dbf6c0e801c58fe91baef5d",
   "name": "Log file",
@@ -17,8 +18,19 @@
       "name": "comment log.verbose"
     },
     {
-      "match": "(?<=^[\\s\\d\\p]*)\\bV\\b",
-      "name": "comment log.verbose"
+      "match": "^([\\s\\d\\p]*)\\b(V)\\b",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        "2": {
+          "name": "comment log.verbose"
+        }
+      }
     },
     {
       "match": "\\b(DEBUG|Debug)\\b|(?i)\\b(debug)\\:",
@@ -29,8 +41,19 @@
       "name": "markup.changed log.debug"
     },
     {
-      "match": "(?<=^[\\s\\d\\p]*)\\bD\\b",
-      "name": "markup.changed log.debug"
+      "match": "^([\\s\\d\\p]*)\\b(D)\\b",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        "2": {
+          "name": "markup.changed log.debug"
+        }
+      }
     },
     {
       "match": "\\b(HINT|INFO|INFORMATION|Info|NOTICE|II)\\b|(?i)\\b(info|information)\\:",
@@ -41,8 +64,19 @@
       "name": "markup.inserted log.info"
     },
     {
-      "match": "(?<=^[\\s\\d\\p]*)\\bI\\b",
-      "name": "markup.inserted log.info"
+      "match": "^([\\s\\d\\p]*)\\b(I)\\b",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        "2": {
+          "name": "markup.inserted log.info"
+        }
+      }
     },
     {
       "match": "\\b(WARNING|WARN|Warn|WW)\\b|(?i)\\b(warning)\\:",
@@ -53,8 +87,19 @@
       "name": "markup.deleted log.warning"
     },
     {
-      "match": "(?<=^[\\s\\d\\p]*)\\bW\\b",
-      "name": "markup.deleted log.warning"
+      "match": "^([\\s\\d\\p]*)\\b(W)\\b",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        "2": {
+          "name": "markup.deleted log.warning"
+        }
+      }
     },
     {
       "match": "\\b(ALERT|CRITICAL|EMERGENCY|ERROR|FAILURE|FAIL|Fatal|FATAL|Error|EE)\\b|(?i)\\b(error)\\:",
@@ -65,15 +110,26 @@
       "name": "string.regexp, strong log.error"
     },
     {
-      "match": "(?<=^[\\s\\d\\p]*)\\bE\\b",
-      "name": "string.regexp, strong log.error"
+      "match": "^([\\s\\d\\p]*)\\b(E)\\b",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        "2": {
+          "name": "string.regexp, strong log.error"
+        }
+      }
     },
     {
       "match": "\\b\\d{4}-\\d{2}-\\d{2}(T|\\b)",
       "name": "comment log.date"
     },
     {
-      "match": "(?<=(^|\\s))\\d{2}[^\\w\\s]\\d{2}[^\\w\\s]\\d{4}\\b",
+      "match": "(?<=^|\\s)\\d{2}[^\\w\\s]\\d{2}[^\\w\\s]\\d{4}\\b",
       "name": "comment log.date"
     },
     {
