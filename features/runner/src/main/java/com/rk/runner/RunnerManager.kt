@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateListOf
 import com.rk.DefaultScope
 import com.rk.events.Events
 import com.rk.extension.ExtensionCrashHandler
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileEntry
 import com.rk.icons.Icon
@@ -52,6 +54,20 @@ object RunnerManager {
     fun unregisterRunner(runner: Runner) {
         _extensionRunners.remove(runner)
         ExtensionCrashHandler.disassociate(runner)
+    }
+
+    private val runnerDisposer = Disposer<Runner> { unregisterRunner(it) }
+
+    @XedExtensionPoint
+    fun registerRunner(runner: Runner, dm: DisposableManager) {
+        registerRunner(runner)
+        dm.register(runner, runnerDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterRunner(runner: Runner, dm: DisposableManager) {
+        unregisterRunner(runner)
+        dm.unregister(runner, runnerDisposer)
     }
 
     fun isRunnable(fileEntry: FileEntry?, projectEntry: FileEntry?): Boolean {

@@ -255,4 +255,18 @@ object TaskRegistry {
         ExtensionCrashHandler.disassociate(task)
         TaskOutputState.updateActiveTask()
     }
+
+    private val taskDisposer = Disposer<Task> { removeTask(it) }
+
+    @XedExtensionPoint
+    fun addTask(task: Task, dm: DisposableManager) {
+        addTask(task)
+        dm.register(task, taskDisposer)
+    }
+
+    @XedExtensionPoint
+    fun removeTask(task: Task, dm: DisposableManager) {
+        removeTask(task)
+        dm.unregister(task, taskDisposer)
+    }
 }

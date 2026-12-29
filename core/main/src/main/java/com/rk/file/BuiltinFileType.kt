@@ -1,5 +1,7 @@
 package com.rk.file
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.icons.Icon
 import com.rk.resources.drawables
@@ -83,6 +85,20 @@ object FileTypeManager {
     @XedExtensionPoint
     fun unregister(fileType: FileType) {
         dynamicRegistry.remove(fileType)
+    }
+
+    private val fileTypeDisposer = Disposer<FileType> { unregister(it) }
+
+    @XedExtensionPoint
+    fun register(fileType: FileType, dm: DisposableManager) {
+        register(fileType)
+        dm.register(fileType, fileTypeDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregister(fileType: FileType, dm: DisposableManager) {
+        unregister(fileType)
+        dm.unregister(fileType, fileTypeDisposer)
     }
 
     /** Get all dynamically registered file types + built-in file types together */

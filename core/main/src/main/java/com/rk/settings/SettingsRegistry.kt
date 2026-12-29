@@ -1,5 +1,7 @@
 package com.rk.settings
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.DynamicRoute
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.icons.Icon
@@ -58,5 +60,32 @@ object SettingsRegistry {
     @XedExtensionPoint
     fun unregisterRoute(route: DynamicRoute) {
         _routes.update { it - route }
+    }
+
+    private val categoryDisposer = Disposer<SettingsCategory> { unregisterCategory(it) }
+    private val routeDisposer = Disposer<DynamicRoute> { unregisterRoute(it) }
+
+    @XedExtensionPoint
+    fun registerCategory(category: SettingsCategory, dm: DisposableManager) {
+        registerCategory(category)
+        dm.register(category, categoryDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterCategory(category: SettingsCategory, dm: DisposableManager) {
+        unregisterCategory(category)
+        dm.unregister(category, categoryDisposer)
+    }
+
+    @XedExtensionPoint
+    fun registerRoute(route: DynamicRoute, dm: DisposableManager) {
+        registerRoute(route)
+        dm.register(route, routeDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterRoute(route: DynamicRoute, dm: DisposableManager) {
+        unregisterRoute(route)
+        dm.unregister(route, routeDisposer)
     }
 }

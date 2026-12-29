@@ -1,5 +1,7 @@
 package com.rk.ai.tools
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +43,34 @@ object AiToolRegistry {
     @XedExtensionPoint
     fun unregisterTool(name: String) {
         synchronized(lock) { removeOrRestoreLocked(name, expected = null) }
+    }
+
+    private val toolDisposer = Disposer<AiTool> { unregisterTool(it) }
+
+    @XedExtensionPoint
+    fun registerTool(tool: AiTool, dm: DisposableManager) {
+        registerTool(tool)
+        dm.register(tool, toolDisposer)
+    }
+
+    @XedExtensionPoint
+    fun registerTools(vararg tools: AiTool, dm: DisposableManager) {
+        tools.forEach { registerTool(it, dm) }
+    }
+
+    @XedExtensionPoint
+    fun unregisterTool(tool: AiTool, dm: DisposableManager) {
+        unregisterTool(tool)
+        dm.unregister(tool, toolDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterTool(name: String, dm: DisposableManager) {
+        val tool = synchronized(lock) { toolsByName[name] }
+        unregisterTool(name)
+        if (tool != null) {
+            dm.unregister(tool, toolDisposer)
+        }
     }
 
     /** Installs the built-in tools once, on first use. */

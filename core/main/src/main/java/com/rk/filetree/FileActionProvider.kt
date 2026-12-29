@@ -1,5 +1,7 @@
 package com.rk.filetree
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileEntry
 import com.rk.project.NewProjectAction
@@ -39,6 +41,20 @@ object FileActionProvider {
     @XedExtensionPoint
     fun unregisterAction(action: BaseFileAction) {
         _fileActions.remove(action)
+    }
+
+    private val actionDisposer = Disposer<BaseFileAction> { unregisterAction(it) }
+
+    @XedExtensionPoint
+    fun registerAction(action: BaseFileAction, dm: DisposableManager) {
+        registerAction(action)
+        dm.register(action, actionDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterAction(action: BaseFileAction, dm: DisposableManager) {
+        unregisterAction(action)
+        dm.unregister(action, actionDisposer)
     }
 
     fun getActions(fileEntry: FileEntry, rootEntry: FileEntry?) = getActions(listOf(fileEntry), rootEntry)

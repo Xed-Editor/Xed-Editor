@@ -3,6 +3,7 @@ package com.rk.events
 import com.rk.drawer.DrawerTab
 import com.rk.drawer.ServiceTab
 import com.rk.editor.Editor
+import com.rk.extension.api.DisposableManager
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
 import com.rk.icons.pack.LocalIconPack
@@ -250,6 +251,25 @@ object Events {
                 synchronized(lock) { list -= wrapper }
             }
         }
+    }
+
+    /**
+     * Subscribes to events of type [T] and registers the subscription with [dm] so it is unsubscribed when [dm] is
+     * disposed.
+     *
+     * @param T The type of [Event] to subscribe to.
+     * @param listener The listener function to be called when the event is published.
+     * @param dm The [DisposableManager] that will unsubscribe the listener on disposal.
+     * @return An [EventSubscription] object that can be used to unsubscribe.
+     */
+    @XedExtensionPoint
+    inline fun <reified T : Event> subscribe(
+        noinline listener: suspend (T) -> Unit,
+        dm: DisposableManager,
+    ): EventSubscription {
+        val subscription = subscribe(listener)
+        dm.register(subscription) { it.unsubscribe() }
+        return subscription
     }
 
     /**

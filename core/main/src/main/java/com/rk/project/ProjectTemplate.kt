@@ -2,6 +2,8 @@ package com.rk.project
 
 import android.app.Activity
 import androidx.compose.runtime.Composable
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
 import com.rk.icons.Icon
@@ -66,5 +68,33 @@ object ProjectTemplateRegistry {
     @XedExtensionPoint
     fun unregisterCategory(category: ProjectCategory) {
         _categories.update { it - category }
+    }
+
+    private val categoryDisposer = Disposer<ProjectCategory> { unregisterCategory(it) }
+    private val templateDisposer =
+        Disposer<Pair<ProjectCategory, ProjectTemplate>> { unregisterTemplate(it.first, it.second) }
+
+    @XedExtensionPoint
+    fun registerCategory(category: ProjectCategory, dm: DisposableManager) {
+        registerCategory(category)
+        dm.register(category, categoryDisposer)
+    }
+
+    @XedExtensionPoint
+    fun registerTemplate(category: ProjectCategory, template: ProjectTemplate, dm: DisposableManager) {
+        registerTemplate(category, template)
+        dm.register(category to template, templateDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterTemplate(category: ProjectCategory, template: ProjectTemplate, dm: DisposableManager) {
+        unregisterTemplate(category, template)
+        dm.unregister(category to template, templateDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterCategory(category: ProjectCategory, dm: DisposableManager) {
+        unregisterCategory(category)
+        dm.unregister(category, categoryDisposer)
     }
 }

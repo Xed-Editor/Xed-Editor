@@ -44,6 +44,8 @@ import com.rk.components.SingleInputDialog
 import com.rk.editor.intelligent.IntelligentFeatureRegistry
 import com.rk.events.EditorTabEvent
 import com.rk.events.Events
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
 import com.rk.file.FileSnapshot
@@ -325,6 +327,20 @@ open class EditorTab(
     @XedExtensionPoint
     fun removeNotice(id: String) {
         editorState.removeNotice(id)
+    }
+
+    private val noticeDisposer = Disposer<String> { removeNotice(it) }
+
+    @XedExtensionPoint
+    fun showNotice(id: String, notice: @Composable (String) -> Unit, dm: DisposableManager) {
+        showNotice(id, notice)
+        dm.register(id, noticeDisposer)
+    }
+
+    @XedExtensionPoint
+    fun removeNotice(id: String, dm: DisposableManager) {
+        removeNotice(id)
+        dm.unregister(id, noticeDisposer)
     }
 
     /** Refresh all normal editor settings and EditorConfig settings and apply them to the editor */
@@ -649,6 +665,20 @@ open class EditorTab(
     @XedExtensionPoint
     fun unregisterTask(id: String) {
         activeTasks.remove(id)
+    }
+
+    private val taskDisposer = Disposer<String> { unregisterTask(it) }
+
+    @XedExtensionPoint
+    fun registerTask(id: String, dm: DisposableManager) {
+        registerTask(id)
+        dm.register(id, taskDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterTask(id: String, dm: DisposableManager) {
+        unregisterTask(id)
+        dm.unregister(id, taskDisposer)
     }
 
     fun isTaskInProcess() = activeTasks.isNotEmpty()

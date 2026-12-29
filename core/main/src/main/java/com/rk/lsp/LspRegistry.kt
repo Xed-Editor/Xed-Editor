@@ -1,6 +1,8 @@
 package com.rk.lsp
 
 import android.content.Context
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +67,20 @@ object LspRegistry {
     @XedExtensionPoint
     fun unregisterServer(server: LspServer) {
         _extensionServers.update { it - server }
+    }
+
+    private val serverDisposer = Disposer<LspServer> { unregisterServer(it) }
+
+    @XedExtensionPoint
+    fun registerServer(server: LspServer, dm: DisposableManager) {
+        registerServer(server)
+        dm.register(server, serverDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterServer(server: LspServer, dm: DisposableManager) {
+        unregisterServer(server)
+        dm.unregister(server, serverDisposer)
     }
 
     @ApiStatus.Internal

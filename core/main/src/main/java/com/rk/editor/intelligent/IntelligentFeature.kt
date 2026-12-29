@@ -1,6 +1,8 @@
 package com.rk.editor.intelligent
 
 import com.rk.editor.Editor
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import io.github.rosemoe.sora.event.EditorKeyEvent
 import io.github.rosemoe.sora.event.KeyBindingEvent
@@ -25,6 +27,20 @@ object IntelligentFeatureRegistry {
     @XedExtensionPoint
     fun unregisterFeature(feature: IntelligentFeature) {
         _mutableFeatures.update { it - feature }
+    }
+
+    private val featureDisposer = Disposer<IntelligentFeature> { unregisterFeature(it) }
+
+    @XedExtensionPoint
+    fun registerFeature(feature: IntelligentFeature, dm: DisposableManager) {
+        registerFeature(feature)
+        dm.register(feature, featureDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterFeature(feature: IntelligentFeature, dm: DisposableManager) {
+        unregisterFeature(feature)
+        dm.unregister(feature, featureDisposer)
     }
 }
 
