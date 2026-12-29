@@ -1020,4 +1020,18 @@
     <string name="ai_provider_models">Model</string>
     <string name="ai_provider_models_hint">ID model, dipisahkan dengan koma. Anda juga dapat mengetikkan ID apa pun di pemilih model.</string>
     <string name="ai_provider_requires_key">Memerlukan kunci API</string>
+    <string name="file_watching">Memantau berkas</string>
+    <string name="file_watching_desc">Pantau perubahan yang dilakukan di luar editor dan perbarui secara otomatis saat perubahan terdeteksi.</string>
+    <string name="detect_external_changes">Mendeteksi perubahan eksternal</string>
+    <string name="detect_external_changes_desc">Secara otomatis memuat ulang file yang terbuka ketika file tersebut diubah di luar editor dan memberikan peringatan sebelum menyimpan perubahan tersebut.</string>
+    <string name="extension_crashed">Ekstensi \'%1$s\' mengalami kerusakan dan telah dinonaktifkan.</string>
+    <string name="extension_restarted">Ekstensi dimulai ulang</string>
+    <string name="notify_extension_updates">Dapatkan pemberitahuan tentang pembaruan ekstensi.</string>
+    <string name="notify_extension_updates_desc">Memberitahukan ketika ada pembaruan ekstensi yang tersedia</string>
+    <string name="security_scan_failed">Pemindaian keamanan ekstensi ini gagal, sehingga instalasi dibatalkan.</string>
+    <string name="uninstalling">menghapus installasi</string>
+    <string name="your_rating">Peringkat Anda</string>
+    <string name="rate_package">Paket ini</string>
+    <string name="edit_rating">Edit peringkat</string>
+    <string name="delete_rating">hapus peringkat</string>
 </resources>
