@@ -476,4 +476,11 @@
     <string name="template_settings">Cài đặt mẫu</string>
     <string name="template_min_app_version">Phiên bản ứng dụng nhỏ nhất</string>
     <string name="terminate_all_sessions">Huỷ bỏ toàn bộ phiên</string>
+    <string name="scoped_tabs_close_current_project">Bạn có chắc chắn muốn đóng dự án \'%s\'? Nó cũng sẽ xoá tất cả các tab của workspace này, kể cả những thứ chưa lưu.</string>
+    <string name="notify_extension_updates">Thông báo về cập nhật tiện ích</string>
+    <string name="notify_extension_updates_desc">Thông báo khi có cập nhật extension</string>
+    <string name="uninstall_icon_pack_dialog">Gỡ cài đặt gói biểu tượng?</string>
+    <string name="uninstall_icon_pack_dialog_desc">Bạn có chắc chắn muốn xoá gói biểu tượng \'%s\'?</string>
+    <string name="preview">Xem trước</string>
+    <string name="xed_package">Gói Xed</string>
 </resources>
