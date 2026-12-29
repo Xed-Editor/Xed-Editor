@@ -181,7 +181,7 @@ private fun AboutSection(
     val titleColor = section?.packageTitleColor(pkg) ?: MaterialTheme.colorScheme.onSurface
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 70.dp)
+        PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 70.dp, isDebug = pkg.isDebug)
 
         Column {
             Text(

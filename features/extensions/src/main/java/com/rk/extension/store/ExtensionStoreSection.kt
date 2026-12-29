@@ -65,8 +65,8 @@ import com.rk.store.StoreSectionContext
 import com.rk.store.ui.PackageCatalogBody
 import com.rk.theme.Typography
 import com.rk.utils.toast
-import java.io.File
 import kotlinx.coroutines.launch
+import java.io.File
 
 private enum class ExtensionSortOptions(val stringRes: Int) {
     NAME(strings.name),
@@ -173,7 +173,7 @@ class ExtensionStoreSection : CatalogSection() {
                     if (isCrashed) {
                         Badge(containerColor = MaterialTheme.colorScheme.error)
                     }
-                }
+                },
             ) {
                 Icon(
                     painter = painterResource(drawables.logs),
@@ -204,16 +204,30 @@ class ExtensionStoreSection : CatalogSection() {
     override fun StatusBadge(pkg: Package, navController: NavController) {
         val extension = pkg as? Extension ?: return
         val crashedExtensions by extensionManager.crashedExtensions.collectAsStateWithLifecycle()
-        if (extension.id !in crashedExtensions) return
+        val isCrashed = extension.id in crashedExtensions
+        val isDebug = extension.isDebug
 
-        Text(
-            text = " • ${stringResource(strings.status_crashed)}",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.error,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 2.dp),
-        )
+        if (isCrashed) {
+            Text(
+                text = " • ${stringResource(strings.status_crashed)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 2.dp),
+            )
+        }
+
+        if (isDebug) {
+            Text(
+                text = " • ${stringResource(strings.debug)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.tertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 2.dp),
+            )
+        }
     }
 
     private fun logsRoute(extensionId: String): String = "${SettingsRoutes.ExtensionLogs.route}/$extensionId"
