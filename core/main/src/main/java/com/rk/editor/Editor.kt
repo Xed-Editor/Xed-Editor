@@ -15,12 +15,17 @@ import com.rk.events.EditorEvent
 import com.rk.events.Events
 import com.rk.extension.api.DisposableManager
 import com.rk.extension.api.Disposer
+import com.rk.extension.api.XedExtensionPoint
 import com.rk.settings.Settings
 import com.rk.settings.editor.DEFAULT_EDITOR_FONT_PATH
 import com.rk.settings.editor.LineEnding
 import com.rk.tabs.base.Tab
 import com.rk.theme.GitColorScheme
 import com.rk.utils.errorDialog
+import io.github.rosemoe.sora.event.Event
+import io.github.rosemoe.sora.event.EventManager
+import io.github.rosemoe.sora.event.EventReceiver
+import io.github.rosemoe.sora.event.SubscriptionReceipt
 import io.github.rosemoe.sora.graphics.inlayHint.ColorInlayHintRenderer
 import io.github.rosemoe.sora.graphics.inlayHint.TextInlayHintRenderer
 import io.github.rosemoe.sora.lang.EmptyLanguage
@@ -382,6 +387,40 @@ class Editor : CodeEditor {
         unregisterTextAction(item)
         dm.unregister(item, textActionDisposer)
     }
+
+    @XedExtensionPoint
+    fun <T : Event> subscribeEvent(
+        eventType: Class<T>,
+        receiver: EventReceiver<T>,
+        dm: DisposableManager,
+    ): SubscriptionReceipt<T> {
+        val receipt = subscribeEvent(eventType, receiver)
+        dm.register(receipt) { it.unsubscribe() }
+        return receipt
+    }
+
+    @XedExtensionPoint
+    inline fun <reified T : Event> subscribeEvent(
+        receiver: EventReceiver<T>,
+        dm: DisposableManager,
+    ): SubscriptionReceipt<T> = subscribeEvent(T::class.java, receiver, dm)
+
+    @XedExtensionPoint
+    fun <T : Event> subscribeAlways(
+        eventType: Class<T>,
+        receiver: EventManager.NoUnsubscribeReceiver<T>,
+        dm: DisposableManager,
+    ): SubscriptionReceipt<T> {
+        val receipt = subscribeAlways(eventType, receiver)
+        dm.register(receipt) { it.unsubscribe() }
+        return receipt
+    }
+
+    @XedExtensionPoint
+    inline fun <reified T : Event> subscribeAlways(
+        receiver: EventManager.NoUnsubscribeReceiver<T>,
+        dm: DisposableManager,
+    ): SubscriptionReceipt<T> = subscribeAlways(T::class.java, receiver, dm)
 
     /**
      * Retrieves the currently selected text in the editor.
