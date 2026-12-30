@@ -978,7 +978,7 @@
     <string name="gpg_key_missing">La firma GPG è abilitata, ma nelle impostazioni non è configurata alcuna chiave GPG.</string>
     <string name="scoped_tabs_close_current_project">Sei sicuro di voler chiudere il progetto \'%s\'? Questa azione chiuderà anche tutte le schede di questo spazio di lavoro, incluse le operazioni non salvate.</string>
     <string name="security_scan">Analisi di sicurezza</string>
-    <string name="security_scan_desc">%1$s è stato analizzato prima dell\'installazione. Controlla i risultati qui sotto.</string>
+    <string name="security_scan_desc">\'%1$s\' è stato analizzato prima dell\'installazione. Controlla i risultati qui sotto.</string>
     <string name="security_scan_clean">Nessun problema rilevato.</string>
     <string name="security_scan_restricted">Utilizzo dell\'API limitato</string>
     <string name="security_scan_suspicious">Comportamento sospetto</string>
@@ -1035,4 +1035,31 @@
     <string name="file_watching">Monitoraggio file</string>
     <string name="file_watching_desc">Controlla i file riguardo a modifiche effettuate al di fuori dell\'editor e aggiornali automaticamente quando vengono rilevati</string>
     <string name="detect_external_changes">Rileva modifiche esterne</string>
+    <string name="security_scan_failed">La scansione di sicurezza di questa estensione non è riuscita ed è stata annullata l\'installazione.</string>
+    <string name="uninstalling">Disinstallazione…</string>
+    <string name="detect_external_changes_desc">Ricarica automaticamente i file aperti quasi vengono modificati al di fuori dell\'editor e avvisa prima del salvataggio sopra queste modifiche</string>
+    <plurals name="time_months_ago">
+        <item quantity="one">%d mese fa</item>
+        <item quantity="many">%d mesi fa</item>
+        <item quantity="other">%d mesi fa</item>
+    </plurals>
+    <plurals name="time_years_ago">
+        <item quantity="one">%d anno fa</item>
+        <item quantity="many">%d anni fa</item>
+        <item quantity="other">%d anni fa</item>
+    </plurals>
+    <string name="extension_crashed">L\'estensione \'%1$s\' si è arrestata in modo anomalo ed è stata disattivata.</string>
+    <string name="extension_restarted">Estensione riavviata</string>
+    <string name="your_rating">La tua valutazione</string>
+    <string name="rate_package">Valuta questo pacchetto</string>
+    <string name="edit_rating">Modifica valutazione</string>
+    <string name="delete_rating">Elimina valutazione</string>
+    <string name="rating_comment_hint">Scrivi una recensione (facoltativo)</string>
+    <string name="submit_review">Invia</string>
+    <string name="delete_rating_confirm_title">Eliminare questa valutazione?</string>
+    <string name="delete_rating_confirm_msg">Valutazione e recensione verranno rimosse definitivamente.</string>
+    <string name="rating_update_failed">Impossibile aggiornare la valutazione</string>
+    <string name="edited">(modificata)</string>
+    <string name="you">Tu</string>
+    <string name="publish">Pubblica</string>
 </resources>
