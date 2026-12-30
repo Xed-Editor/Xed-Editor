@@ -112,6 +112,9 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             isCrunchPngs = false
+            optimization {
+                enable = true // Enables code and resource optimizations.
+            }
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
 
