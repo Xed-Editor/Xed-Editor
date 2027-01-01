@@ -969,7 +969,7 @@
     <string name="total_storage_usage">app 的使用量总和</string>
     <string name="calculating">正在计算……</string>
     <string name="scoped_tabs_close_current_project">你确定要关闭项目“%s”吗？这将同时关闭包括未保存数据在内的当前工作区所有标签页。</string>
-    <string name="security_scan_desc">已在安装前扫描过 %1$s。请审阅以下发现。</string>
+    <string name="security_scan_desc">已在安装前扫描过“%1$s”。请审阅以下发现。</string>
     <string name="commit_signing_desc">使用 GPG 或 SSH 密钥对 Git 提交进行签名</string>
     <string name="signing_format">签名格式</string>
     <string name="signing_format_desc">选择用于对提交进行签名的密钥格式</string>
@@ -1047,4 +1047,39 @@
     <string name="ai_effort">推理强度</string>
     <string name="ai_effort_chip">强度：%1$s</string>
     <string name="ai_effort_hint">强度越高，推理模型在应答前的思考越久。</string>
+    <string name="security_scan_failed">由于此扩展的安全扫描失败，安装被取消。</string>
+    <string name="uninstalling">正在卸载……</string>
+    <plurals name="time_months_ago">
+        <item quantity="one">%d month ago</item>
+        <item quantity="other">%d 个月前</item>
+    </plurals>
+    <plurals name="time_years_ago">
+        <item quantity="one">%d year ago</item>
+        <item quantity="other">%d 年前</item>
+    </plurals>
+    <string name="extension_crashed">“%1$s”扩展发生了崩溃，已经被禁用。</string>
+    <string name="extension_restarted">扩展已重启启动</string>
+    <string name="your_rating">你的评价</string>
+    <string name="rate_package">评价此包</string>
+    <string name="edit_rating">修改评价</string>
+    <string name="delete_rating">删除评价</string>
+    <string name="rating_comment_hint">写评语（可选）</string>
+    <string name="submit_review">提交</string>
+    <string name="delete_rating_confirm_title">确定要删除你的评价吗？</string>
+    <string name="delete_rating_confirm_msg">你的评价和评语将被永久移除。</string>
+    <string name="rating_update_failed">无法更新你的评价</string>
+    <string name="edited">（已编辑）</string>
+    <string name="you">你</string>
+    <string name="publish">发布</string>
+    <string name="respawn_ext">重启扩展</string>
+    <string name="download_failed">下载失败</string>
+    <string name="failed_theme_install">安装主题失败</string>
+    <string name="failed_icon_pack_install">安装图标包失败</string>
+    <string name="failed_ext_install">安装扩展失败</string>
+    <string name="failed_ext_load">加载扩展失败</string>
+    <string name="persisted_logs_header">来自前一个会话的持久化日志</string>
+    <string name="review_sign_in_required">登录后写评语。</string>
+    <string name="my_extensions">我的扩展</string>
+    <string name="my_themes">我的主题</string>
+    <string name="my_icon_packs">我的图标包</string>
 </resources>
