@@ -74,6 +74,17 @@
 -keep class org.eclipse.jgit.util.SystemReader { *; }
 -keep class org.eclipse.jgit.storage.file.FileBasedConfig { *; }
 
+# JGit's NLS message bundles are loaded reflectively: GlobalBundleCache calls
+# getDeclaredConstructor().newInstance() on each TranslationBundle subclass, and
+# TranslationBundle.load() then populates its public String fields by name from
+# the matching .properties resource (looked up by the class name). Without this
+# rule R8 strips the never-directly-called constructor and renames fields, so the
+# first translated JGit message throws java.lang.Error(NoSuchMethodException).
+-keep class * extends org.eclipse.jgit.nls.TranslationBundle {
+    public <init>();
+    public <fields>;
+}
+
 # --- Compose workaround -----------------------------------------------------
 # Fix for AbstractMethodError: abstract method
 # "double androidx.compose.ui.graphics.colorspace.DoubleFunction.invoke(double)"
