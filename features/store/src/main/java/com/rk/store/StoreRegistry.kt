@@ -2,6 +2,8 @@ package com.rk.store
 
 import androidx.compose.runtime.mutableStateListOf
 import com.rk.common.PackageType
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 
 /**
@@ -27,6 +29,20 @@ object StoreRegistry {
     @XedExtensionPoint
     fun unregister(section: StoreSection) {
         sections.remove(section)
+    }
+
+    private val sectionDisposer = Disposer<StoreSection> { unregister(it) }
+
+    @XedExtensionPoint
+    fun register(section: StoreSection, dm: DisposableManager) {
+        register(section)
+        dm.register(section, sectionDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregister(section: StoreSection, dm: DisposableManager) {
+        unregister(section)
+        dm.unregister(section, sectionDisposer)
     }
 
     fun sectionFor(type: PackageType): StoreSection? = sections.firstOrNull { it.type == type }

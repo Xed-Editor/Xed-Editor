@@ -30,6 +30,20 @@ object IntentHandleRegistry {
         ExtensionCrashHandler.disassociate(handler)
     }
 
+    private val handlerDisposer = Disposer<IntentHandler> { unregister(it) }
+
+    @XedExtensionPoint
+    fun register(handler: IntentHandler, dm: DisposableManager) {
+        register(handler)
+        dm.register(handler, handlerDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregister(handler: IntentHandler, dm: DisposableManager) {
+        unregister(handler)
+        dm.unregister(handler, handlerDisposer)
+    }
+
     suspend fun handleIntent(file: FileObject): Boolean {
         for (handler in handlers.toList()) {
             val handled = runExtensionCatchingSuspend(target = handler, onError = { false }) { handler.handle(file) }

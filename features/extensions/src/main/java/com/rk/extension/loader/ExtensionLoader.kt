@@ -83,6 +83,16 @@ suspend fun LocalExtension.load(
             instance.afterUpdate()
             extensionManager.invalidateSize(this)
         }
+
+        if (manifest.debug) {
+            // Mimic a double mount (like React Strict Mode) so extension developers notice components or listeners
+            // that were not unregistered in onDispose: the first load registers them, onDispose should clean them up,
+            // and the real load registers them again.
+            id.logInfo("Debug extension: running initial load/dispose cycle before real load")
+            instance.onExtensionLoaded()
+            instance.onDispose()
+        }
+
         instance.onExtensionLoaded()
 
         extensionManager.registerLoadedExtension(this, LoadedExtension(instance, scope))

@@ -16,6 +16,8 @@ import java.io.File
 sealed interface Extension : Package {
     override val type: PackageType
         get() = PackageType.EXTENSION
+
+    override val isDebug: Boolean
 }
 
 /** Extensions that are published in the store (online registry). Might or might not be installed locally. */
@@ -56,6 +58,9 @@ data class StoreExtension(private val entry: ExtensionEntry) : Extension {
 
     override val hasSettings: Boolean
         get() = manifest.hasSettings
+
+    override val isDebug: Boolean
+        get() = manifest.debug
 
     override val iconUrl: String
         get() = ExtensionStoreApi.getIconUrl(manifest.id)
@@ -144,6 +149,9 @@ data class LocalExtension(
     override val hasSettings: Boolean
         get() = manifest.hasSettings
 
+    override val isDebug: Boolean
+        get() = manifest.debug
+
     override val iconUrl
         get() = "$installPath/icon.png"
 
@@ -206,6 +214,9 @@ data class UpdatableExtension(val installed: LocalExtension, val store: StoreExt
 
     override val hasSettings: Boolean
         get() = installed.hasSettings
+
+    override val isDebug: Boolean
+        get() = installed.isDebug
 
     override val iconUrl
         get() = if (hasUpdate()) store.iconUrl else installed.iconUrl

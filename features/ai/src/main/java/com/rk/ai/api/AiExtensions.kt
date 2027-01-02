@@ -11,6 +11,7 @@ import com.rk.ai.provider.AiProviderRuntime
 import com.rk.ai.provider.OpenAiCompatibleProvider
 import com.rk.ai.tools.AiTool
 import com.rk.ai.tools.AiToolRegistry
+import com.rk.extension.api.DisposableManager
 import com.rk.extension.api.XedExtensionPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +85,17 @@ object AiExtensions {
 
     @XedExtensionPoint fun unregisterTool(name: String) = AiToolRegistry.unregisterTool(name)
 
+    @XedExtensionPoint fun registerTool(tool: AiTool, dm: DisposableManager) = AiToolRegistry.registerTool(tool, dm)
+
+    @XedExtensionPoint
+    fun registerTools(vararg tools: AiTool, dm: DisposableManager) = AiToolRegistry.registerTools(*tools, dm = dm)
+
+    @XedExtensionPoint
+    fun unregisterTool(tool: AiTool, dm: DisposableManager) = AiToolRegistry.unregisterTool(tool, dm)
+
+    @XedExtensionPoint
+    fun unregisterTool(name: String, dm: DisposableManager) = AiToolRegistry.unregisterTool(name, dm)
+
     /** Adds (or replaces) a chat backend. */
     @XedExtensionPoint fun registerProvider(provider: AiProvider) = AiProviderRegistry.registerProvider(provider)
 
@@ -93,6 +105,20 @@ object AiExtensions {
     @XedExtensionPoint fun unregisterProvider(provider: AiProvider) = AiProviderRegistry.unregisterProvider(provider)
 
     @XedExtensionPoint fun unregisterProvider(id: String) = AiProviderRegistry.unregisterProvider(id)
+
+    @XedExtensionPoint
+    fun registerProvider(provider: AiProvider, dm: DisposableManager) = AiProviderRegistry.registerProvider(provider, dm)
+
+    @XedExtensionPoint
+    fun registerProviders(vararg providers: AiProvider, dm: DisposableManager) =
+        AiProviderRegistry.registerProviders(*providers, dm = dm)
+
+    @XedExtensionPoint
+    fun unregisterProvider(provider: AiProvider, dm: DisposableManager) =
+        AiProviderRegistry.unregisterProvider(provider, dm)
+
+    @XedExtensionPoint
+    fun unregisterProvider(id: String, dm: DisposableManager) = AiProviderRegistry.unregisterProvider(id, dm)
 
     /** Registers an OpenAI-compatible backend without implementing [AiProvider]. */
     @XedExtensionPoint
@@ -121,9 +147,45 @@ object AiExtensions {
         return provider
     }
 
+    @XedExtensionPoint
+    fun registerOpenAiCompatibleProvider(
+        id: String,
+        displayName: String,
+        icon: ImageVector,
+        baseUrl: String,
+        requestPath: String = "v1/chat/completions",
+        models: List<AiModel> = emptyList(),
+        requiresApiKey: Boolean = true,
+        createExecutor: ((AiProviderConfig) -> PromptExecutor)? = null,
+        dm: DisposableManager,
+    ): AiProvider {
+        val provider =
+            OpenAiCompatibleProvider(
+                id = id,
+                displayName = displayName,
+                icon = icon,
+                baseUrl = baseUrl,
+                requestPath = requestPath,
+                models = models,
+                requiresApiKey = requiresApiKey,
+                executorFactory = createExecutor,
+            )
+        registerProvider(provider, dm)
+        return provider
+    }
+
     @XedExtensionPoint fun registerModel(model: AiModel) = AiModelRegistry.registerModel(model)
 
     @XedExtensionPoint fun registerModels(vararg models: AiModel) = AiModelRegistry.registerModels(*models)
 
     @XedExtensionPoint fun unregisterModel(model: AiModel) = AiModelRegistry.unregisterModel(model)
+
+    @XedExtensionPoint
+    fun registerModel(model: AiModel, dm: DisposableManager) = AiModelRegistry.registerModel(model, dm)
+
+    @XedExtensionPoint
+    fun registerModels(vararg models: AiModel, dm: DisposableManager) = AiModelRegistry.registerModels(*models, dm = dm)
+
+    @XedExtensionPoint
+    fun unregisterModel(model: AiModel, dm: DisposableManager) = AiModelRegistry.unregisterModel(model, dm)
 }

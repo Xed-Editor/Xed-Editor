@@ -1,6 +1,8 @@
 package com.rk.tabs.base
 
 import com.rk.activities.main.MainViewModel
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.BuiltinFileType
 import com.rk.file.FileObject
@@ -22,7 +24,21 @@ object TabRegistry {
 
     @XedExtensionPoint
     fun unregisterTab(tabFactory: TabFactory) {
-        registeredTabs.values.remove(tabFactory)
+        registeredTabs.entries.removeAll { it.value == tabFactory }
+    }
+
+    private val tabFactoryDisposer = Disposer<TabFactory> { unregisterTab(it) }
+
+    @XedExtensionPoint
+    fun registerTab(tabFactory: TabFactory, fileExtensions: List<String>, dm: DisposableManager) {
+        registerTab(tabFactory, fileExtensions)
+        dm.register(tabFactory, tabFactoryDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterTab(tabFactory: TabFactory, dm: DisposableManager) {
+        unregisterTab(tabFactory)
+        dm.unregister(tabFactory, tabFactoryDisposer)
     }
 
     suspend fun getTab(

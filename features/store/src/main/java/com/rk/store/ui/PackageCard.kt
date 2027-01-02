@@ -58,7 +58,7 @@ fun PackageCard(
 
     PreferenceTemplate(
         modifier = modifier.fillMaxWidth().clickable(onClick = { onClick(pkg) }),
-        startWidget = { PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 48.dp) },
+        startWidget = { PackageIcon(iconUrl = pkg.iconUrl, type = pkg.type, size = 48.dp, isDebug = pkg.isDebug) },
         title = {
             Text(
                 text = pkg.name,

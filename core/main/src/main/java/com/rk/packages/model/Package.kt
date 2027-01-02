@@ -75,6 +75,11 @@ interface Package {
     val dependencies: List<String>
     val recommendations: List<String>
     val hasSettings: Boolean
+
+    /** Whether this package was built as a debug package. */
+    val isDebug: Boolean
+        get() = false
+
     val iconUrl: String
     val readmeUrl: String
     val changelogUrl: String

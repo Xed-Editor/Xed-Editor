@@ -13,6 +13,8 @@ import com.rk.DefaultScope
 import com.rk.editor.Editor.Companion.uriRegex
 import com.rk.events.EditorEvent
 import com.rk.events.Events
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.settings.Settings
 import com.rk.settings.editor.DEFAULT_EDITOR_FONT_PATH
 import com.rk.settings.editor.LineEnding
@@ -29,7 +31,6 @@ import io.github.rosemoe.sora.text.TextRange
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow
-import java.util.regex.Matcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ec4j.core.ResourceProperties
 import org.ec4j.core.model.PropertyType
+import java.util.regex.Matcher
 
 @Suppress("NOTHING_TO_INLINE")
 class Editor : CodeEditor {
@@ -369,6 +371,18 @@ class Editor : CodeEditor {
         xedTextActionWindow?.unregisterTextAction(item)
     }
 
+    private val textActionDisposer = Disposer<TextActionItem> { unregisterTextAction(it) }
+
+    fun registerTextAction(item: TextActionItem, dm: DisposableManager) {
+        registerTextAction(item)
+        dm.register(item, textActionDisposer)
+    }
+
+    fun unregisterTextAction(item: TextActionItem, dm: DisposableManager) {
+        unregisterTextAction(item)
+        dm.unregister(item, textActionDisposer)
+    }
+
     /**
      * Retrieves the currently selected text in the editor.
      *
@@ -394,11 +408,11 @@ class Editor : CodeEditor {
 
         private val uriRegex =
             Regex(
-                "([a-z0-9+.-]+):(?:\\/\\/(?:((?:[a-z0-9-._~!\$&'()*+,;=:]|%[0-9A-F]{2})*)@)?((?:[a-z0-9-._~!\$&'()*+,;=]|%[0-9A-F]{2})*)(?::(\\d*))?(\\/(?:[a-z0-9-._~!\$&'()*+,;=:@/]|%[0-9A-F]{2})*)?|(\\/?(?:[a-z0-9-._~!\$&'()*+,;=:@]|%[0-9A-F]{2})+(?:[a-z0-9-._~!\$&'()*+,;=:@/]|%[0-9A-F]{2})*)?)(?:\\?((?:[a-z0-9-._~!\$&'()*+,;=:/?@]|%[0-9A-F]{2})*))?(?:#((?:[a-z0-9-._~!\$&'()*+,;=:/?@]|%[0-9A-F]{2})*))?"
+                "([a-z0-9+.-]+):(?:\\/\\/(?:((?:[a-z0-9-._~!\$&'()*+,;=:]|%[0-9A-F]{2})*)@)?((?:[a-z0-9-._~!\$&'()*+,;=]|%[0-9A-F]{2})*)(?::(\\d*))?(\\/(?:[a-z0-9-._~!\$&'()*+,;=:@/]|%[0-9A-F]{2})*)?|(\\/?(?:[a-z0-9-._~!\$&'()*+,;=:@]|%[0-9A-F]{2})+(?:[a-z0-9-._~!\$&'()*+,;=:@/]|%[0-9A-F]{2})*)?)(?:\\?((?:[a-z0-9-._~!\$&'()*+,;=:/?@]|%[0-9A-F]{2})*))?(?:#((?:[a-z0-9-._~!\$&'()*+,;=:/?@]|%[0-9A-F]{2})*))?",
             )
         private val urlRegex =
             Regex(
-                "(?i)https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9@:%_\\+.~#?&/=]*)"
+                "(?i)https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9@:%_\\+.~#?&/=]*)",
             )
     }
 

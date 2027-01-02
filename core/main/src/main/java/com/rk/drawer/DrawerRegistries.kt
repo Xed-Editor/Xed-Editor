@@ -1,5 +1,7 @@
 package com.rk.drawer
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.icons.Icon
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +20,18 @@ object ServiceTabRegistry {
     fun unregister(tab: ServiceTab) {
         _tabs.update { it - tab }
         tab.onUnregister()
+    }
+
+    private val tabDisposer = Disposer<ServiceTab> { unregister(it) }
+
+    fun register(tab: ServiceTab, dm: DisposableManager) {
+        register(tab)
+        dm.register(tab, tabDisposer)
+    }
+
+    fun unregister(tab: ServiceTab, dm: DisposableManager) {
+        unregister(tab)
+        dm.unregister(tab, tabDisposer)
     }
 }
 
@@ -46,5 +60,17 @@ object AddProjectRegistry {
 
     fun unregister(option: AddProjectOption) {
         _options.update { it - option }
+    }
+
+    private val optionDisposer = Disposer<AddProjectOption> { unregister(it) }
+
+    fun register(option: AddProjectOption, dm: DisposableManager) {
+        register(option)
+        dm.register(option, optionDisposer)
+    }
+
+    fun unregister(option: AddProjectOption, dm: DisposableManager) {
+        unregister(option)
+        dm.unregister(option, optionDisposer)
     }
 }

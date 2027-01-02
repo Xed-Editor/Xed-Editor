@@ -1,5 +1,7 @@
 package com.rk.ai.provider
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +42,34 @@ object AiProviderRegistry {
     @XedExtensionPoint
     fun unregisterProvider(id: String) {
         synchronized(lock) { removeOrRestoreLocked(id, expected = null) }
+    }
+
+    private val providerDisposer = Disposer<AiProvider> { unregisterProvider(it) }
+
+    @XedExtensionPoint
+    fun registerProvider(provider: AiProvider, dm: DisposableManager) {
+        registerProvider(provider)
+        dm.register(provider, providerDisposer)
+    }
+
+    @XedExtensionPoint
+    fun registerProviders(vararg providers: AiProvider, dm: DisposableManager) {
+        providers.forEach { registerProvider(it, dm) }
+    }
+
+    @XedExtensionPoint
+    fun unregisterProvider(provider: AiProvider, dm: DisposableManager) {
+        unregisterProvider(provider)
+        dm.unregister(provider, providerDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterProvider(id: String, dm: DisposableManager) {
+        val provider = synchronized(lock) { providersById[id] }
+        unregisterProvider(id)
+        if (provider != null) {
+            dm.unregister(provider, providerDisposer)
+        }
     }
 
     /** The configured provider, or the first registered one when the id is unknown. */

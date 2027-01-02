@@ -1,5 +1,7 @@
 package com.rk.ai.provider
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +31,25 @@ object AiModelRegistry {
                 _models.value = registered.values.toList()
             }
         }
+    }
+
+    private val modelDisposer = Disposer<AiModel> { unregisterModel(it) }
+
+    @XedExtensionPoint
+    fun registerModel(model: AiModel, dm: DisposableManager) {
+        registerModel(model)
+        dm.register(model, modelDisposer)
+    }
+
+    @XedExtensionPoint
+    fun registerModels(vararg models: AiModel, dm: DisposableManager) {
+        models.forEach { registerModel(it, dm) }
+    }
+
+    @XedExtensionPoint
+    fun unregisterModel(model: AiModel, dm: DisposableManager) {
+        unregisterModel(model)
+        dm.unregister(model, modelDisposer)
     }
 
     /** In registration order. */

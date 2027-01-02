@@ -36,4 +36,6 @@ class DisposableManager {
         }
         registry.clear()
     }
+
+    fun dispose() = onDispose()
 }

@@ -22,6 +22,8 @@ data class ExtensionManifest(
     val recommendations: List<ExtensionId> = emptyList(),
     val tags: List<String> = emptyList(),
     val hasSettings: Boolean = false,
+    /** True for packages produced by an extension debug build. */
+    val debug: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

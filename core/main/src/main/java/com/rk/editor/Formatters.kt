@@ -1,5 +1,7 @@
 package com.rk.editor
 
+import com.rk.extension.api.DisposableManager
+import com.rk.extension.api.Disposer
 import com.rk.extension.api.XedExtensionPoint
 import com.rk.file.FileObject
 import com.rk.icons.Icon
@@ -62,6 +64,20 @@ object Formatters {
     @XedExtensionPoint
     fun unregisterFormatter(provider: FormatterProvider) {
         _providers.remove(provider)
+    }
+
+    private val providerDisposer = Disposer<FormatterProvider> { unregisterFormatter(it) }
+
+    @XedExtensionPoint
+    fun registerFormatter(provider: FormatterProvider, dm: DisposableManager) {
+        registerFormatter(provider)
+        dm.register(provider, providerDisposer)
+    }
+
+    @XedExtensionPoint
+    fun unregisterFormatter(provider: FormatterProvider, dm: DisposableManager) {
+        unregisterFormatter(provider)
+        dm.unregister(provider, providerDisposer)
     }
 
     fun getSourceForId(id: String): FormatterSource? {
